@@ -44,12 +44,16 @@ src/app/
     ui/         design system: componentes visuais próprios (D-10)
     format/     pipes de moeda, percentual, data e dias
   features/
-    carteira/   resumo da carteira
-    titulos/    cadastro de títulos
-    aportes/    registro e lista de aportes
-    projecao/   projeção de uma posição
-    indexadores/ cotações de CDI e IPCA
+    apresentacao/   página inicial pública (/)
+    inicio/         quanto você recebe hoje e a lista de investimentos (/inicio)
+    investimentos/  lista, cadastro, edição e detalhe de investimentos
+    depositos/      lista e registro de depósitos
+    cdi-e-inflacao/ acumulados e barras mensais
+    sobre/          sobre o projeto
 ```
+
+Nomes revistos em 27/11/2026 junto com as rotas da D-09. A W1 criou `carteira`, `titulos`, `aportes`, `projecao` e
+`indexadores`; a W2 renomeia pastas, rotas e navegação.
 
 Dentro de cada feature: `pages/` (componentes de rota), `components/` (componentes da feature) e `data/` (serviços e
 modelos da feature). O store da carteira fica no `core` porque várias features o usam, e uma feature não importa outra.
@@ -99,6 +103,9 @@ A API responde sempre `{ statusCode, success, message, data }`.
 
 - Todo valor financeiro (bruto, IR, IOF, líquido, percentuais) vem pronto da API. O front só formata. Nenhuma soma,
   arredondamento ou rateio no front.
+- Única exceção, de geometria: a largura de cada segmento da barra de composição é a parte dividida pelo total, os dois
+  vindos da API. O resultado só desenha a barra e nunca vira texto na tela (`DESIGN.md`, princípio 3). Decisão de
+  27/11/2026.
 - Formatação com `Intl` em pt-BR: moeda `R$ 1.003,15`, percentual `12,50%`, data `09/11/2026`. `LOCALE_ID` = `pt-BR`.
 - Datas da API são `DateOnly` (`"2026-11-09"`) e ficam **string** no front. Nunca passam por `new Date()`, que interpreta
   no fuso UTC e pode mostrar o dia anterior. É o mesmo bug que a API corrigiu no R-01 da F7. Comparação e ordenação de
@@ -113,13 +120,18 @@ A API responde sempre `{ statusCode, success, message, data }`.
 
 ### D-09 — Rotas em português, com lazy load e data na URL
 
+Revistas em 27/11/2026 para o público leigo (`DESIGN.md`, seções 7 e 11):
+
 | Rota | Tela |
 |---|---|
-| `/carteira` | resumo da carteira (rota inicial) |
-| `/titulos`, `/titulos/novo`, `/titulos/:id` | lista, cadastro e edição de títulos |
-| `/aportes`, `/aportes/novo` | lista e registro de aportes |
-| `/posicoes/:id` | projeção de uma posição |
-| `/indexadores` | cotações de CDI e IPCA |
+| `/` | Apresentação: o que o app faz e como ajuda |
+| `/inicio` | Início: quanto você recebe hoje e a lista de investimentos (era `/carteira`) |
+| `/investimentos` | Meus investimentos (era `/titulos`) |
+| `/investimentos/novo`, `/investimentos/:id/editar` | cadastro e edição de investimento |
+| `/investimentos/:id` | Detalhe do investimento, com os depósitos dele (substitui `/posicoes/:id`) |
+| `/depositos`, `/depositos/novo` | lista e registro de depósitos (era `/aportes`) |
+| `/cdi-e-inflacao` | CDI e inflação (era `/indexadores`) |
+| `/sobre-o-projeto` | a parte técnica, para quem avalia o portfólio |
 
 - Cada feature é carregada sob demanda.
 - A data de referência fica na query string (`?data=2026-11-09`). Sem ela, a API usa a data padrão dela. Assim um link
@@ -134,24 +146,25 @@ A API responde sempre `{ statusCode, success, message, data }`.
   - **Angular CDK**: dialog, overlay (popover e tooltip), `LiveAnnouncer` (avisos e toast) e foco.
 - Datas com `<input type="date">` nativo, estilizado. Sem datepicker de biblioteca.
 - **Tokens em três níveis**, todos em CSS custom properties: primitivos (paleta, escala de espaçamento), semânticos (fundo,
-  texto, borda, destaque, positivo, negativo) e de componente. O modo escuro troca só os semânticos.
+  texto, borda, destaque, positivo, negativo) e de componente. O app sai só no modo escuro (decisão de 26/11/2026); um
+  modo claro futuro troca só os semânticos.
 - **SCSS com BEM e Stylelint** nos componentes (decisão de 16/11/2026, pedida nas vagas da área). O SCSS serve para
   organização e mixins; os valores vêm sempre dos tokens, nunca de cor ou medida solta.
 - O design system começa com 8 componentes, os que a W3 usa, e cresce sob demanda até no máximo uns 15, em `shared/ui`.
-- Regras de visual: números com `font-variant-numeric: tabular-nums`, uma única cor de destaque, verde e vermelho só para
-  variação.
-- Os tokens saem das referências visuais escolhidas pelo Matheus e ficam documentados em `docs/DESIGN.md` (a escrever).
+- Regras de visual: números com `font-variant-numeric: tabular-nums`, uma única cor de destaque (azul gelo), sem verde e
+  vermelho. Ganho e imposto se distinguem por cor, sinal e rótulo juntos.
+- Fontes (Space Grotesk, Inter e JetBrains Mono) servidas pelo próprio app, só o subconjunto latino, sem CDN.
+- Tokens, tipografia, movimento, linguagem e estados estão em `docs/DESIGN.md`, que é a fonte do visual.
 - **Storybook** documenta cada componente do design system, navegável sem rodar o app.
-- **Gráficos:**
-  - séries temporais (CDI, IPCA, evolução) com **Apache ECharts** importado de forma modular, encapsulado numa diretiva
-    própria com `effect()` e `ResizeObserver`, com tema lido dos tokens. O CDI aparece como linha de referência;
-  - distribuição por tipo de título em **SVG próprio** (donut ou barra empilhada);
-  - todo gráfico tem tabela equivalente (D-11).
+- **Gráficos em SVG próprio**, sem biblioteca (revisto em 27/11/2026; antes era ECharts): barra de composição, gráfico de
+  projeção e barras mensais do CDI e da inflação. São poucos, o tema e o movimento já estão nos tokens, e uma biblioteca
+  de gráfico pesaria mais que o resto do app. Todo gráfico tem `aria-label` e tabela equivalente (D-11).
 
 ### D-11 — Acessibilidade
 
 Meta WCAG 2.2 AA. Navegação completa por teclado, foco visível, contraste conferido nos tokens e `axe` rodando nos testes
-de ponta a ponta (D-13). Todo gráfico tem tabela equivalente.
+de ponta a ponta (D-13). Todo gráfico tem tabela equivalente. `prefers-reduced-motion` desliga as animações, e o número
+que sobe na tela fica escondido do leitor de tela, que lê só o valor final (`DESIGN.md`, seções 9 e 12).
 
 ### D-12 — Idioma
 
@@ -163,7 +176,11 @@ Só pt-BR, sem biblioteca de i18n. Textos da interface em português. Identifica
   system e das features. HTTP testado com `provideHttpClientTesting`. Nomes dos testes em português, no padrão
   Arrange/Act/Assert, como na API.
 - **Ponta a ponta com Playwright** contra a stack real do Compose: PostgreSQL, a imagem `latest` da API no GHCR e a imagem
-  do front. Inclui `axe` em cada tela.
+  do front. Inclui `axe` em cada tela. Roda com `locale: 'pt-BR'`, `timezoneId: 'America/Sao_Paulo'`,
+  `colorScheme: 'dark'` e `reducedMotion: 'reduce'`, para que números, datas e capturas sejam iguais em qualquer máquina.
+- **Verificação visual durante a construção:** o Claude Code usa três servidores MCP do `.mcp.json` (`angular-cli`,
+  `playwright` e `chrome-devtools`) e a skill oficial `angular-developer`. Toda tela pronta é capturada em 1280 px e
+  390 px, comparada com o artboard do canvas e passa por auditoria de acessibilidade do Lighthouse (`CLAUDE.md`).
 - Cobertura mínima de 80% em `core`, `shared` e nos serviços das features.
 
 ### D-14 — Qualidade no CI e na máquina
@@ -205,12 +222,13 @@ agentes do Claude Code adaptados ao Angular e o comando `/executar-fase`. Commit
 | NgRx Store clássico (actions, reducers, effects) | Código repetitivo sem retorno: o app não é orientado a eventos. O SignalStore mostra NgRx moderno onde há estado compartilhado (D-04). |
 | Nx monorepo | Ferramenta para muitos apps e bibliotecas. Aqui é um app só, e juntar a API .NET no Nx complicaria o CI (D-01). |
 | Microfrontends (Module Federation) | Resolvem a independência de vários times. Com um time e um domínio, o custo de integração não se paga. |
-| SSR | O app não precisa de SEO nem de carregamento indexável. Entrega estática pelo Nginx basta. |
+| SSR | O app não precisa de SEO nem de carregamento indexável. Entrega estática pelo Nginx basta. A Apresentação e a Sobre o projeto podem ser pré-renderizadas no build, se o deploy pedir. |
+| Apache ECharts | Previsto na D-10 até 27/11/2026. Os gráficos do app são três e simples; SVG próprio pesa menos e já segue os tokens. |
 | Cliente gerado completo (hey-api, ng-openapi-gen) | Geraria chamadas que devolvem o envelope inteiro. Só os tipos bastam, e os serviços desembrulham o envelope num lugar só (D-05, D-06). |
 
 ## Pendências antes das fases
 
 - [x] Matheus aprova este documento e a `ESPECIFICACAO.md` (16/11/2026)
-- [ ] Referências visuais escolhidas e `docs/DESIGN.md` escrito (tokens)
+- [x] Referências visuais escolhidas e `docs/DESIGN.md` escrito (tokens), 27/11/2026
 - [x] Decisão sobre as lacunas do contrato da API (`ESPECIFICACAO.md`, seção "Lacunas da API")
 - [x] Fases definidas no `ROADMAP.md`

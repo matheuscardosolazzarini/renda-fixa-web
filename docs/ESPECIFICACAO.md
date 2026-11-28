@@ -1,157 +1,199 @@
 # Especificação — renda-fixa-web
 
-Status: **aprovada pelo Matheus em 16/11/2026**
+Status: **v2, rascunho para aprovação do Matheus (27/11/2026)**. A v1 foi aprovada em 16/11/2026; a v2 troca o público
+técnico pelo leigo, renomeia as telas e consome os campos novos das fases F12 e F13 da API.
 
 ## Problema
 
-A renda-fixa-api já consolida títulos de várias corretoras e calcula a posição líquida de IR e IOF, mas só é usável
-pelo Swagger. O front dá a essa API uma interface: o investidor vê a carteira, cadastra títulos e aportes, entende a
-projeção de cada posição e acompanha CDI e IPCA.
+A renda-fixa-api já consolida títulos de várias corretoras e calcula quanto fica para o investidor depois do Imposto de
+Renda e do IOF, mas só é usável pelo Swagger. O front dá a essa API uma interface para quem investe, não para quem
+trabalha no mercado: a pessoa quer saber quanto o dinheiro rendeu e quanto recebe se resgatar hoje.
 
-As decisões técnicas estão em `ARQUITETURA.md` (D-xx). Esta especificação descreve o que o front faz.
+As decisões técnicas estão em `ARQUITETURA.md` (D-xx). O visual, a linguagem e os estados estão em `DESIGN.md`. Esta
+especificação descreve o que o front faz.
+
+## Público e linguagem
+
+- O app fala com "você", sem jargão. Os termos da API viram os do glossário do `DESIGN.md` (seção 7.1): título vira
+  investimento, aporte vira depósito, valor líquido vira "se você resgatar hoje, recebe".
+- O lado técnico fica só na página "Sobre o projeto". As outras telas nunca mostram stack, endpoint ou nome de regra.
 
 ## Escopo
 
 ### Dentro
 
-- Resumo da carteira numa data de referência
-- Cadastro, edição e exclusão de títulos
-- Registro e lista de aportes
-- Projeção detalhada de uma posição
-- Cotações de CDI e IPCA num período
+- Apresentação do app
+- Início: quanto você recebe hoje, quanto rendeu e a lista de investimentos, numa data de referência
+- Cadastro, edição e exclusão de investimentos, com o primeiro depósito no cadastro
+- Registro e lista de depósitos
+- Detalhe de um investimento: hoje, no vencimento, depósito por depósito e quando o imposto cai
+- CDI e inflação num período
+- Sobre o projeto
 
 ### Fora
 
 - Autenticação e multiusuário (a API não tem)
-- Resgate, edição e exclusão de aporte (a API não tem)
+- Resgate, edição e exclusão de depósito (a API não tem)
+- Liquidez e carência ("quando posso sacar"): a API não tem esse dado
 - Qualquer cálculo financeiro no front (D-07)
 - Importação manual de cotações (o job da API faz sozinho)
+- Modo claro (o app sai só no escuro, D-10)
 - Mobile nativo. O layout é responsivo, do celular ao desktop.
 
 ## Telas
 
-### Carteira — `/carteira`
+As rotas são as da D-09. As referências visuais são os artboards do canvas "Rende — telas do app".
 
-Fonte: `GET /api/portfolio/summary?referenceDate=` (uma chamada só, desde a mudança de contrato de 16/11/2026).
+### Apresentação — `/`
 
-- Data usada no cálculo (`referenceDate` da raiz), sempre exibida: "posição em 09/11/2026".
-- Totais: investido, bruto, rendimento bruto, IR, IOF e líquido, e quantidade de posições.
-- Distribuição por tipo de título (`byAssetType`): quantidade, investido, líquido e percentual. Os percentuais vêm
-  arredondados um a um e podem não somar 100.
-- Lista de posições (`positions`): para cada item, o título (`asset`: nome, emissor, tipo, indexador e taxa) e a
-  projeção (`projection`: aportado, data do aporte, bruto, IR, IOF e líquido). Cada posição leva à projeção dela.
-- Aviso de valor estimado quando algum item tiver `projection.isEstimated` verdadeiro: os totais incluem estimativa de
-  IPCA. É um teste de sim ou não sobre os itens, não um cálculo (UI-01).
-- Posição vencida: quando a `referenceDate` passa do `asset.maturityDate`, o item mostra o rótulo "vencido" e os valores
-  do vencimento (comparação de datas ISO, D-07).
-- Seletor de data de referência (D-09).
-- Carteira vazia (`positions` vazio): convite para cadastrar o primeiro título.
+Sem chamada à API. Explica em linguagem simples o que o app faz (juntar os investimentos e mostrar quanto fica depois do
+imposto) e leva à Início. As seções aparecem conforme a rolagem (`DESIGN.md`, seção 9).
 
-### Títulos — `/titulos`, `/titulos/novo`, `/titulos/:id`
+### Início — `/inicio`
 
-Fonte: `GET/POST /api/assets`, `GET/PUT/DELETE /api/assets/{id}`.
+Fonte: `GET /api/portfolio/summary?referenceDate=`, numa chamada só.
 
-- Lista com nome, emissor, tipo, indexador, taxa, emissão e vencimento.
-- Cadastro: nome, emissor, tipo (CDB, LCI, LCA, Tesouro Direto), indexador (pré-fixado, CDI, IPCA+), taxa, emissão e
-  vencimento.
-- Edição: nome, emissor, taxa, emissão e vencimento. Tipo e indexador não mudam depois do cadastro (`UpdateAssetRequest`).
-- Exclusão com confirmação. A API recusa título com aportes; a mensagem dela aparece ao usuário.
-- O rótulo da taxa muda com o indexador: "% a.a." no pré-fixado, "% do CDI" no CDI e "IPCA + % a.a." no IPCA+.
+- Número dominante: "se você resgatar hoje, recebe" (`totalNetAmount`), com quanto você colocou, quanto rendeu já sem
+  o imposto (`totalNetYield`, RN-15), Imposto de Renda e IOF.
+- Barra de composição: colocou, rendeu, imposto e IOF (`DESIGN.md`, seção 10.1).
+- Lista de investimentos com os totais por título (`byAsset`, RN-18): nome, tipo e como rende, quanto recebe hoje e
+  quanto ficou para você. Cada um leva ao Detalhe.
+- Data usada no cálculo sempre visível ("valores de 27/11/2026"), com seletor de data (D-09).
+- "Cerca de" e aviso quando o consolidado for estimado (`isEstimated`) ou projetado (`isProjected`).
+- Primeira visita (`positions` vazio): convite para cadastrar o primeiro investimento, sem totais.
 
-### Aportes — `/aportes`, `/aportes/novo`
+### Meus investimentos — `/investimentos`
 
-Fonte: `GET/POST /api/positions`, `GET /api/assets`.
+Fonte: `GET /api/portfolio/summary?referenceDate=` (`byAsset`) e `GET /api/assets`.
 
-- Lista com título, valor e data, do mais recente para o mais antigo.
-- Registro: título (busca por nome), valor e data do aporte. A partir da tela de um título, o título já vem escolhido.
+- Tabela (cards no celular) com investimento, tipo e como rende, vencimento, quanto você colocou e quanto recebe hoje.
+- Filtros por tipo, feitos sobre os dados já carregados: "Sem Imposto de Renda" (LCI e LCA) e "Protege da inflação"
+  (IPCA+). Filtrar não é cálculo de dinheiro.
+- Investimento cadastrado e ainda sem depósito aparece com "nenhum depósito ainda" e o atalho para registrar.
 
-### Projeção — `/posicoes/:id`
+### Cadastrar investimento — `/investimentos/novo` e `/investimentos/:id/editar`
 
-Fonte: `GET /api/positions/{id}/projection?referenceDate=` e `GET /api/assets/{id}` para os dados do título.
+Fonte: `POST /api/assets`, depois `POST /api/positions`; na edição, `GET` e `PUT /api/assets/{id}`.
 
-- Data usada no cálculo (`referenceDate`) e data do aporte (`applicationDate`).
-- Valor investido, bruto, rendimento bruto, IOF (alíquota e valor), IR (alíquota e valor) e líquido.
-- Dias corridos e dias úteis.
-- Quando `isEstimated` for verdadeiro: aviso de que o IPCA do último mês ainda não saiu e o valor usa estimativa.
-- A composição do valor (investido, mais rendimento, menos IOF, menos IR, igual a líquido) aparece de forma visual, sempre
-  com os valores que a API devolveu.
-- Ao abrir a projeção a partir da carteira, o front passa a `projection.referenceDate` do item. Sem data, a projeção de
-  uma posição com aporte posterior à data padrão responde 400, enquanto o resumo a mostra na data do aporte
-  (comportamento da API, `docs/SPEC-CONTRATO-FRONT.md` D-8).
+- Campos: como você quer chamar este investimento, onde está (emissor), tipo (CDB, LCI, LCA, Tesouro), como ele rende
+  (taxa fixa, uma porcentagem do CDI, inflação mais uma taxa), a taxa, emissão e vencimento. No cadastro, o valor e a
+  data do primeiro depósito.
+- O rótulo da taxa muda com o indexador: "% ao ano", "% do CDI" ou "inflação + % ao ano".
+- Na edição, tipo e indexador aparecem e não mudam (`UpdateAssetRequest`).
+- Cadastro e primeiro depósito são duas chamadas. Se a segunda falhar, o investimento fica salvo e a tela diz isso, com
+  atalho para a tela de depósito já preenchida (`DESIGN.md`, seção 8).
+- Exclusão com confirmação. A API recusa investimento com depósitos; a mensagem dela aparece.
 
-### Indexadores — `/indexadores`
+### Detalhe do investimento — `/investimentos/:id`
 
-Fonte: `GET /api/indexes/{indexType}?from=&to=`.
+Fonte: `GET /api/assets/{id}/projection?referenceDate=` (RN-14) e `GET /api/assets/{id}`.
 
-- Escolha entre CDI e IPCA e do período (atalhos de 30 dias, 12 meses e personalizado).
-- Gráfico da série e tabela equivalente (D-11).
+- Número dominante: "se você resgatar hoje, recebe", com colocou, rendeu, Imposto de Renda e IOF.
+- "Se você esperar até o vencimento, recebe cerca de": a mesma chamada com a data de vencimento, marcada como projetada
+  (`isProjected`, RN-12). O aviso diz que supõe o CDI de hoje até o vencimento.
+- Seus depósitos: um por linha, com data, valor, alíquota de IR, quanto rendeu e quanto recebe hoje.
+  - "o imposto cai para X% em dd/mm/aaaa" só quando `nextTaxRate` e `nextTaxRateDate` vierem preenchidos (RN-16). Nulo
+    não tem texto.
+  - "o IOF deixa de ser cobrado em dd/mm/aaaa" só quando `iofFreeDate` vier preenchido (RN-17). Sem dica para LCI.
+- Régua da tabela regressiva de IR do depósito mais antigo, com "você está aqui".
+- Tesouro antes do vencimento: asterisco e nota de que o valor é pela taxa contratada.
+- Atalhos para editar e para registrar depósito neste investimento.
+
+### Depósitos — `/depositos` e `/depositos/novo`
+
+Fonte: `GET/POST /api/positions` e `GET /api/assets`.
+
+- Lista com investimento, valor e data, do mais recente para o mais antigo, cruzando com `/api/assets` (L-02).
+- Registro: investimento (busca por nome), valor e data. Vindo do Detalhe, o investimento já vem escolhido. O 400 da
+  RN-05 (depósito antes da emissão) aparece no formulário, com a data e o que fazer.
+
+### CDI e inflação — `/cdi-e-inflacao`
+
+Fonte: `GET /api/indexes/{indexType}/accumulated?from=&to=` (RN-13) e `GET /api/indexes/{indexType}?from=&to=`.
+
+- Os dois acumulados do período como elementos dominantes: "o CDI rendeu" e "a inflação foi de". Se `effectiveTo` vier
+  antes do fim pedido, a tela diz até que data o número vale.
+- Barras mensais com tabela equivalente (D-11). Os valores de cada mês vêm prontos da API (lacuna L-05).
+- Atalhos de período (12 meses, ano atual) e período personalizado.
+- Explicação curta do que é CDI e IPCA, em `<details>`.
+
+### Sobre o projeto — `/sobre-o-projeto`
+
+Sem chamada à API. Stack, decisões, qualidade e o caminho até aqui, para quem avalia o portfólio. Os números (testes,
+mutation score, fases) vêm de um JSON gerado no build, com a data da geração na tela.
 
 ## Jornadas
 
 As três jornadas são a base dos testes de ponta a ponta (D-13). Cada uma roda contra a stack real do Compose.
 
-**J-01 — Do zero à carteira.** Com a carteira vazia, o usuário abre `/carteira`, vê o convite para cadastrar, cadastra
-um CDB pré-fixado, registra um aporte nele e volta à carteira, que mostra a posição com os valores calculados pela API e
-a data usada.
+**J-01 — Do zero ao primeiro investimento.** Sem investimentos, a pessoa abre `/inicio`, vê o convite, cadastra um CDB
+com o primeiro depósito e volta à Início, que mostra quanto recebe hoje e a data usada.
 
-**J-02 — Entender uma posição.** A partir da carteira, o usuário abre uma posição, vê a composição do valor (investido,
-rendimento, IOF, IR e líquido), muda a data de referência e vê os valores mudarem. A URL guarda a data, e recarregar a
-página mostra a mesma visão.
+**J-02 — Entender um investimento.** Da Início, a pessoa abre um investimento, vê quanto recebe hoje e no vencimento,
+os depósitos com a data em que o imposto cai, muda a data de referência e vê os valores mudarem. A URL guarda a data, e
+recarregar a página mostra a mesma visão.
 
-**J-03 — Acompanhar os indexadores.** O usuário abre `/indexadores`, escolhe CDI e o período de 30 dias, vê o gráfico
-e a tabela equivalente, troca para IPCA e para 12 meses.
+**J-03 — Acompanhar o CDI e a inflação.** A pessoa abre `/cdi-e-inflacao`, vê os dois acumulados de 12 meses, as barras
+mensais e a tabela equivalente, e troca o período.
 
 ## Critérios de aceite por tela
 
 Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 
-### Carteira
+### Início
 
-- **CA-01.** Dado o resumo com posições, quando a tela carrega, então mostra os seis totais, a distribuição por tipo,
-  uma linha por item de `positions` e a frase "posição em dd/mm/aaaa" com a `referenceDate` da raiz.
-- **CA-02.** Dado o resumo com `positions` vazio, então mostra o convite para cadastrar o primeiro título e nenhum total.
-- **CA-03.** Dado algum item com `projection.isEstimated` verdadeiro, então a tela mostra o aviso de valor estimado.
-- **CA-04.** Dado um item cuja `referenceDate` passa do `asset.maturityDate`, então o item mostra o rótulo "vencido".
-- **CA-05.** Dado o usuário escolhendo outra data, então a URL ganha `?data=aaaa-mm-dd` e o resumo é pedido com
-  essa `referenceDate`.
-- **CA-06.** Dado um 400 da API, então a tela mostra a mensagem da API no lugar do conteúdo e um botão para tentar de
-  novo (UI-04, UI-05).
+- **CA-01.** Dado o consolidado com posições, quando a tela carrega, então mostra quanto recebe hoje, quanto colocou,
+  quanto rendeu sem o imposto, Imposto de Renda, IOF, um item por elemento de `byAsset` e a data usada.
+- **CA-02.** Dado `positions` vazio, então mostra o convite para o primeiro investimento e nenhum total.
+- **CA-03.** Dado `isEstimated` ou `isProjected` verdadeiro, então os valores vêm com "cerca de" e o aviso do caso.
+- **CA-04.** Dado o usuário escolhendo outra data, então a URL ganha `?data=aaaa-mm-dd` e o consolidado é pedido com essa
+  `referenceDate`.
+- **CA-05.** Dado um 400 da API, então a tela mostra a mensagem no lugar do conteúdo e "Tentar de novo" (UI-04, UI-05).
 
-### Títulos
+### Investimentos
 
-- **CA-07.** Dado o formulário de cadastro válido, quando o usuário salva, então a API recebe o título, a tela confirma e
-  a lista mostra o título novo.
+- **CA-06.** Dado o formulário de cadastro válido, quando o usuário salva, então a API recebe o investimento e depois o
+  primeiro depósito, e a tela leva ao Detalhe.
+- **CA-07.** Dado o cadastro salvo e o depósito recusado, então a tela diz que o investimento foi salvo e o depósito não,
+  com atalho para registrar o depósito já preenchido.
 - **CA-08.** Dado vencimento anterior à emissão ou taxa menor ou igual a zero, então o formulário aponta o campo antes de
   chamar a API.
 - **CA-09.** Dado um 400 da API no cadastro ou na edição, então a mensagem dela aparece no formulário.
 - **CA-10.** Dado o formulário de edição, então tipo e indexador aparecem e não podem ser alterados.
-- **CA-11.** Dado o usuário excluindo um título com aportes, quando confirma, então a mensagem da API ("Título possui
-  aportes e não pode ser removido.") aparece e o título continua na lista.
-- **CA-12.** Dado o indexador escolhido, então o rótulo da taxa muda: "% a.a.", "% do CDI" ou "IPCA + % a.a.".
+- **CA-11.** Dado o usuário excluindo um investimento com depósitos, quando confirma, então a mensagem da API aparece e o
+  investimento continua na lista.
+- **CA-12.** Dado o indexador escolhido, então o rótulo da taxa muda: "% ao ano", "% do CDI" ou "inflação + % ao ano".
+- **CA-13.** Dado um filtro escolhido, então a lista mostra só os investimentos daquele tipo, sem nova chamada à API.
 
-### Aportes
+### Detalhe
 
-- **CA-13.** Dado a lista de aportes, então cada linha mostra o nome do título (cruzando com `/api/assets`), o valor e a
-  data, do mais recente para o mais antigo.
-- **CA-14.** Dado o registro aberto a partir de um título, então o título já vem escolhido.
+- **CA-14.** Dado o investimento carregado, então a tela mostra os valores da API para hoje e para o vencimento, este com
+  "cerca de" e o aviso de projeção, sem nenhum valor calculado no front (UI-01).
+- **CA-15.** Dado um depósito com `nextTaxRate` preenchido, então ele mostra "o imposto cai para X% em dd/mm/aaaa"; com
+  o campo nulo, nenhum texto sobre a próxima faixa.
+- **CA-16.** Dado um depósito com `iofFreeDate` preenchido, então ele mostra a linha do IOF e a data em que deixa de ser
+  cobrado; com o campo nulo, nenhuma dica de IOF.
+- **CA-17.** Dado um Tesouro antes do vencimento, então o valor de hoje tem asterisco e a nota da taxa contratada.
 
-### Projeção
+### Depósitos
 
-- **CA-15.** Dado a projeção carregada, então a tela mostra os valores da API, a `referenceDate` e a `applicationDate`,
-  sem nenhum valor calculado no front (UI-01).
-- **CA-16.** Dado `isEstimated` verdadeiro, então a tela mostra o aviso de IPCA estimado.
-- **CA-17.** Dado a projeção aberta a partir da carteira, então a requisição usa a `projection.referenceDate` do item.
+- **CA-18.** Dado a lista de depósitos, então cada linha mostra o nome do investimento, o valor e a data, do mais
+  recente para o mais antigo.
+- **CA-19.** Dado o registro aberto a partir de um investimento, então o investimento já vem escolhido.
+- **CA-20.** Dado um depósito com data anterior à emissão, então a mensagem da RN-05 aparece no formulário.
 
-### Indexadores
+### CDI e inflação
 
-- **CA-18.** Dado o tipo e o período escolhidos, então o gráfico e a tabela mostram as mesmas cotações, com datas em
-  `dd/mm/aaaa` e valores em pt-BR.
-- **CA-19.** Dado um período sem cotações, então a tela mostra o estado vazio, sem gráfico quebrado.
+- **CA-21.** Dado o período escolhido, então os acumulados, as barras e a tabela mostram os mesmos valores, com datas em
+  `dd/mm/aaaa` e números em pt-BR.
+- **CA-22.** Dado `effectiveTo` anterior ao fim pedido, então a tela diz até que data o acumulado vale.
+- **CA-23.** Dado um período sem cotações, então a tela mostra o estado vazio, sem gráfico quebrado.
 
 ### Em todas as telas
 
-- **CA-20.** A tela é navegável só pelo teclado, com foco visível, e o `axe` não aponta violação (D-11).
-- **CA-21.** Valores monetários, percentuais e datas seguem a formatação pt-BR da D-07.
+- **CA-24.** A tela é navegável só pelo teclado, com foco visível, e o `axe` não aponta violação (D-11).
+- **CA-25.** Valores monetários, percentuais e datas seguem a formatação pt-BR da D-07.
+- **CA-26.** Com `prefers-reduced-motion`, nenhuma animação roda e os números aparecem já no valor final.
 
 ## Requisitos não funcionais
 
@@ -159,48 +201,56 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 |---|---|
 | RNF-01 | Bundle inicial abaixo de 250 KB comprimido (orçamento do build, D-14). Cada feature carregada sob demanda. |
 | RNF-02 | Navegadores: as duas últimas versões do Chrome, do Edge e do Firefox. |
-| RNF-03 | Layout funcional de 360 px a 1440 px de largura, sem rolagem horizontal. |
+| RNF-03 | Layout funcional de 360 px a 1440 px de largura, sem rolagem horizontal. Até 640 px, navegação embaixo. |
 | RNF-04 | Acessibilidade WCAG 2.2 AA (D-11). |
-| RNF-05 | Com a API local, a carteira aparece em menos de 2 segundos numa carteira de até 50 posições. |
+| RNF-05 | Com a API local, a Início aparece em menos de 2 segundos numa carteira de até 50 posições. |
 
 ## Regras de interface
 
 | Código | Regra |
 |---|---|
-| UI-01 | Valores financeiros e percentuais vêm prontos da API e são só formatados (D-07). |
-| UI-02 | Datas `DateOnly` ficam string e são exibidas como `dd/MM/aaaa`, sem conversão de fuso (D-07). |
-| UI-03 | Enums aparecem traduzidos: `Cdb` "CDB", `Lci` "LCI", `Lca` "LCA", `TreasuryBond` "Tesouro Direto"; `PreFixed` "Pré-fixado", `Cdi` "CDI", `Ipca` "IPCA+". |
-| UI-04 | Toda leitura tem estado de carregamento, de vazio e de erro. O erro mostra a mensagem da API (D-06) e permite tentar de novo. |
+| UI-01 | Valores financeiros e percentuais vêm prontos da API e são só formatados (D-07). A única conta é a geometria da barra de composição. |
+| UI-02 | Datas `DateOnly` ficam string e são exibidas como `dd/mm/aaaa`, sem conversão de fuso (D-07). |
+| UI-03 | Enums aparecem na linguagem do glossário: `Cdb` "CDB", `Lci` "LCI", `Lca` "LCA", `TreasuryBond` "Tesouro"; `PreFixed` "taxa fixa", `Cdi` "uma porcentagem do CDI", `Ipca` "inflação mais uma taxa". |
+| UI-04 | Toda leitura tem estado de carregamento, de vazio e de erro (`DESIGN.md`, seção 8). O erro diz o que aconteceu e permite tentar de novo. |
 | UI-05 | Sem cotação para a data pedida, a API responde 400 com a primeira data sem cotação. A tela mostra a mensagem e sugere outra data. |
 | UI-06 | Ações que apagam dados pedem confirmação. |
-| UI-07 | Depois de criar ou editar, a tela confirma a ação e a lista afetada é recarregada (D-04). |
-| UI-08 | A data de referência escolhida vale para carteira e projeção e fica na URL (D-09). |
+| UI-07 | Depois de criar ou editar, a tela confirma a ação e os dados afetados são recarregados (D-04). |
+| UI-08 | A data de referência escolhida vale para Início, Investimentos e Detalhe e fica na URL (D-09). |
+| UI-09 | Campo nulo da API não vira texto inventado. "Cai para", "deixa de ser cobrado" e "cerca de" só aparecem quando o campo correspondente vem preenchido ou verdadeiro. |
+| UI-10 | Valor de dinheiro digitado aceita "1.234,56" e "1234,56" e vai à API como string decimal com ponto, sem passar por `number`. |
 
 ## Contrato consumido
 
-Snapshot em `openapi/renda-fixa-api.json` (D-05). Pontos que importam ao front:
+Snapshot em `openapi/renda-fixa-api.json` (D-05), que precisa ser atualizado para o contrato da F13. Pontos que importam
+ao front:
 
 - Envelope `ApiResponse<T>`: `statusCode`, `success`, `message`, `data` (D-06).
 - Enums serializados como texto (`JsonStringEnumConverter`).
 - `DateOnly` no formato `yyyy-MM-dd`.
-- Decimais chegam como número JSON. O front não faz conta com eles (UI-01).
+- Decimais chegam como número JSON, e o zero pode vir como `0` ou `0.00`. O front só formata (UI-01).
+- F12: `GET /api/indexes/{indexType}/accumulated` (RN-13, com `effectiveTo`), `GET /api/assets/{id}/projection`
+  (RN-14) e `isProjected` (RN-12).
+- F13: `netYield` e `totalNetYield` (RN-15), `nextTaxRate` e `nextTaxRateDate` (RN-16), `iofFreeDate` (RN-17) e
+  `byAsset` no consolidado (RN-18). `nextTaxRate` nulo tem quatro motivos (isento, já em 15%, faixa depois do
+  vencimento, título vencido), e a tela não tenta dizer qual (UI-09).
 - `GET /health` responde texto `Healthy`, fora do envelope.
 
 ## Lacunas da API
 
-Decididas em 16/11/2026. Mudanças na API seguem o fluxo da própria API (spec, testes, PR), nunca a partir deste
-repositório (D-01).
+Mudanças na API seguem o fluxo da própria API (spec, testes, PR), nunca a partir deste repositório (D-01).
 
 | # | Lacuna | Decisão |
 |---|---|---|
-| L-01 | O resumo da carteira não trazia os valores por posição | **Resolvida na API** (PR #18): o resumo devolve `positions`, cada item com `projection` e `asset`. Totais e itens saem do mesmo cálculo, então a soma dos itens fecha com os totais |
-| L-02 | Posição (`GET /api/positions`) não traz dados do título | **Aceita.** Na carteira não importa mais (o item do resumo já traz o título). Na lista de aportes, o front cruza `/api/positions` com `/api/assets` |
-| L-03 | Projeção e resumo não diziam a data usada quando ela é omitida | **Resolvida na API** (PR #18): `referenceDate` na projeção, na raiz do resumo (inclusive com a carteira vazia) e em cada item; `applicationDate` na projeção |
-| L-04 | O Swagger só existe em `Development` | **Aceita** (D-05): o snapshot é baixado da API do Compose, que roda em `Development` |
+| L-01 | O resumo da carteira não trazia os valores por posição | **Resolvida na API** (PR #18) |
+| L-02 | Posição (`GET /api/positions`) não traz dados do título | **Aceita.** Na lista de depósitos, o front cruza `/api/positions` com `/api/assets` |
+| L-03 | Projeção e resumo não diziam a data usada quando ela é omitida | **Resolvida na API** (PR #18) |
+| L-04 | O Swagger só existe em `Development` | **Aceita** (D-05): o snapshot é baixado da API do Compose |
+| L-05 | As barras mensais do CDI precisam da variação de cada mês, e somar ou compor as taxas diárias no front seria cálculo (D-07) | **Aberta.** Até decidir, cada barra usa uma chamada ao acumulado do mês (`/accumulated` com o primeiro e o último dia); o IPCA já é mensal na série. Decidir na W5 se vale um endpoint mensal na API |
 
 Observações da API que o front trata:
 
-- Se uma única posição não puder ser calculada (data depois da última cotação de CDI ou fora do calendário), o resumo
-  inteiro responde 400. A tela mostra a mensagem e sugere outra data (UI-05).
-- O OpenAPI marca todos os campos como opcionais. Os tipos gerados podem vir com `?`; o desembrulho do envelope (D-06)
-  confere os campos obrigatórios em vez de espalhar `!` pelo código.
+- Se uma única posição não puder ser calculada (data depois da última cotação de CDI ou fora do calendário), o
+  consolidado inteiro responde 400. A tela mostra a mensagem e sugere outra data (UI-05).
+- O OpenAPI marca todos os campos como opcionais. O desembrulho do envelope (D-06) confere os campos obrigatórios em vez
+  de espalhar `!` pelo código.
