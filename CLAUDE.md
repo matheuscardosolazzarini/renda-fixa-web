@@ -5,6 +5,7 @@ Front-end em Angular 22 da renda-fixa-api. Leia antes de qualquer tarefa:
 - `docs/ARQUITETURA.md`: decisões D-01 a D-17. Elas prevalecem sobre qualquer suposição.
 - `docs/ESPECIFICACAO.md`: telas, regras de interface (UI-xx) e lacunas da API.
 - `docs/ROADMAP.md`: fase atual e critérios.
+- `docs/DESIGN.md`: tokens, linguagem, estados e movimento. Fonte do visual; prevalece sobre o canvas.
 
 ## A API
 
@@ -25,6 +26,24 @@ Front-end em Angular 22 da renda-fixa-api. Leia antes de qualquer tarefa:
 - Respeite as fronteiras entre `features`, `core`, `shared` e `api` (D-03).
 - Textos da interface em português; identificadores em inglês.
 - Testes: Vitest, nomes em português, Arrange/Act/Assert. Teste antes do código.
+
+## Ferramentas
+
+- MCPs do `.mcp.json`: `angular-cli` (documentação e boas práticas do Angular, build e servidor), `playwright` (abrir e
+  capturar telas) e `chrome-devtools` (Lighthouse, console e rede).
+- Skill `angular-developer` (oficial do Angular) para padrões de código; a `testes-angular` continua valendo para testes.
+- Referência visual: canvas "Rende — telas do app" (https://claude.ai/artifact/2YCdvbQmu9xU7UdnZdyfH6).
+
+## Verificação visual (obrigatória em toda tela)
+
+Ao terminar uma tela ou componente, antes de dar a tarefa por pronta:
+
+1. Abra a tela no `ng serve` com o `playwright` e capture em 1280 px e em 390 px de largura.
+2. Compare com o artboard do canvas: hierarquia, espaçamento, textos e estados. Diferença só é aceita se o `DESIGN.md`
+   mandar diferente.
+3. Rode a auditoria de acessibilidade do Lighthouse pelo `chrome-devtools`. Nota abaixo de 100 precisa de justificativa.
+4. Confira o console: nenhum erro ou aviso.
+5. Registre o resultado na validação da fase, com as capturas.
 
 ## Fluxo
 

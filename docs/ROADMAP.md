@@ -11,7 +11,9 @@ testes antes do código, verificação independente e entrega contínua. Arquite
 - [x] Pesquisa do front-end Angular em 2026 (`PESQUISA-FRONTEND-2026.md`) incorporada à arquitetura
 - [x] `ARQUITETURA.md` aprovada pelo Matheus (16/11/2026)
 - [x] `ESPECIFICACAO.md` aprovada pelo Matheus (16/11/2026)
-- [ ] Referências visuais escolhidas e `DESIGN.md` escrito, com os tokens
+- [x] Referências visuais escolhidas e `DESIGN.md` escrito, com os tokens (27/11/2026)
+- [x] Canvas "Rende — telas do app" com as telas de referência, e `ESPECIFICACAO.md` v2 para o público leigo
+- [x] MCPs `angular-cli`, `playwright` e `chrome-devtools` no `.mcp.json` e skill oficial `angular-developer` (27/11/2026)
 - [x] Lacunas L-01 a L-04 decididas: L-01 e L-03 resolvidas na API (PR #18), L-02 e L-04 aceitas
 - [x] `.claude/` do front: agentes (`implementador`, `revisor-arquitetura`, `revisor-ux`, `verificador-de-fase`,
   `qa-exploratorio`), skill `testes-angular` e comando `/executar-fase` adaptados ao Angular
@@ -48,38 +50,45 @@ Evidência em `VALIDACAO-W1.md` (17/11/2026). Pendências que a W1 deixa para as
 
 ### W2 — Design system
 
-Passos: `DESIGN.md` vira tokens em três níveis; 8 componentes iniciais em `shared/ui` com Aria e CDK; Storybook;
-modo claro e escuro.
+Passos: rotas, pastas de feature e navegação da W1 renomeadas para a D-09 e a D-03 revistas; `DESIGN.md` vira tokens em
+três níveis, só no modo escuro; fontes servidas pelo app; os 8 componentes da seção
+10.1 do `DESIGN.md` em `shared/ui` com Aria e CDK; catálogo de movimento em CSS com `prefers-reduced-motion`; Storybook;
+configuração do Playwright em pt-BR, fuso de São Paulo, escuro e movimento reduzido; contrato de verificação visual no
+`CLAUDE.md` em uso.
 
 - [ ] Nenhuma cor, medida ou fonte solta no SCSS (Stylelint)
 - [ ] Os 8 componentes no Storybook, cada um com estados e uso por teclado
-- [ ] Contraste dos tokens semânticos dentro do WCAG 2.2 AA, nos dois modos
+- [ ] Contraste dos tokens semânticos dentro do WCAG 2.2 AA (tabela 4.2 do `DESIGN.md`)
+- [ ] Nenhuma requisição a CDN de fontes no build
+- [ ] Com movimento reduzido, nenhuma animação roda (CA-26)
 
 ### W3 — Carteira e projeção
 
-Passos: SignalStore da carteira (D-04); telas `/carteira` e `/posicoes/:id`; data de referência na URL; retry com
-espera no interceptor de rede (D-04); tratamento de rota desconhecida (os dois últimos decididos em 16/11/2026, na
-aprovação da spec da W1).
+Passos: snapshot do OpenAPI e tipos atualizados para o contrato da F13; SignalStore da carteira (D-04); telas
+`/inicio` e `/investimentos/:id`; data de referência na URL; retry com espera no interceptor de rede (D-04); tratamento
+de rota desconhecida (os dois últimos decididos em 16/11/2026, na aprovação da spec da W1).
 
-- [ ] CA-01 a CA-06 e CA-15 a CA-17 cobertos por testes
+- [ ] CA-01 a CA-05 e CA-14 a CA-17 cobertos por testes
 - [ ] J-02 no Playwright, com `axe` sem violação
 - [ ] RNF-05 medido com a API local
 
 ### W4 — Títulos e aportes
 
-Passos: telas de títulos e aportes com Signal Forms; exclusão com confirmação; erros da API nos formulários.
+Passos: `/investimentos`, cadastro e edição com o primeiro depósito, `/depositos` e `/depositos/novo` com Signal Forms;
+campo de dinheiro da UI-10; falha parcial no cadastro; exclusão com confirmação; erros da API nos formulários.
 
-- [ ] CA-07 a CA-14 cobertos por testes
+- [ ] CA-06 a CA-13 e CA-18 a CA-20 cobertos por testes
 - [ ] J-01 no Playwright, com `axe` sem violação
 
 ### W5 — Indexadores e gráficos
 
-Passos: tela `/indexadores`; ECharts modular com tema dos tokens; distribuição em SVG próprio na carteira; tabelas
-equivalentes.
+Passos: tela `/cdi-e-inflacao` com gráficos em SVG próprio e tabelas equivalentes; decisão da lacuna L-05;
+Apresentação (`/`) com seções por rolagem; Sobre o projeto com os números gerados no build.
 
-- [ ] CA-18 e CA-19 cobertos por testes
+- [ ] CA-21 a CA-23 cobertos por testes
 - [ ] J-03 no Playwright, com `axe` sem violação
-- [ ] Bundle inicial continua dentro do RNF-01 (ECharts só na rota de indexadores)
+- [ ] Os números da Sobre o projeto saem de um JSON gerado no build, com a data
+- [ ] Bundle inicial continua dentro do RNF-01
 
 ### W6 — Entrega
 
@@ -94,12 +103,12 @@ e `latest` só depois dele (D-16); README com o projeto.
 
 O escopo é grande para uma pessoa só. Se o tempo apertar, corta-se nesta ordem, sem trocar de arquitetura:
 
-1. Modo escuro (os tokens semânticos continuam prontos para ele)
-2. Gráfico de distribuição em SVG próprio (a tabela de distribuição fica)
+1. Seções por rolagem da Apresentação (a página fica estática)
+2. Gráfico de projeção do Detalhe (ficam os dois números, hoje e no vencimento)
 3. Componentes do design system além dos 8 iniciais
 4. Atalhos de período nos indexadores (fica só o período personalizado)
 
-Nunca se corta: testes antes do código, as jornadas J-01 a J-03 no Playwright, acessibilidade (CA-20) e a regra de não
+Nunca se corta: testes antes do código, as jornadas J-01 a J-03 no Playwright, acessibilidade (CA-24) e a regra de não
 calcular dinheiro no front.
 
 ## Definição de pronto (vale para toda tarefa)
@@ -109,4 +118,5 @@ calcular dinheiro no front.
 3. Lint, verificação de tipos e testes verdes
 4. Nenhum cálculo financeiro no front (D-07)
 5. Tela navegável por teclado e sem violação do `axe`
-6. Documentação atualizada quando a fase muda uma decisão
+6. Tela capturada em 1280 px e 390 px e conferida com o canvas (contrato do `CLAUDE.md`)
+7. Documentação atualizada quando a fase muda uma decisão
