@@ -1,0 +1,40 @@
+<svg class="rf-composition-bar__svg" role="img" [attr.aria-label]="label()" focusable="false">
+  <rect class="rf-composition-bar__track" x="0" y="0" width="100%" height="100%" />
+  <g class="rf-composition-bar__segments">
+    @for (segment of geometry().drawn; track $index) {
+    <rect
+      [class]="segment.className"
+      [attr.data-kind]="segment.kind"
+      [attr.x]="segment.x"
+      y="0"
+      [attr.width]="segment.width"
+      height="100%"
+    />
+    } @for (junction of geometry().junctions; track $index) {
+    <line class="rf-composition-bar__gap" [attr.x1]="junction" [attr.x2]="junction" y1="0" y2="100%" />
+    }
+  </g>
+</svg>
+<dl class="rf-composition-bar__legend">
+  @for (row of legend(); track $index) {
+  <div class="rf-composition-bar__item">
+    <dt class="rf-composition-bar__term">
+      <span
+        class="rf-composition-bar__swatch rf-composition-bar__swatch--{{ row.swatchKind }}"
+        aria-hidden="true"
+      ></span
+      >{{ row.label }}
+    </dt>
+    <dd class="rf-composition-bar__value rf-composition-bar__value--{{ row.tone }}">
+      @if (row.empty) {
+      <span class="rf-composition-bar__amount" aria-hidden="true">—</span>
+      <span class="cdk-visually-hidden">sem valor</span>
+      } @else { @if (row.sign) {
+      <span class="rf-composition-bar__sign">{{ row.sign }}</span>
+      }
+      <span class="rf-composition-bar__amount">{{ row.text }}</span>
+      }
+    </dd>
+  </div>
+  }
+</dl>

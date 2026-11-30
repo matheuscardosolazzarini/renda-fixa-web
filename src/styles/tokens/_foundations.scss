@@ -1,0 +1,20 @@
+// Medidas só das páginas de fundamentos do Storybook (cores e movimento). Ficam fora do `:root`, para não irem ao
+// CSS do app: cada página inclui o mixin no próprio `:host`.
+@mixin foundation-tokens {
+  --swatch-card-min: 224px;
+  --motion-sample-min: 280px;
+  --motion-stage-height: 112px;
+  --motion-scroller-height: 112px;
+  --motion-spacer-height: 168px;
+  --motion-chart-height: 84px;
+  --motion-bar-height-1: 16px;
+  --motion-bar-height-2: 32px;
+  --motion-bar-height-3: 48px;
+  --motion-bar-height-4: 64px;
+  --motion-bar-height-5: 80px;
+  --motion-bar-width-1: 56px;
+  --motion-bar-width-2: 112px;
+  --motion-bar-width-3: 168px;
+  --motion-bar-width-4: 224px;
+  --motion-bar-width-5: 280px;
+}

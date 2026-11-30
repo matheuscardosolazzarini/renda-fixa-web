@@ -166,6 +166,11 @@ Meta WCAG 2.2 AA. Navegação completa por teclado, foco visível, contraste con
 de ponta a ponta (D-13). Todo gráfico tem tabela equivalente. `prefers-reduced-motion` desliga as animações, e o número
 que sobe na tela fica escondido do leitor de tela, que lê só o valor final (`DESIGN.md`, seções 9 e 12).
 
+Na barra de composição, a legenda em `<dl>` (rótulo e valor de cada parte) é o equivalente textual do gráfico, e o SVG
+tem só um `aria-label` curto, sem valores; ela dispensa o "Ver em tabela". Os gráficos de projeção (W3) e mensais (W5)
+continuam com tabela equivalente. Decisão de 27/11/2026, na revisão da spec da W2, para o leitor de tela não ouvir os
+valores duas vezes.
+
 ### D-12 — Idioma
 
 Só pt-BR, sem biblioteca de i18n. Textos da interface em português. Identificadores no código em inglês, como na API.

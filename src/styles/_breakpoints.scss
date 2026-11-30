@@ -1,0 +1,9 @@
+// Custom property não funciona em @media, por isso o limite do celular é a única medida em variável SCSS.
+// Até 640px é celular (navegação embaixo); acima disso, desktop (DESIGN.md, seção 6).
+$mobile-max: 640px;
+
+@mixin mobile {
+  @media (max-width: $mobile-max) {
+    @content;
+  }
+}

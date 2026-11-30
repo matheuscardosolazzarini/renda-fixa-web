@@ -13,7 +13,7 @@ describe('App', () => {
 
     // Assert
     const root = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('header')?.textContent).toContain('Renda Fixa');
+    expect(root.querySelector('header')?.textContent).toContain('Rende');
     expect(root.querySelector('nav[aria-label="Principal"]')).not.toBeNull();
     expect(root.querySelector('main')).not.toBeNull();
   });

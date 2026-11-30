@@ -1,0 +1,28 @@
+// Nível 2: papéis de cor (DESIGN.md, seção 4.2). Cada um aponta para um primitivo. Os componentes usam só estes,
+// então um modo claro futuro troca só este arquivo.
+:root {
+  --color-bg: var(--palette-ink-950);
+  --color-surface: var(--palette-ink-900);
+  --color-surface-hover: var(--palette-ink-850);
+  --color-track: var(--palette-ink-800);
+  --color-border: var(--palette-ink-750);
+  --color-border-strong: var(--palette-ink-700);
+  --color-border-field: var(--palette-steel-600);
+  --color-text: var(--palette-fog-50);
+  --color-text-muted: var(--palette-fog-400);
+  --color-accent: var(--palette-ice-300);
+  --color-accent-hover: var(--palette-ice-100);
+  --color-on-accent: var(--palette-ink-950);
+  --color-positive: var(--palette-steel-300);
+  --color-negative: var(--palette-coral-400);
+  --color-chart-invested: var(--palette-steel-500);
+  --color-chart-yield: var(--palette-steel-300);
+  --color-chart-tax: var(--palette-coral-400);
+  --color-danger-bg: var(--palette-coral-950);
+  --color-danger-border: var(--palette-coral-800);
+  --color-focus: var(--palette-ice-300);
+
+  // Pulso do botão de ação: o "branco" do primário é o branco da paleta (fog-50), não um #FFFFFF.
+  --color-pulse-primary: var(--palette-fog-50);
+  --color-pulse-secondary: var(--palette-ice-300);
+}

@@ -1,0 +1,191 @@
+// Catálogo de movimento (DESIGN.md, seção 9). Só CSS, valores só de token.
+// Os keyframes são globais (mixin `keyframes`, incluído uma vez pelo styles.scss): com encapsulamento emulado o
+// Angular renomearia os de cada componente. Os demais mixins só referenciam os nomes `rf-*`.
+// Regra: toda animação e toda transição ficam dentro de `allowed`. Com movimento reduzido sobra o estado de
+// repouso, e nada fica invisível esperando animação.
+
+@mixin keyframes {
+  @keyframes rf-enter {
+    from {
+      opacity: 0;
+      transform: translateY(var(--motion-rise));
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes rf-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+
+    to {
+      background-position: 0 0;
+    }
+  }
+
+  @keyframes rf-grow-y {
+    from {
+      transform: scaleY(0);
+    }
+
+    to {
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes rf-grow-x {
+    from {
+      transform: scaleX(0);
+    }
+
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  // Exige `pathLength="1"` no elemento SVG.
+  @keyframes rf-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes rf-pulse {
+    from {
+      opacity: 1;
+      transform: scale(0);
+    }
+
+    to {
+      opacity: 0;
+      transform: scale(1);
+    }
+  }
+}
+
+// Envolve o conteúdo no único lugar em que movimento é permitido.
+@mixin allowed {
+  @media (prefers-reduced-motion: no-preference) {
+    @content;
+  }
+}
+
+// Sobe `--motion-rise` e aparece; cada posição na ordem atrasa mais um `--delay-step`.
+@mixin enter($order: 0) {
+  @include allowed {
+    animation-name: rf-enter;
+    animation-duration: var(--duration-enter);
+    animation-timing-function: var(--ease-out);
+    animation-fill-mode: both;
+    animation-delay: calc(var(--delay-step) * #{$order});
+  }
+}
+
+// Aparece conforme a rolagem. Sem suporte a `animation-timeline`, fica no repouso.
+@mixin scroll-reveal {
+  @include allowed {
+    @supports (animation-timeline: view()) {
+      animation-name: rf-enter;
+      animation-timing-function: var(--ease-out);
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
+// Cresce a partir da base: `y` para barras verticais, `x` para barras horizontais.
+@mixin grow-from-base($axis: y) {
+  @if $axis != y and $axis != x {
+    @error "grow-from-base: $axis deve ser y ou x, recebeu #{$axis}.";
+  }
+
+  @include allowed {
+    transform-origin: if($axis == y, bottom, left);
+    animation-name: if($axis == y, rf-grow-y, rf-grow-x);
+    animation-duration: var(--duration-data);
+    animation-timing-function: var(--ease-out);
+    animation-fill-mode: both;
+  }
+}
+
+// A linha do gráfico se desenha. O elemento SVG precisa de `pathLength="1"`.
+@mixin draw-line {
+  @include allowed {
+    stroke-dasharray: 1;
+    animation-name: rf-draw;
+    animation-duration: var(--duration-data);
+    animation-timing-function: var(--ease-out);
+    animation-fill-mode: both;
+  }
+}
+
+// Brilho lento do esqueleto, do `--color-track` ao `--color-surface-hover`.
+@mixin shimmer {
+  background-color: var(--color-track);
+
+  @include allowed {
+    background-image: linear-gradient(
+      90deg,
+      var(--color-track) 0%,
+      var(--color-surface-hover) 50%,
+      var(--color-track) 100%
+    );
+    background-size: 200% 100%;
+    animation-name: rf-shimmer;
+    animation-duration: var(--duration-shimmer);
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+}
+
+// Afunda `--motion-press-scale` (3%) ao pressionar.
+@mixin press {
+  @include allowed {
+    transition-property: transform;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+
+    &:active {
+      transform: scale(var(--motion-press-scale));
+    }
+  }
+}
+
+// Pulso do centro, em `::after`. Dispara quando o host ganha o atributo `data-pulsing`; o componente o liga ao
+// soltar e o desliga no fim da animação. `$tone`: `primary` (--color-pulse-primary) ou `secondary`.
+@mixin pulse($tone: primary) {
+  @if $tone != primary and $tone != secondary {
+    @error "pulse: $tone deve ser primary ou secondary, recebeu #{$tone}.";
+  }
+
+  @include allowed {
+    position: relative;
+    overflow: hidden;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background-image: radial-gradient(circle, var(--color-pulse-#{$tone}) 0%, transparent 70%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    &[data-pulsing]::after {
+      animation-name: rf-pulse;
+      animation-duration: var(--duration-base);
+      animation-timing-function: var(--ease-out);
+      animation-fill-mode: both;
+    }
+  }
+}

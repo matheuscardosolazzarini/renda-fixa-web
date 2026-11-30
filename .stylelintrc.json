@@ -7,6 +7,50 @@
         "resolveNestedSelectors": true,
         "message": "Classe fora do padrão BEM bloco__elemento--modificador (kebab-case)."
       }
-    ]
-  }
+    ],
+    "color-no-hex": true,
+    "color-named": "never",
+    "function-disallowed-list": [
+      "rgb",
+      "rgba",
+      "hsl",
+      "hsla",
+      "hwb",
+      "lab",
+      "lch",
+      "oklab",
+      "oklch",
+      "color",
+      "color-mix",
+      "light-dark",
+      "cubic-bezier",
+      "steps"
+    ],
+    "unit-allowed-list": ["%", "fr", "deg"],
+    "declaration-property-value-allowed-list": {
+      "font-family": ["/^(var\\(--|calc\\(.*var\\(--|inherit|initial|unset)/"],
+      "font-size": ["/^(var\\(--|calc\\(.*var\\(--|inherit|initial|unset)/"],
+      "font-weight": ["/^(var\\(--|calc\\(.*var\\(--|inherit|initial|unset)/"],
+      "line-height": ["/^(var\\(--|calc\\(.*var\\(--|inherit|initial|unset)/"],
+      "letter-spacing": ["/^(var\\(--|calc\\(.*var\\(--|inherit|initial|unset)/"],
+      "border-radius": ["/^(var\\(--|calc\\(.*var\\(--|inherit|initial|unset)/"],
+      "z-index": ["/^(var\\(--|calc\\(.*var\\(--|inherit|initial|unset)/"],
+      "transition-duration": ["/^(var\\(--|calc\\(.*var\\(--|inherit|initial|unset)/"],
+      "animation-duration": ["/^(var\\(--|calc\\(.*var\\(--|inherit|initial|unset)/"]
+    },
+    "property-disallowed-list": ["font"]
+  },
+  "overrides": [
+    {
+      "files": ["src/styles/tokens/**/*.scss", "src/styles/_breakpoints.scss"],
+      "rules": {
+        "color-no-hex": null,
+        "color-named": null,
+        "function-disallowed-list": null,
+        "unit-allowed-list": null,
+        "declaration-property-value-allowed-list": null,
+        "property-disallowed-list": null
+      }
+    }
+  ]
 }

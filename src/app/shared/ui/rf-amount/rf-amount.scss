@@ -1,0 +1,68 @@
+// O tamanho do número vem do modificador; os centavos e o "cerca de" derivam dele.
+:host {
+  display: block;
+  color: var(--color-text);
+}
+
+:host(.rf-amount--display) {
+  --rf-amount-size: var(--font-size-display);
+  --rf-amount-line: var(--line-height-display);
+  --rf-amount-tracking: var(--tracking-tight);
+}
+
+:host(.rf-amount--hero) {
+  --rf-amount-size: var(--font-size-hero);
+  --rf-amount-line: var(--line-height-hero);
+  --rf-amount-tracking: normal;
+}
+
+:host(.rf-amount--body) {
+  --rf-amount-size: var(--font-size-body);
+  --rf-amount-line: var(--line-height-body);
+  --rf-amount-tracking: normal;
+}
+
+.rf-amount__label {
+  margin-block-end: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.rf-amount__value {
+  font-family: var(--font-family-mono);
+  font-size: var(--rf-amount-size);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--rf-amount-line);
+  letter-spacing: var(--rf-amount-tracking);
+}
+
+.rf-amount__approximate {
+  color: var(--color-text-muted);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: initial;
+}
+
+.rf-amount__cents {
+  color: var(--color-text-muted);
+  font-size: calc(var(--rf-amount-size) / 2);
+  letter-spacing: initial;
+}
+
+.rf-amount__empty {
+  color: var(--color-text-muted);
+}
+
+.rf-amount__support {
+  margin-block-start: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+
+  &:empty {
+    display: none;
+  }
+}

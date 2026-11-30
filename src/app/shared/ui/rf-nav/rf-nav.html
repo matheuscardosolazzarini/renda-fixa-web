@@ -1,0 +1,41 @@
+<nav class="rf-nav" aria-label="Principal">
+  <ul class="rf-nav__list">
+    @for (item of items(); track item.link) {
+    <li class="rf-nav__item">
+      <a
+        class="rf-nav__link"
+        [class.rf-nav__link--has-short]="item.shortLabel !== undefined"
+        [routerLink]="item.link"
+        routerLinkActive="rf-nav__link--active"
+        ariaCurrentWhenActive="page"
+      >
+        <svg
+          class="rf-nav__icon"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          focusable="false"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          @switch (item.icon) { @case ('home') {
+          <path d="M4 11 L12 4 L20 11 V20 H4 Z" />
+          } @case ('list') {
+          <rect x="4" y="5" width="16" height="14" rx="2" />
+          <path d="M4 10 H20" />
+          } @case ('plus') {
+          <path d="M12 5 V19 M5 12 H19" />
+          } @case ('chart') {
+          <path d="M4 17 L9 11 L13 14 L20 6" />
+          } }
+        </svg>
+        <span class="rf-nav__label">{{ item.label }}</span>
+        @if (item.shortLabel !== undefined) {
+        <span class="rf-nav__short-label">{{ item.shortLabel }}</span>
+        }
+      </a>
+    </li>
+    }
+  </ul>
+</nav>

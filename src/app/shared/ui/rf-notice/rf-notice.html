@@ -1,0 +1,15 @@
+<span class="rf-notice__icon" aria-hidden="true">
+  @if (tone() === 'error') {
+  <svg class="rf-notice__glyph" viewBox="0 0 24 24" focusable="false">
+    <path d="M12 3.5 21.5 20h-19z" />
+    <path d="M12 10v4.5M12 17.4v.1" />
+  </svg>
+  } @else {
+  <svg class="rf-notice__glyph" viewBox="0 0 24 24" focusable="false">
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5.5M12 7.9v.1" />
+  </svg>
+  }
+</span>
+<div #messageBox class="rf-notice__message" [attr.role]="tone() === 'error' ? 'alert' : null"><ng-content /></div>
+<div class="rf-notice__action"><ng-content select="[rfNoticeAction]" /></div>

@@ -7,3 +7,6 @@ package-lock.json
 src/app/api/schema.ts
 dist/
 coverage/
+storybook-static/
+playwright-report/
+test-results/

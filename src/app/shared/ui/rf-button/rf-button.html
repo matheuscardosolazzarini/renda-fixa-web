@@ -1,0 +1,7 @@
+@if (loading()) {
+<span class="rf-button__indicator" aria-hidden="true"></span>
+}
+<ng-content />
+@if (loading()) {
+<span class="cdk-visually-hidden">Carregando</span>
+}

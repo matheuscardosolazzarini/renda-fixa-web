@@ -5,14 +5,29 @@ const boundaries = require('eslint-plugin-boundaries');
 const eslintConfigPrettier = require('eslint-config-prettier/flat');
 
 module.exports = defineConfig([
-  globalIgnores(['dist/**', 'coverage/**', '.angular/**', 'openapi/**', 'src/app/api/schema.ts']),
+  globalIgnores([
+    'dist/**',
+    'coverage/**',
+    '.angular/**',
+    'openapi/**',
+    'src/app/api/schema.ts',
+    'storybook-static/**',
+    'playwright-report/**',
+    'test-results/**',
+  ]),
 
   {
     files: ['**/*.ts'],
     extends: [tseslint.configs.strictTypeChecked, angular.configs.tsRecommended],
     languageOptions: {
       parserOptions: {
-        project: ['./tsconfig.app.json', './tsconfig.spec.json'],
+        project: [
+          './tsconfig.app.json',
+          './tsconfig.spec.json',
+          './.storybook/tsconfig.json',
+          './.storybook/tsconfig.typecheck.json',
+          './e2e/tsconfig.json',
+        ],
         tsconfigRootDir: __dirname,
       },
     },
@@ -21,7 +36,10 @@ module.exports = defineConfig([
       'import/resolver': {
         node: { extensions: ['.ts'] },
       },
-      'boundaries/files': [{ pattern: ['src/main.ts', 'src/app/app*.ts'], category: 'app' }],
+      'boundaries/files': [
+        { pattern: ['src/main.ts', 'src/app/app*.ts'], category: 'app' },
+        { pattern: ['.storybook/**', 'e2e/**', 'playwright.config.ts'], category: 'tooling' },
+      ],
       'boundaries/elements': [
         { type: 'feature', pattern: 'src/app/features/*', capture: ['name'] },
         { type: 'core', pattern: 'src/app/core' },
@@ -32,7 +50,10 @@ module.exports = defineConfig([
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
-      '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'rf', style: 'kebab-case' }],
+      '@angular-eslint/component-selector': [
+        'error',
+        { type: ['element', 'attribute'], prefix: 'rf', style: 'kebab-case' },
+      ],
       '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'rf', style: 'camelCase' }],
       'boundaries/dependencies': [
         'error',
@@ -65,6 +86,14 @@ module.exports = defineConfig([
             },
             {
               from: { element: { type: 'shared' } },
+              allow: { to: { element: { type: 'shared' } } },
+            },
+            {
+              from: { file: { categories: 'tooling' } },
+              allow: { to: { file: { categories: 'tooling' } } },
+            },
+            {
+              from: { file: { categories: 'tooling' } },
               allow: { to: { element: { type: 'shared' } } },
             },
           ],
