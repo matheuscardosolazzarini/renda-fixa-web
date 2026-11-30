@@ -1,0 +1,144 @@
+@use 'breakpoints' as bp;
+@use 'motion';
+
+:host {
+  display: block;
+}
+
+.rf-nav__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Desktop: aba com sublinhado de acento no item ativo (artboard `Main`).
+.rf-nav__link {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding-block: calc(var(--space-5) + var(--nav-indicator-width)) var(--space-5);
+  padding-inline: calc(var(--space-3) + var(--nav-indicator-width));
+  border-block-end: var(--nav-indicator-width) solid transparent;
+  color: var(--color-text-muted);
+  text-decoration: none;
+
+  @include motion.allowed {
+    transition-property: color, border-color;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out);
+  }
+
+  &:hover:not(.rf-nav__link--active) {
+    color: var(--color-text);
+  }
+
+  // A aba encosta no topo e na borda do cabeçalho: o anel de foco fica por dentro, para o navegador não cortá-lo.
+  &:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+}
+
+// Ativo: sublinhado de acento, cor de texto e peso semibold (o peso também o distingue sem a cor).
+.rf-nav__link--active {
+  border-block-end-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+// Contraste forçado troca as cores pelas do sistema: a borda transparente das abas viraria LinkText e as quatro
+// ficariam iguais. As inativas ficam na cor do fundo e a ativa em Highlight.
+@media (forced-colors: active) {
+  .rf-nav__link {
+    border-block-end-color: Canvas;
+  }
+
+  .rf-nav__link--active {
+    border-block-end-color: Highlight;
+  }
+}
+
+.rf-nav__icon,
+.rf-nav__short-label {
+  display: none;
+}
+
+.rf-nav__icon {
+  stroke-width: var(--icon-stroke-width);
+}
+
+// Celular: barra fixa embaixo, quatro colunas iguais, ícone em cima do rótulo curto.
+@include bp.mobile {
+  :host {
+    position: fixed;
+    inset-block-end: 0;
+    inset-inline: 0;
+    z-index: var(--z-nav);
+  }
+
+  .rf-nav {
+    box-sizing: border-box;
+    min-block-size: calc(var(--nav-bar-height) + env(safe-area-inset-bottom));
+    padding-block: var(--space-2);
+    padding-block-end: calc(var(--space-2) + env(safe-area-inset-bottom));
+    padding-inline: var(--space-1);
+    border-block-start: var(--border-width) solid var(--color-border);
+    background-color: var(--color-bg);
+  }
+
+  .rf-nav__list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .rf-nav__link {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    min-block-size: var(--touch-min);
+    padding: 0;
+    border-block-end: 0;
+    font-size: var(--font-size-micro);
+    line-height: var(--line-height-micro);
+    text-align: center;
+
+    &:focus-visible {
+      outline-offset: var(--focus-offset);
+    }
+  }
+
+  .rf-nav__icon {
+    display: block;
+    flex: none;
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+  }
+
+  // O nome curto substitui o completo nos itens que o têm; os dois ficam no DOM.
+  .rf-nav__link--has-short .rf-nav__label {
+    display: none;
+  }
+
+  .rf-nav__link--has-short .rf-nav__short-label {
+    display: inline;
+  }
+
+  // Ativo: cor de acento, traço no topo do item e peso semibold. Gelo contra cinza dá só 2,36:1, a cor não basta.
+  .rf-nav__link--active {
+    color: var(--color-accent);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(-1 * (var(--space-2) + var(--border-width)));
+      inset-inline: var(--space-4);
+      block-size: var(--nav-indicator-width);
+      background-color: var(--color-accent);
+    }
+  }
+}

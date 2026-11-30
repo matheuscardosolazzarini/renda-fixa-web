@@ -1,0 +1,111 @@
+@use 'motion';
+
+// Componente com ViewEncapsulation.None (ver rf-field.ts): tudo sob `.rf-field`, sem `:host`.
+.rf-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.rf-field__label {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-small);
+}
+
+// A moldura leva a borda do campo (3:1, seção 4.2) e o anel de foco do controle inteiro.
+.rf-field__frame {
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min);
+  padding-inline: var(--space-3);
+  border: var(--border-width) solid var(--color-border-field);
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface);
+  cursor: text;
+
+  @include motion.allowed {
+    transition-property: border-color;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+  }
+
+  &:focus-within {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+  }
+}
+
+// O `--color-danger-border` não chega a 3:1: o limite de campo com erro é o coral do texto.
+.rf-field--invalid .rf-field__frame {
+  border-color: var(--color-negative);
+}
+
+.rf-field__prefix,
+.rf-field__suffix {
+  display: flex;
+  flex: none;
+  align-items: center;
+  color: var(--color-text-muted);
+  user-select: none;
+}
+
+// Campo numérico (com prefixo ou sufixo): JetBrains Mono e algarismos de largura fixa.
+.rf-field--numeric {
+  .rf-field__prefix,
+  .rf-field__suffix,
+  .rf-field__control {
+    font-family: var(--font-family-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// O controle projetado fica sem borda nem fundo: a moldura faz o papel deles.
+.rf-field__control {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color-scheme: dark;
+
+  // O anel de foco é o da moldura (`:focus-within`), não o do controle.
+  &:focus-visible {
+    outline: none;
+  }
+
+  &::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  &:disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+}
+
+.rf-field__hint,
+.rf-field__error {
+  margin: 0;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-field__hint {
+  color: var(--color-text-muted);
+}
+
+.rf-field__error {
+  color: var(--color-negative);
+}

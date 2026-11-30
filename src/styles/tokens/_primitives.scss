@@ -1,0 +1,102 @@
+// Nível 1: valores brutos (DESIGN.md, seções 4.1, 5, 6 e 9). Os componentes não usam estes tokens direto:
+// cor passa pelo nível 2 (_semantic.scss); espaço, forma, tipo e movimento são lidos daqui.
+@use 'breakpoints' as bp;
+
+:root {
+  // Cor (tabela 4.1)
+  --palette-ink-950: #0b0e12;
+  --palette-ink-900: #0f1318;
+  --palette-ink-850: #11161c;
+  --palette-ink-800: #151a20;
+  --palette-ink-750: #1a2028;
+  --palette-ink-700: #2a3a47;
+  --palette-steel-600: #56697a;
+  --palette-steel-500: #526d82;
+  --palette-steel-300: #9fb4c4;
+  --palette-fog-400: #7e8b98;
+  --palette-fog-50: #e6edf3;
+  --palette-ice-300: #a8ddf0;
+  --palette-ice-100: #d4f0fa;
+  --palette-coral-400: #e0897a;
+  --palette-coral-950: #1e1412;
+  --palette-coral-800: #6b3a33;
+
+  // Espaço, forma e grade (seção 6)
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-9: 40px;
+  --space-10: 56px;
+  --radius-control: 8px;
+  --radius-card: 14px;
+  --radius-pill: 20px;
+  --radius-round: 50%;
+  --border-width: 1px;
+  --content-max: 1120px;
+  --touch-min: 44px;
+
+  // Tipo (seção 5)
+  --font-family-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-family-body: 'Inter', system-ui, sans-serif;
+  --font-family-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-size-display: 64px;
+  --line-height-display: 1;
+  --font-size-hero: 44px;
+  --line-height-hero: 1.1;
+  --font-size-h1: 34px;
+  --line-height-h1: 1.15;
+  --font-size-h2: 20px;
+  --line-height-h2: 1.3;
+  --font-size-body: 15px;
+  --line-height-body: 1.6;
+  --font-size-small: 13px;
+  --line-height-small: 1.5;
+  --font-size-micro: 11px;
+  --line-height-micro: 1.4;
+  --tracking-tight: -0.03em; // número dominante
+  --tracking-brand: -0.01em; // nome da marca
+
+  // Movimento (seção 9)
+  --duration-fast: 150ms;
+  --duration-base: 350ms;
+  --duration-enter: 600ms;
+  --duration-data: 900ms;
+  --duration-shimmer: 1400ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-rise: 12px;
+  --delay-step: 60ms;
+  --motion-press-scale: 0.97; // afunda 3% ao pressionar
+
+  // Medidas de componente que não cabem na escala de espaço
+  --focus-ring-width: 2px;
+  --focus-offset: 1px;
+  --focus-offset-strong: 3px; // botão primário, que já é gelo
+  --nav-indicator-width: 2px;
+  --icon-stroke-width: 1.7; // traço dos ícones de viewBox 24 (sem unidade: unidade do SVG)
+  --line-box-body: calc(var(--font-size-body) * var(--line-height-body)); // uma linha do texto (24px)
+  --legend-column-min: 168px; // coluna mínima da legenda da barra de composição
+  --radius-swatch: 2px; // marcador da legenda
+  --skeleton-block-height: 112px;
+  --skeleton-card-height: 168px;
+  --choice-card-min: 224px; // largura mínima do cartão de escolha
+
+  // Barra inferior do celular, sem a área segura: borda 1px + 8px em cima + item de 44px + 8px embaixo.
+  --nav-bar-height: 61px;
+  --chart-gap: 2px;
+  --z-nav: 10;
+}
+
+// O número dominante da Início cai para 40px no celular.
+@include bp.mobile {
+  :root {
+    --font-size-display: 40px;
+  }
+}

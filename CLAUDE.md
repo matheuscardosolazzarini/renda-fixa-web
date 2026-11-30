@@ -38,7 +38,9 @@ Front-end em Angular 22 da renda-fixa-api. Leia antes de qualquer tarefa:
 
 Ao terminar uma tela ou componente, antes de dar a tarefa por pronta:
 
-1. Abra a tela no `ng serve` com o `playwright` e capture em 1280 px e em 390 px de largura.
+1. Abra a tela no `ng serve` com o `playwright` e capture em 1280 px e em 390 px de largura. Componente de `shared/ui`
+   é conferido no Storybook (captura da história em 1280 e 390 px). O shell é conferido contra os artboards `Main` e
+   `CelularInicio` do canvas.
 2. Compare com o artboard do canvas: hierarquia, espaçamento, textos e estados. Diferença só é aceita se o `DESIGN.md`
    mandar diferente.
 3. Rode a auditoria de acessibilidade do Lighthouse pelo `chrome-devtools`. Nota abaixo de 100 precisa de justificativa.

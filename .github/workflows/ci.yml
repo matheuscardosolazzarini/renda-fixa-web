@@ -23,8 +23,9 @@ jobs:
   build-and-test:
     name: Build e testes
     runs-on: ubuntu-latest
-    # Teto de segurança: a execução normal leva bem menos; um travamento não consome o runner por horas.
-    timeout-minutes: 20
+    # Teto de segurança. Subiu de 20 para 30 porque o job agora também compila o Storybook, instala o
+    # Chromium e roda o ponta a ponta; um travamento ainda não consome o runner por horas.
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -73,3 +74,32 @@ jobs:
       # Falha se o bundle inicial, comprimido, passar do orçamento de 250 KB (RNF-01).
       - name: Orçamento do bundle
         run: npm run build:budget
+
+      # Confere se os tokens semânticos passam do contraste AA (WCAG 2.2) e se o build não depende de
+      # recurso externo, como CDN de fontes: tudo é servido pelo próprio app.
+      - name: Contraste dos tokens
+        run: npm run check:contrast
+
+      - name: Recursos externos
+        run: npm run check:no-external
+
+      # Compila o Storybook estático. O Playwright sobe essa saída para checar as histórias no navegador.
+      - name: Build do Storybook
+        run: npm run build-storybook
+
+      # O Chromium não vem na imagem do runner. O `--with-deps` instala as bibliotecas do sistema que ele exige.
+      - name: Instalar Chromium
+        run: npx playwright install --with-deps chromium
+
+      # Só roda o Playwright sobre os builds já feitos (dist e storybook-static), sem refazê-los.
+      # O `e2e:full`, que também constrói, fica fora do CI.
+      - name: Testes ponta a ponta
+        run: npm run test:e2e
+
+      # O relatório HTML só interessa quando algo falha: sem o `if`, todo PR geraria um arquivo a mais.
+      - name: Relatório do Playwright
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report/

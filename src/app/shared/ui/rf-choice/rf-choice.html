@@ -1,0 +1,50 @@
+@if (mode() === 'cards') {
+<fieldset class="rf-choice__group">
+  <legend class="rf-choice__legend">{{ legend() }}</legend>
+  <div class="rf-choice__list">
+    @for (option of options(); track option.value; let index = $index) {
+    <div class="rf-choice__card" [class.rf-choice__card--checked]="value() === option.value">
+      <input
+        class="rf-choice__radio cdk-visually-hidden"
+        type="radio"
+        [id]="inputId(index)"
+        [name]="groupName"
+        [value]="option.value"
+        [checked]="value() === option.value"
+        [attr.aria-describedby]="option.description ? descriptionId(index) : null"
+        (change)="select(option.value)"
+      />
+      <label class="rf-choice__label" [for]="inputId(index)">{{ option.label }}</label>
+      @if (option.description) {
+      <span class="rf-choice__description" [id]="descriptionId(index)">{{ option.description }}</span>
+      } @if (value() === option.value) {
+      <svg class="rf-choice__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </svg>
+      }
+    </div>
+    }
+  </div>
+</fieldset>
+} @else {
+<div class="rf-choice__group" role="group" [attr.aria-labelledby]="legendId">
+  <span class="rf-choice__legend" [id]="legendId">{{ legend() }}</span>
+  <div class="rf-choice__list rf-choice__list--pills">
+    @for (option of options(); track option.value) {
+    <button
+      class="rf-choice__pill"
+      type="button"
+      [class.rf-choice__pill--pressed]="isPressed(option.value)"
+      [attr.aria-pressed]="isPressed(option.value)"
+      (click)="toggle(option.value)"
+    >
+      @if (isPressed(option.value)) {
+      <svg class="rf-choice__check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </svg>
+      } {{ option.label }}
+    </button>
+    }
+  </div>
+</div>
+}

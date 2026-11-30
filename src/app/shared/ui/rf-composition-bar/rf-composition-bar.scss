@@ -1,0 +1,103 @@
+@use 'motion';
+
+// Cor de cada tipo: por classe e por token, nunca em atributo do SVG.
+$kinds: (
+  'invested': '--color-chart-invested',
+  'net-yield': '--color-chart-yield',
+  'tax': '--color-chart-tax',
+  'iof': '--color-chart-tax',
+);
+
+:host {
+  display: block;
+
+  // Rótulo ou valor longo sem espaço quebra dentro da legenda em vez de estourar a largura (WCAG 1.4.10).
+  overflow-wrap: anywhere;
+}
+
+// Sem `viewBox`: o SVG não escala, a separação de `--chart-gap` é em pixels reais. O que passar do trilho é recortado.
+.rf-composition-bar__svg {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+}
+
+.rf-composition-bar__track {
+  fill: var(--color-track);
+}
+
+.rf-composition-bar__segments {
+  @include motion.grow-from-base(x);
+}
+
+@each $kind, $token in $kinds {
+  .rf-composition-bar__segment--#{$kind} {
+    fill: var(#{$token});
+  }
+
+  .rf-composition-bar__swatch--#{$kind} {
+    background-color: var(#{$token});
+  }
+}
+
+// Linha na cor da superfície sobre a junção: separa sem tirar área de nenhum segmento.
+.rf-composition-bar__gap {
+  stroke: var(--color-surface);
+  stroke-width: var(--chart-gap);
+}
+
+.rf-composition-bar__legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--legend-column-min), 1fr));
+  gap: var(--space-4);
+  margin: var(--space-5) 0 0;
+}
+
+.rf-composition-bar__item {
+  min-inline-size: 0;
+}
+
+.rf-composition-bar__term {
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-composition-bar__swatch {
+  flex: none;
+  inline-size: var(--space-2);
+  block-size: var(--space-2);
+  border-radius: var(--radius-swatch);
+
+  // Em contraste forçado o marcador mantém a cor do tipo: é ele que liga a legenda ao segmento.
+  forced-color-adjust: none;
+}
+
+.rf-composition-bar__value {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-h2);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-h2);
+}
+
+.rf-composition-bar__value--positive {
+  color: var(--color-positive);
+}
+
+.rf-composition-bar__value--negative {
+  color: var(--color-negative);
+}
+
+.rf-composition-bar__value--zero {
+  color: var(--color-text-muted);
+}

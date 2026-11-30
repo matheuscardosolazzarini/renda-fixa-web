@@ -1,0 +1,166 @@
+@use 'motion';
+
+:host {
+  display: block;
+  color: var(--color-text);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+
+  // Palavra longa sem espaço quebra dentro do cartão e da pílula em vez de estourar a largura (WCAG 1.4.10).
+  overflow-wrap: anywhere;
+}
+
+// `<fieldset>` sem a moldura do navegador (e sem o min-width intrínseco que estoura a coluna).
+.rf-choice__group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rf-choice__legend {
+  display: block;
+  margin-block-end: var(--space-3);
+  padding: 0;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-small);
+}
+
+.rf-choice__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--choice-card-min), 1fr));
+  gap: var(--space-3);
+}
+
+.rf-choice__list--pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// Cartão. O rádio nativo fica em `cdk-visually-hidden` (continua no Tab e nas setas) e o `<label>` estica o clique
+// sobre o cartão inteiro por um `::after`. A descrição fica fora do `<label>`: o nome acessível é só o rótulo.
+.rf-choice__card {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  padding-inline-end: calc(var(--space-4) + var(--space-6));
+  border: var(--border-width) solid var(--color-border-field);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+
+  @include motion.allowed {
+    transition-property: border-color, background-color;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out);
+  }
+
+  &:hover {
+    background-color: var(--color-surface-hover);
+  }
+
+  &:has(:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+  }
+}
+
+// Escolhido: borda de acento e o ícone de marcado (a cor sozinha não basta).
+.rf-choice__card--checked {
+  border-color: var(--color-accent);
+  background-color: var(--color-surface-hover);
+}
+
+.rf-choice__label {
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.rf-choice__description {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-choice__check {
+  flex: none;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: var(--icon-stroke-width);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+// Em contraste forçado o ícone de marcado usa a cor de texto do sistema, para continuar visível (a cor de acento não vale).
+@media (forced-colors: active) {
+  .rf-choice__check {
+    stroke: CanvasText;
+  }
+}
+
+.rf-choice__card > .rf-choice__check {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+  color: var(--color-accent);
+}
+
+.rf-choice__pill {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-block: 0;
+  padding-inline: var(--space-4);
+  border: var(--border-width) solid var(--color-border-field);
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--color-text-muted);
+  font-family: inherit;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-small);
+  cursor: pointer;
+
+  @include motion.allowed {
+    transition-property: border-color, background-color, color;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out);
+  }
+
+  &:hover {
+    background-color: var(--color-surface-hover);
+    color: var(--color-text);
+  }
+
+  .rf-choice__check {
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    color: var(--color-accent);
+  }
+}
+
+// Ligada: borda de acento, ícone de marcado e texto em destaque.
+.rf-choice__pill--pressed {
+  border-color: var(--color-accent);
+  background-color: var(--color-surface-hover);
+  color: var(--color-text);
+}

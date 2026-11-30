@@ -1,0 +1,128 @@
+@use 'motion';
+
+// O host é o próprio <button> ou <a>. Variante e estado chegam por classe BEM no host (rf-button.ts).
+:host {
+  // `relative`: o indicador de carregamento é posicionado sobre o botão, sem ocupar espaço (a largura não muda).
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min);
+
+  // Palavra longa sem espaço quebra dentro do botão em vez de estourar a largura da tela (WCAG 1.4.10).
+  overflow-wrap: anywhere;
+  padding-block: 0;
+  padding-inline: var(--space-6);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-control);
+  background-color: transparent;
+  color: var(--color-text);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-body);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+// Primário e secundário: afundam ao pressionar e soltam o pulso ao soltar. Os efeitos ficam em motion.allowed.
+:host(.rf-button--primary) {
+  @include motion.press;
+  @include motion.pulse(primary);
+
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+:host(.rf-button--secondary) {
+  @include motion.press;
+  @include motion.pulse(secondary);
+
+  border-color: var(--color-border-field);
+}
+
+:host(.rf-button--primary),
+:host(.rf-button--secondary) {
+  @include motion.allowed {
+    transition-property: transform, background-color, border-color, color;
+  }
+}
+
+// Hover e pressionado trocam a cor, também com movimento reduzido (o afundar fica em motion.allowed). Em carregamento
+// o botão não reage: a ação já está em andamento.
+:host(.rf-button--primary:is(:hover, :active):not(:disabled, .rf-button--loading)) {
+  background-color: var(--color-accent-hover);
+}
+
+:host(.rf-button--secondary:is(:hover, :active):not(:disabled, .rf-button--loading)) {
+  background-color: var(--color-surface-hover);
+}
+
+// O primário já é gelo: o anel de foco se afasta mais, para não se fundir com o fundo do botão (DESIGN.md, seção 12).
+:host(.rf-button--primary:focus-visible) {
+  outline-offset: var(--focus-offset-strong);
+}
+
+// Link solto mantém a altura de toque; dentro de uma frase (`inline`) segue o texto e a exceção do WCAG 2.5.8.
+:host(.rf-button--link) {
+  // O link não tem preenchimento lateral: o anel fica pendurado antes do texto, fora da caixa, e a largura não muda.
+  --indicator-start: calc(-1 * (var(--space-4) + var(--space-2)));
+
+  padding-inline: 0;
+  color: var(--color-accent);
+  text-decoration: underline;
+}
+
+:host(.rf-button--link:is(:hover, :active):not(:disabled, .rf-button--loading)) {
+  color: var(--color-accent-hover);
+}
+
+:host(.rf-button--link.rf-button--inline) {
+  display: inline;
+  min-block-size: 0;
+  border: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+// Em carregamento o botão não afunda: o :host() de cima só enxerga a variante, então a exceção vem depois, com a mesma
+// especificidade do :active do mixin press.
+:host(.rf-button--loading) {
+  cursor: progress;
+}
+
+:host(.rf-button--loading:active) {
+  transform: none;
+}
+
+:host(.rf-button:disabled) {
+  border-color: transparent;
+  background-color: var(--color-track);
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+// Anel que se expande e some (o mesmo keyframe do pulso). Sem movimento fica um anel parado.
+// Fora do fluxo: fica no preenchimento do botão, ao lado do rótulo, e não empurra o conteúdo (QA-W2-01). O botão tem
+// `--space-6` de preenchimento lateral e o anel ocupa `--space-1` + `--space-4`, então cabe sem tocar o rótulo.
+.rf-button__indicator {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--indicator-start, var(--space-1));
+  box-sizing: border-box;
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+  margin-block: auto;
+  border: var(--focus-ring-width) solid currentcolor;
+  border-radius: var(--radius-round);
+
+  @include motion.allowed {
+    animation-name: rf-pulse;
+    animation-duration: var(--duration-data);
+    animation-timing-function: var(--ease-out);
+    animation-iteration-count: infinite;
+  }
+}

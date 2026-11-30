@@ -1,0 +1,17 @@
+<label class="rf-field__label" [attr.for]="controlId()"
+  >{{ label() }}@if (unitLabel()) {<span class="cdk-visually-hidden">{{ unitLabel() }}</span>}</label
+>
+<div class="rf-field__frame">
+  @if (prefix()) {
+  <span class="rf-field__prefix" aria-hidden="true">{{ prefix() }}</span>
+  }
+  <ng-content />
+  @if (suffix()) {
+  <span class="rf-field__suffix" aria-hidden="true">{{ suffix() }}</span>
+  }
+</div>
+@if (hint()) {
+<p class="rf-field__hint" [id]="hintId">{{ hint() }}</p>
+} @if (invalid()) {
+<p class="rf-field__error" [id]="errorId">{{ error() }}</p>
+}

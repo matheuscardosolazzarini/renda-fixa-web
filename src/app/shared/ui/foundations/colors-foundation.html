@@ -1,0 +1,30 @@
+<h1 class="colors__title">Cores</h1>
+<p class="colors__intro">
+  Os componentes usam só os papéis semânticos (<code>--color-*</code>), que apontam para os primitivos
+  (<code>--palette-*</code>). O contraste de cada par é conferido por <code>npm run check:contrast</code>.
+</p>
+
+<section class="colors__section" data-section="primitives" aria-labelledby="colors-primitives">
+  <h2 class="colors__heading" id="colors-primitives">Primitivos</h2>
+  <ul class="colors__grid">
+    @for (token of palette; track token.id) {
+    <li class="colors__card">
+      <span class="colors__swatch colors__swatch--palette-{{ token.id }}" aria-hidden="true"></span>
+      <code class="colors__name">--palette-{{ token.id }}</code>
+    </li>
+    }
+  </ul>
+</section>
+
+<section class="colors__section" data-section="semantic" aria-labelledby="colors-semantic">
+  <h2 class="colors__heading" id="colors-semantic">Semânticos</h2>
+  <ul class="colors__grid">
+    @for (token of semantic; track token.id) {
+    <li class="colors__card">
+      <span class="colors__swatch colors__swatch--color-{{ token.id }}" aria-hidden="true"></span>
+      <code class="colors__name">--color-{{ token.id }}</code>
+      <span class="colors__role">{{ token.role }}</span>
+    </li>
+    }
+  </ul>
+</section>

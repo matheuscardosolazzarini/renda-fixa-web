@@ -1,0 +1,19 @@
+<div class="rf-amount__label">{{ label() }}</div>
+<div class="rf-amount__value">
+  @let amount = parts(); @if (amount) {
+  <span class="rf-amount__visual" aria-hidden="true">
+    @if (approximate()) {
+    <span class="rf-amount__approximate">cerca de </span>
+    }
+    <span class="rf-amount__main">{{ amount.main }}</span>
+    @if (amount.cents) {
+    <span class="rf-amount__cents">{{ amount.cents }}</span>
+    }
+  </span>
+  <span class="cdk-visually-hidden">{{ approximate() ? 'cerca de ' : '' }}{{ amount.full }}</span>
+  } @else {
+  <span class="rf-amount__empty" aria-hidden="true">—</span>
+  <span class="cdk-visually-hidden">sem valor</span>
+  }
+</div>
+<div class="rf-amount__support"><ng-content /></div>

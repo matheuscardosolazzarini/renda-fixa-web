@@ -1,0 +1,99 @@
+<h1 class="motion__title">Movimento</h1>
+<p class="motion__intro">
+  O catálogo tem nove animações, todas só em CSS e todas dentro de <code>motion.allowed</code>. Com
+  <code>prefers-reduced-motion: reduce</code> nenhuma roda, e cada amostra fica no estado de repouso.
+</p>
+<button rf-button type="button" variant="secondary" data-action="replay" (click)="replay()">
+  Repetir as animações
+</button>
+
+@for (run of runs(); track run) {
+<div class="motion__samples">
+  <section class="motion__sample" data-sample="enter" aria-labelledby="motion-enter">
+    <h2 class="motion__heading" id="motion-enter">Entrada</h2>
+    <p class="motion__text">Sobe um pouco e aparece. Cada posição na ordem atrasa mais um passo.</p>
+    <code class="motion__code">motion.enter($order)</code>
+    <div class="motion__stage motion__stage--row">
+      @for (order of orders; track order) {
+      <span class="motion__box motion__box--enter-{{ order }}"></span>
+      }
+    </div>
+  </section>
+
+  <section class="motion__sample" data-sample="scroll-reveal" aria-labelledby="motion-scroll-reveal">
+    <h2 class="motion__heading" id="motion-scroll-reveal">Aparecer ao rolar</h2>
+    <p class="motion__text">Role a caixa: o bloco aparece conforme entra. Sem suporte do navegador, fica no repouso.</p>
+    <code class="motion__code">motion.scroll-reveal</code>
+    <div class="motion__scroller" tabindex="0" role="region" aria-label="Caixa de rolagem da amostra">
+      <div class="motion__spacer"></div>
+      <span class="motion__box motion__box--reveal"></span>
+    </div>
+  </section>
+
+  <section class="motion__sample" data-sample="grow-y" aria-labelledby="motion-grow-y">
+    <h2 class="motion__heading" id="motion-grow-y">Crescer na vertical</h2>
+    <p class="motion__text">Barras verticais crescem a partir da base.</p>
+    <code class="motion__code">motion.grow-from-base(y)</code>
+    <div class="motion__stage motion__stage--columns">
+      @for (bar of bars; track bar) {
+      <span class="motion__bar motion__bar--y motion__bar--height-{{ bar }}"></span>
+      }
+    </div>
+  </section>
+
+  <section class="motion__sample" data-sample="grow-x" aria-labelledby="motion-grow-x">
+    <h2 class="motion__heading" id="motion-grow-x">Crescer na horizontal</h2>
+    <p class="motion__text">Barras horizontais crescem a partir da esquerda.</p>
+    <code class="motion__code">motion.grow-from-base(x)</code>
+    <div class="motion__stage motion__stage--rows">
+      @for (bar of bars; track bar) {
+      <span class="motion__bar motion__bar--x motion__bar--width-{{ bar }}"></span>
+      }
+    </div>
+  </section>
+
+  <section class="motion__sample" data-sample="draw-line" aria-labelledby="motion-draw-line">
+    <h2 class="motion__heading" id="motion-draw-line">Desenhar a linha</h2>
+    <p class="motion__text">A linha do gráfico se desenha. O elemento precisa de <code>pathLength="1"</code>.</p>
+    <code class="motion__code">motion.draw-line</code>
+    <svg
+      class="motion__chart"
+      viewBox="0 0 120 40"
+      role="img"
+      aria-label="Linha de exemplo, subindo da esquerda para a direita"
+    >
+      <path class="motion__line" pathLength="1" d="M2 34 L30 26 L58 28 L88 14 L118 6" />
+    </svg>
+  </section>
+
+  <section class="motion__sample" data-sample="shimmer" aria-labelledby="motion-shimmer">
+    <h2 class="motion__heading" id="motion-shimmer">Brilho do esqueleto</h2>
+    <p class="motion__text">Brilho lento e infinito do trilho ao fundo de hover, enquanto os dados carregam.</p>
+    <code class="motion__code">motion.shimmer</code>
+    <div class="motion__stage">
+      <rf-skeleton shape="block" />
+    </div>
+  </section>
+
+  <section class="motion__sample" data-sample="press" aria-labelledby="motion-press">
+    <h2 class="motion__heading" id="motion-press">Afundar ao pressionar</h2>
+    <p class="motion__text">Afunda 3% enquanto o botão está pressionado. Pressione e segure.</p>
+    <code class="motion__code">motion.press</code>
+    <button class="motion__press" type="button">Pressione e segure</button>
+  </section>
+
+  <section class="motion__sample" data-sample="pulse-primary" aria-labelledby="motion-pulse-primary">
+    <h2 class="motion__heading" id="motion-pulse-primary">Pulso primário</h2>
+    <p class="motion__text">Um pulso branco se expande do centro e some. Nos botões, dispara ao soltar.</p>
+    <code class="motion__code">motion.pulse(primary)</code>
+    <span class="motion__box motion__box--pulse-primary" data-pulsing></span>
+  </section>
+
+  <section class="motion__sample" data-sample="pulse-secondary" aria-labelledby="motion-pulse-secondary">
+    <h2 class="motion__heading" id="motion-pulse-secondary">Pulso secundário</h2>
+    <p class="motion__text">O mesmo pulso, em gelo, para as ações de apoio.</p>
+    <code class="motion__code">motion.pulse(secondary)</code>
+    <span class="motion__box motion__box--pulse-secondary" data-pulsing></span>
+  </section>
+</div>
+}

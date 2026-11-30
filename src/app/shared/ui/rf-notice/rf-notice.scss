@@ -1,0 +1,70 @@
+@use 'breakpoints' as bp;
+
+:host {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid;
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+:host(.rf-notice--info) {
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface);
+}
+
+:host(.rf-notice--error) {
+  border-color: var(--color-danger-border);
+  background-color: var(--color-danger-bg);
+}
+
+.rf-notice__icon {
+  display: flex;
+  flex: none;
+
+  // Alinha o ícone com a primeira linha do texto.
+  block-size: var(--line-box-body);
+  align-items: center;
+}
+
+:host(.rf-notice--info) .rf-notice__icon {
+  color: var(--color-accent);
+}
+
+:host(.rf-notice--error) .rf-notice__icon {
+  color: var(--color-negative);
+}
+
+.rf-notice__glyph {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: var(--icon-stroke-width);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rf-notice__message {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.rf-notice__action {
+  flex: none;
+
+  &:empty {
+    display: none;
+  }
+
+  // No celular a ação desce para uma linha própria, com a largura toda (alvo de toque).
+  @include bp.mobile {
+    flex-basis: 100%;
+  }
+}

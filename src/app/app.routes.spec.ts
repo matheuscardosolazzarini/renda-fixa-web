@@ -8,14 +8,16 @@ const ID = '24e7dc84-5fd4-4f14-91de-7a2e4156cade';
 
 /** Rotas da D-09: URL, `<h1>` da página e título da aba. */
 const ROUTES: readonly { url: string; h1: string; title: string }[] = [
-  { url: '/carteira', h1: 'Carteira', title: 'Carteira — Renda Fixa' },
-  { url: '/titulos', h1: 'Títulos', title: 'Títulos — Renda Fixa' },
-  { url: '/titulos/novo', h1: 'Novo título', title: 'Novo título — Renda Fixa' },
-  { url: `/titulos/${ID}`, h1: 'Editar título', title: 'Editar título — Renda Fixa' },
-  { url: '/aportes', h1: 'Aportes', title: 'Aportes — Renda Fixa' },
-  { url: '/aportes/novo', h1: 'Novo aporte', title: 'Novo aporte — Renda Fixa' },
-  { url: `/posicoes/${ID}`, h1: 'Projeção da posição', title: 'Projeção da posição — Renda Fixa' },
-  { url: '/indexadores', h1: 'Indexadores', title: 'Indexadores — Renda Fixa' },
+  { url: '/', h1: 'Apresentação', title: 'Rende' },
+  { url: '/inicio', h1: 'Início', title: 'Início — Rende' },
+  { url: '/investimentos', h1: 'Meus investimentos', title: 'Meus investimentos — Rende' },
+  { url: '/investimentos/novo', h1: 'Cadastrar investimento', title: 'Cadastrar investimento — Rende' },
+  { url: `/investimentos/${ID}`, h1: 'Detalhe do investimento', title: 'Detalhe do investimento — Rende' },
+  { url: `/investimentos/${ID}/editar`, h1: 'Editar investimento', title: 'Editar investimento — Rende' },
+  { url: '/depositos', h1: 'Depósitos', title: 'Depósitos — Rende' },
+  { url: '/depositos/novo', h1: 'Registrar depósito', title: 'Registrar depósito — Rende' },
+  { url: '/cdi-e-inflacao', h1: 'CDI e inflação', title: 'CDI e inflação — Rende' },
+  { url: '/sobre-o-projeto', h1: 'Sobre o projeto', title: 'Sobre o projeto — Rende' },
 ];
 
 describe('rotas do app (D-09)', () => {
@@ -23,7 +25,7 @@ describe('rotas do app (D-09)', () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
   });
 
-  it('redireciona a raiz para /carteira', async () => {
+  it('mostra a Apresentação na raiz, sem redirecionar (T-20)', async () => {
     // Arrange
     const harness = await RouterTestingHarness.create();
 
@@ -31,11 +33,11 @@ describe('rotas do app (D-09)', () => {
     await harness.navigateByUrl('/');
 
     // Assert
-    expect(TestBed.inject(Router).url).toBe('/carteira');
-    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Carteira');
+    expect(TestBed.inject(Router).url).toBe('/');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Apresentação');
   });
 
-  it.each(ROUTES)('carrega a página de $url com um único <h1> "$h1"', async ({ url, h1 }) => {
+  it.each(ROUTES)('carrega a página de $url com um único <h1> "$h1" (T-21)', async ({ url, h1 }) => {
     // Arrange
     const harness = await RouterTestingHarness.create();
 
@@ -48,7 +50,7 @@ describe('rotas do app (D-09)', () => {
     expect(headings?.[0].textContent).toBe(h1);
   });
 
-  it.each(ROUTES)('define o título "$title" em $url', async ({ url, title }) => {
+  it.each(ROUTES)('define o título "$title" em $url (T-30)', async ({ url, title }) => {
     // Arrange
     const harness = await RouterTestingHarness.create();
 
