@@ -35,7 +35,7 @@ A API fica em `../renda-fixa-api`. Os agentes leem a API para conferir o contrat
 
 ## Etapa 1 — Spec de execução
 
-Se `docs/SPEC-$ARGUMENTS-EXECUCAO.md` já existir com `Status: aprovada`, confirme com o Matheus e vá para a etapa 4.
+Se `docs/SPEC-$ARGUMENTS-EXECUCAO.md` já existir com `Status: aprovada`, confirme com o Matheus e vá para a etapa 3.
 
 Senão, escreva-a com: Contexto, Fora de escopo, Decisões citadas (D-xx), Dependências npm autorizadas (com versão e
 motivo), Implementação em passos P1..Pn, Testes (cada CA-xx da fase ligado a um teste), Critérios e Relatório. A fonte

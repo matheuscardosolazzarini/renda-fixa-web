@@ -247,6 +247,7 @@ Mudanças na API seguem o fluxo da própria API (spec, testes, PR), nunca a part
 | L-03 | Projeção e resumo não diziam a data usada quando ela é omitida | **Resolvida na API** (PR #18) |
 | L-04 | O Swagger só existe em `Development` | **Aceita** (D-05): o snapshot é baixado da API do Compose |
 | L-05 | As barras mensais do CDI precisam da variação de cada mês, e somar ou compor as taxas diárias no front seria cálculo (D-07) | **Aberta.** Até decidir, cada barra usa uma chamada ao acumulado do mês (`/accumulated` com o primeiro e o último dia); o IPCA já é mensal na série. Decidir na W5 se vale um endpoint mensal na API |
+| L-06 | A API busca as cotações no SGS do Banco Central por um endereço fixo no código (`SgsIndexRateProvider`). O ponta a ponta do front depende do site real para ter dados | **Aceita na W3** (decisão de 30/11/2026): o teste espera a importação por até 3 minutos e falha dizendo o motivo. Plano B, se o CI ficar instável: a API passa a ler a URL do SGS da configuração (fluxo da API) e o ponta a ponta sobe um servidor falso com respostas gravadas |
 
 Observações da API que o front trata:
 

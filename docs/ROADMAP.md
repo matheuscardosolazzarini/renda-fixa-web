@@ -78,8 +78,14 @@ Pendências herdadas da W2 (detalhe em `QA-W2.md`; aceitas pelo Matheus em 30/11
 - **Para decidir na W3:**
   - **R1** (risco): os tokens `--font-size-*` são em `px`, então o tamanho de fonte do navegador não muda o texto (o
     zoom atende o WCAG 1.4.4). Decidir se passam para `rem`.
+    **Decidido em 30/11/2026:** os 7 tokens `--font-size-*` passam para `rem` (base 16px; espaçamento, raio e borda
+    ficam em `px`). Teste novo no Playwright com `html { font-size: 200% }` na barra inferior em 360 e 320 px (quebra
+    sem corte). Atualizar o `DESIGN.md` §5: tabela em px de referência, token em `rem`.
   - **R2** (risco): a troca de rota não anuncia a página nova nem move o foco. Decidir com as primeiras telas com
     conteúdo.
+    **Decidido em 30/11/2026:** foco no `<h1>` da tela nova (`tabindex="-1"`), por um serviço em `core/layout` no
+    `NavigationEnd`, depois da view transition. Não roda no carregamento inicial nem quando só mudam os query params
+    (data na URL); roda no Voltar. Sem `LiveAnnouncer` na troca de rota, para não ler o título duas vezes.
 - **Bugs baixos aceitos sem correção na W2:**
   - **QA-W2-05**: o `:hover` de `rf-button`, `rf-choice` e `rf-nav` fica preso depois do toque; levar as regras para
     `@media (hover: hover)`.
