@@ -1,10 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { TimeoutError } from 'rxjs';
 import { components } from '../../api/schema';
 
 export type ApiEnvelope = components['schemas']['ObjectApiResponse'];
 
-export const CONNECTION_ERROR_MESSAGE = 'Não foi possível conectar ao servidor. Verifique sua conexão e tente de novo.';
-export const GENERIC_ERROR_MESSAGE = 'Ocorreu um erro inesperado. Tente novamente mais tarde.';
+// Texto das telas de leitura da carteira (W3). Vale para qualquer chamada sem resposta: as telas de escrita (W4) e a de CDI e
+// inflação (W5) precisam de mensagem própria por operação (ROADMAP, W4).
+export const CONNECTION_ERROR_MESSAGE = 'Não conseguimos carregar seus investimentos. Seus dados continuam salvos.';
+export const GENERIC_ERROR_MESSAGE = 'Ocorreu um erro inesperado. Tente de novo.';
 
 /**
  * Erro de chamada à API. `status` 0 significa sem status HTTP (rede, falha local ou corpo inválido): quem trata o erro
@@ -31,6 +34,9 @@ const PROXY_UNAVAILABLE_STATUSES: readonly number[] = [502, 503, 504];
 export function toApiError(error: unknown): ApiError {
   if (error instanceof ApiError) {
     return error;
+  }
+  if (error instanceof TimeoutError) {
+    return new ApiError(0, CONNECTION_ERROR_MESSAGE);
   }
   if (!(error instanceof HttpErrorResponse)) {
     return new ApiError(0, GENERIC_ERROR_MESSAGE);

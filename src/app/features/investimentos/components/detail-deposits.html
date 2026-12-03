@@ -1,0 +1,71 @@
+<div class="rf-detail-deposits__head">
+  <h2 class="rf-detail-deposits__title">Seus depósitos</h2>
+  <span class="rf-detail-deposits__hint">cada depósito tem o próprio prazo de imposto</span>
+</div>
+<rf-table>
+  <table>
+    <caption>
+      Seus depósitos
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Depósito</th>
+        <th scope="col">Imposto de Renda</th>
+        <th scope="col" class="rf-table__number">Rendeu</th>
+        <th scope="col" class="rf-table__number">{{ column() }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (deposit of deposits(); track deposit.positionId) { @let uncertain = deposit.isEstimated ||
+      deposit.isProjected;
+      <tr>
+        <td data-label="Depósito">
+          <span class="rf-table__value">{{ deposit.investedAmount | rfCurrency }}</span>&ngsp;
+          <span class="rf-table__detail">em {{ deposit.applicationDate | rfDateOnly }}</span>
+        </td>
+        <td data-label="Imposto de Renda">
+          <span>{{ taxLabel(deposit) }}</span>
+          @if (nextTaxText(deposit); as next) {&ngsp;
+          <span class="rf-table__detail">{{ next }}</span>
+          }
+        </td>
+        <td data-label="Rendeu" class="rf-table__number">
+          @if (uncertain && deposit.grossYield !== 0) {
+          <span class="rf-detail-deposits__approximate">cerca de&ngsp;</span>
+          }
+          <span
+            class="rf-detail-deposits__yield"
+            [class.rf-detail-deposits__yield--positive]="deposit.grossYield > 0"
+            [class.rf-detail-deposits__yield--negative]="deposit.grossYield < 0"
+            >{{ signedAmount(deposit.grossYield) }}</span
+          >
+          @if (taxLine(deposit, uncertain); as tax) {&ngsp;
+          <span class="rf-table__detail rf-table__detail--negative">{{ tax }}</span>
+          } @if (iofLine(deposit, uncertain); as iof) {&ngsp;
+          <span class="rf-table__detail rf-table__detail--negative">{{ iof }}</span>
+          } @if (iofFreeHint(deposit); as hint) {&ngsp;
+          <span class="rf-table__detail">{{ hint }}</span>
+          }
+        </td>
+        <td [attr.data-label]="column()" class="rf-table__number">
+          <span class="rf-detail-deposits__final">
+            @if (uncertain) {
+            <span class="rf-detail-deposits__approximate">cerca de&ngsp;</span>
+            }
+            <span class="rf-detail-deposits__nowrap"
+              >{{ deposit.netAmount | rfCurrency }}@if (note()) {<span
+                class="rf-detail-deposits__note"
+                aria-hidden="true"
+                >*</span
+              >}</span
+            >
+            @if (note()) {
+            <span class="cdk-visually-hidden"> (veja a nota)</span>
+            }
+          </span>
+        </td>
+      </tr>
+      }
+    </tbody>
+  </table>
+</rf-table>

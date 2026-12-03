@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApiError, toApiError } from './api-error';
+import { NEVER, firstValueFrom, timeout } from 'rxjs';
+import { ApiError, CONNECTION_ERROR_MESSAGE, toApiError } from './api-error';
 import { errorEnvelope } from './testing/envelopes';
 
 describe('toApiError', () => {
@@ -23,7 +24,23 @@ describe('toApiError', () => {
 
     // Assert
     expect(result).toBeInstanceOf(ApiError);
-    expect(result.message).toBe('Ocorreu um erro inesperado. Tente novamente mais tarde.');
+    expect(result.message).toBe('Ocorreu um erro inesperado. Tente de novo.');
+  });
+
+  it('entrega a mensagem de conexão para o TimeoutError do rxjs', async () => {
+    // Arrange
+    vi.useFakeTimers();
+    const pending = firstValueFrom(NEVER.pipe(timeout(1))).catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(1);
+    vi.useRealTimers();
+    const timeoutError = await pending;
+
+    // Act
+    const result = toApiError(timeoutError);
+
+    // Assert
+    expect(result).toBeInstanceOf(ApiError);
+    expect(result).toMatchObject({ status: 0, message: CONNECTION_ERROR_MESSAGE });
   });
 
   it('mantém a mensagem da API sem alteração para um 4xx com envelope', () => {

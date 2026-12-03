@@ -36,30 +36,33 @@
   --radius-card: 14px;
   --radius-pill: 20px;
   --radius-round: 50%;
+  --radius-none: 0;
   --border-width: 1px;
   --content-max: 1120px;
+  --page-min-height: 100dvh;
   --touch-min: 44px;
 
-  // Tipo (seção 5)
+  // Tipo (seção 5): tamanhos em rem sobre a base de 16px, para o tamanho de fonte do navegador valer (R1, WCAG 1.4.4).
+  // Espaço, raio e borda continuam em px.
   --font-family-heading: 'Space Grotesk', system-ui, sans-serif;
   --font-family-body: 'Inter', system-ui, sans-serif;
   --font-family-mono: 'JetBrains Mono', ui-monospace, monospace;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
-  --font-size-display: 64px;
+  --font-size-display: 4rem;
   --line-height-display: 1;
-  --font-size-hero: 44px;
+  --font-size-hero: 2.75rem;
   --line-height-hero: 1.1;
-  --font-size-h1: 34px;
+  --font-size-h1: 2.125rem;
   --line-height-h1: 1.15;
-  --font-size-h2: 20px;
+  --font-size-h2: 1.25rem;
   --line-height-h2: 1.3;
-  --font-size-body: 15px;
+  --font-size-body: 0.9375rem;
   --line-height-body: 1.6;
-  --font-size-small: 13px;
+  --font-size-small: 0.8125rem;
   --line-height-small: 1.5;
-  --font-size-micro: 11px;
+  --font-size-micro: 0.6875rem;
   --line-height-micro: 1.4;
   --tracking-tight: -0.03em; // número dominante
   --tracking-brand: -0.01em; // nome da marca
@@ -82,21 +85,36 @@
   --nav-indicator-width: 2px;
   --icon-stroke-width: 1.7; // traço dos ícones de viewBox 24 (sem unidade: unidade do SVG)
   --line-box-body: calc(var(--font-size-body) * var(--line-height-body)); // uma linha do texto (24px)
+  // Número dominante: nunca mais largo que a tela, mesmo com a fonte do navegador em 200%. As frações (12,5vw e 14vw)
+  // são as menores com que o tamanho de referência ainda cabe inteiro em 320px.
+  --font-size-display-fit: min(var(--font-size-display), 12.5vw);
+  --font-size-hero-fit: min(var(--font-size-hero), 14vw);
   --legend-column-min: 168px; // coluna mínima da legenda da barra de composição
   --radius-swatch: 2px; // marcador da legenda
   --skeleton-block-height: 112px;
   --skeleton-card-height: 168px;
   --choice-card-min: 224px; // largura mínima do cartão de escolha
 
-  // Barra inferior do celular, sem a área segura: borda 1px + 8px em cima + item de 44px + 8px embaixo.
-  --nav-bar-height: 61px;
+  // Barra inferior do celular, sem a área segura. A altura mínima da barra é a de uma linha de rótulo: borda 1px, 8px
+  // em cima, item de 44px e 8px embaixo (61px). A reserva do rodapé e do foco (`--nav-bar-height`) soma o ícone e três
+  // linhas de rótulo, que é quanto "Investimentos" e "CDI e inflação" ocupam em 320px com a fonte do navegador em 200%
+  // (duas linhas não bastam: "inflação" sozinha já passa da coluna de 78px). Cresce com o texto, então a barra nunca
+  // cobre o fim da página.
+  --nav-icon-size: 20px;
+  --nav-label-lines: 3;
+  --nav-bar-min-height: calc(var(--border-width) + 2 * var(--space-2) + var(--touch-min));
+  --nav-label-height: calc(var(--nav-label-lines) * var(--font-size-micro) * var(--line-height-micro));
+  --nav-item-height: max(var(--touch-min), calc(var(--nav-icon-size) + var(--space-1) + var(--nav-label-height)));
+  --nav-bar-height: calc(var(--border-width) + 2 * var(--space-2) + var(--nav-item-height));
   --chart-gap: 2px;
+  --ruler-bar-height: 6px; // barra de cada faixa da régua de IR
+  --table-cell-inline: var(--space-5); // recuo lateral das células da tabela de dados (20px)
   --z-nav: 10;
 }
 
 // O número dominante da Início cai para 40px no celular.
 @include bp.mobile {
   :root {
-    --font-size-display: 40px;
+    --font-size-display: 2.5rem;
   }
 }

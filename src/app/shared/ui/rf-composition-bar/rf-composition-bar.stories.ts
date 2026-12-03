@@ -5,6 +5,7 @@ interface CompositionBarArgs {
   total: number;
   segments: CompositionSegment[];
   label: string;
+  approximate: boolean;
 }
 
 const documentation = `
@@ -28,6 +29,8 @@ legenda embaixo. SVG próprio, sem biblioteca de gráfico.
 - **Leitor de tela:** o SVG tem \`role="img"\` e um \`aria-label\` curto, sem valores ("Composição do valor de hoje",
   ajustável por \`label\`). **A legenda é o equivalente textual do gráfico**: telas que a usam não precisam de um
   "Ver em tabela" para ele.
+- **\`approximate\`:** quando o consolidado ou a projeção é estimado ou projetado (CA-03, UI-09), a legenda põe "cerca de"
+  antes do sinal de cada valor, menos "Você colocou" (é o que a pessoa depositou) e os zeros.
 - Movimento: a barra cresce a partir da base (900ms). Com \`prefers-reduced-motion: reduce\` ela aparece pronta.
 
 ## Teclado
@@ -53,6 +56,7 @@ const meta: Meta<CompositionBarArgs> = {
     total: 52426,
     segments: [invested(48200), netYield(3713.12), tax(512.88), iof(0)],
     label: 'Composição do valor de hoje',
+    approximate: false,
   },
   argTypes: {
     total: {
@@ -65,6 +69,12 @@ const meta: Meta<CompositionBarArgs> = {
       description: 'Segmentos na ordem da barra e da legenda: `{ kind, label, amount }`, com `amount` em magnitude.',
       table: { type: { summary: 'CompositionSegment[]' } },
     },
+    approximate: {
+      control: 'boolean',
+      description:
+        'Valores estimados ou projetados (CA-03): a legenda leva "cerca de" antes de cada valor, menos "Você colocou" e os zeros.',
+      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
     label: {
       control: 'text',
       description: 'Descrição curta para o leitor de tela. Sem valores nem percentuais.',
@@ -73,7 +83,7 @@ const meta: Meta<CompositionBarArgs> = {
   },
   render: (args) => ({
     props: args,
-    template: `<div class="stage"><rf-composition-bar [total]="total" [segments]="segments" [label]="label" /></div>`,
+    template: `<div class="stage"><rf-composition-bar [total]="total" [segments]="segments" [label]="label" [approximate]="approximate" /></div>`,
     styles: [stage],
   }),
 };
@@ -104,6 +114,15 @@ export const TotalZero: Story = {
   args: {
     total: 0,
     segments: [invested(0), netYield(0), tax(0), iof(0)],
+  },
+};
+
+export const Aproximado: Story = {
+  name: 'Aproximado (estimado ou projetado)',
+  args: {
+    approximate: true,
+    total: 52426,
+    segments: [invested(48200), netYield(3713.12), tax(512.88), iof(0)],
   },
 };
 

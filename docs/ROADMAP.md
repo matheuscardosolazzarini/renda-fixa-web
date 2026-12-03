@@ -42,7 +42,7 @@ CI no PR.
 
 Evidência em `VALIDACAO-W1.md` (17/11/2026). Pendências que a W1 deixa para as fases seguintes:
 
-- W3: pipe de dias (D-03) e função "hoje" no fuso de São Paulo (D-07), quando a projeção precisar; `timeout` de
+- W3: função "hoje" no fuso de São Paulo (D-07), quando a projeção precisar (o pipe de dias saiu da W3, decisão 2 da spec de 30/11/2026); `timeout` de
   requisição precisa virar a mensagem de conexão da D-06 (hoje um erro que não é HTTP recebe a genérica); avaliar
   limite de cobertura por pasta quando os serviços das features entrarem na conta.
 - W5: o `rfPercent` tem duas casas fixas, e o CDI diário (`0.055131` % ao dia) sairia `0,06%`; decidir a precisão.
@@ -120,12 +120,23 @@ de rota desconhecida (os dois últimos decididos em 16/11/2026, na aprovação d
 Passos: `/investimentos`, cadastro e edição com o primeiro depósito, `/depositos` e `/depositos/novo` com Signal Forms;
 campo de dinheiro da UI-10; falha parcial no cadastro; exclusão com confirmação; erros da API nos formulários.
 
+Pendência vinda da W3: o botão "Registrar depósito" do Detalhe (`/investimentos/:id`) hoje leva a `/depositos/novo` sem
+dizer o investimento. Na W4 ele precisa chegar com o investimento já escolhido no formulário (por exemplo,
+`/depositos/novo?investimento=<id>`).
+
+Pendência vinda da W3 (mensagem de erro): a `CONNECTION_ERROR_MESSAGE` (`core/http/api-error.ts`, "Não conseguimos carregar
+seus investimentos. Seus dados continuam salvos.") vale hoje para qualquer chamada que não chega à API. Ela só serve às telas
+de leitura da carteira. Nas telas de escrita (W4: cadastro, depósito, exclusão) e na de CDI e inflação (W5) a mensagem
+precisa variar conforme a operação ("Não conseguimos salvar o depósito…", "Não conseguimos carregar o CDI e a
+inflação…"), sem dizer que os dados continuam salvos quando a escrita pode não ter acontecido.
+
 - [ ] CA-06 a CA-13 e CA-18 a CA-20 cobertos por testes
 - [ ] J-01 no Playwright, com `axe` sem violação
 
 ### W5 — Indexadores e gráficos
 
-Passos: tela `/cdi-e-inflacao` com gráficos em SVG próprio e tabelas equivalentes; decisão da lacuna L-05;
+Passos: tela `/cdi-e-inflacao` com gráficos em SVG próprio e tabelas equivalentes; gráfico de projeção do Detalhe, com a
+extensão da exceção de geometria da D-07 (decisão 1 da spec da W3, de 30/11/2026); decisão da lacuna L-05;
 Apresentação (`/`) com seções por rolagem; Sobre o projeto com os números gerados no build.
 
 - [ ] CA-21 a CA-23 cobertos por testes

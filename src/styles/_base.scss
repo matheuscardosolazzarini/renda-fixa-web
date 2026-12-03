@@ -6,6 +6,9 @@
 }
 
 html {
+  // A barra de rolagem não tira largura quando a página passa a rolar: o conteúdo não se mexe de lado.
+  scrollbar-gutter: stable;
+
   // O elemento focado nunca fica atrás da barra fixa do celular (WCAG 2.4.11).
   @include bp.mobile {
     scroll-padding-bottom: calc(var(--nav-bar-height) + env(safe-area-inset-bottom));
@@ -25,6 +28,7 @@ body {
 h1,
 h2 {
   font-family: var(--font-family-heading);
+  overflow-wrap: break-word; // com a fonte aumentada, uma palavra longa quebra em vez de criar rolagem horizontal
   font-weight: var(--font-weight-medium);
 }
 

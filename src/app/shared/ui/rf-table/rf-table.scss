@@ -1,0 +1,164 @@
+@use 'breakpoints' as bp;
+
+// Componente com ViewEncapsulation.None (ver rf-table.ts): a tabela projetada é do consumidor. Tudo sob `.rf-table`.
+
+// Esconde só da vista: continua na árvore de acessibilidade (leitor de tela e rótulos de coluna).
+@mixin visually-hidden {
+  position: absolute;
+  inline-size: var(--border-width);
+  block-size: var(--border-width);
+  margin: calc(var(--border-width) * -1);
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rf-table {
+  position: relative;
+  display: block;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  overflow: hidden;
+
+  table {
+    inline-size: 100%;
+    border-collapse: collapse;
+  }
+
+  // O título da tabela: só para leitor de tela por padrão (a página já tem o `<h2>`), visível com `captionVisible`.
+  caption {
+    @include visually-hidden;
+  }
+
+  th {
+    padding: var(--space-3) var(--table-cell-inline);
+    border-block-end: var(--border-width) solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--line-height-small);
+    text-align: start;
+  }
+
+  td {
+    padding: var(--space-4) var(--table-cell-inline);
+    border-block-end: var(--border-width) solid var(--color-border);
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td {
+    border-block-end: 0;
+  }
+}
+
+.rf-table--caption-visible caption {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  margin: 0;
+  padding: var(--space-4) var(--table-cell-inline) var(--space-2);
+  clip-path: none;
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-h2);
+  overflow: visible;
+  text-align: start;
+  white-space: normal;
+}
+
+// Coluna de números: à direita, JetBrains Mono e algarismos de largura fixa (DESIGN.md, seção 5). O cabeçalho só alinha.
+.rf-table .rf-table__number {
+  text-align: end;
+}
+
+.rf-table td.rf-table__number,
+.rf-table .rf-table__value {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+// Segunda linha de uma célula (a data do depósito, "− R$ … de Imposto de Renda"): menor e apagada. É texto corrido, então
+// volta para a fonte do corpo mesmo dentro de uma célula numérica: JetBrains Mono fica só no valor (DESIGN.md, seção 5).
+.rf-table__detail {
+  display: block;
+  font-family: var(--font-family-body);
+  margin-block-start: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-table__detail--negative {
+  color: var(--color-negative);
+}
+
+.rf-table__detail--accent {
+  color: var(--color-accent);
+}
+
+// Até 640px cada linha vira um cartão. O `display` das partes da tabela muda, e é por isso que o componente escreve os
+// papéis (`role`) na tabela projetada: sem eles o leitor de tela perderia a tabela.
+@include bp.mobile {
+  .rf-table {
+    border: 0;
+    border-radius: var(--radius-none);
+    overflow: visible;
+
+    table,
+    tbody,
+    tr {
+      display: block;
+    }
+
+    // O cabeçalho some da vista, porque cada valor traz o próprio rótulo, mas fica para o leitor de tela.
+    thead {
+      @include visually-hidden;
+    }
+
+    tbody {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    tr {
+      padding: var(--space-2) var(--space-4);
+      border: var(--border-width) solid var(--color-border);
+      border-radius: var(--radius-card);
+    }
+
+    // Rótulo à esquerda (coluna 1, em todas as linhas da célula) e valor, com a segunda linha, à direita.
+    td {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      column-gap: var(--space-4);
+      padding: var(--space-2) 0;
+      border-block-end: 0;
+      overflow-wrap: anywhere;
+      text-align: end;
+
+      // Texto alternativo vazio depois da barra: o rótulo é só visual e não entra no nome acessível da célula.
+      &::before {
+        content: attr(data-label) / '';
+        grid-column: 1;
+        grid-row: 1 / span 4;
+        color: var(--color-text-muted);
+        font-family: var(--font-family-body);
+        font-size: var(--font-size-small);
+        line-height: var(--line-height-small);
+        text-align: start;
+      }
+
+      > * {
+        grid-column: 2;
+      }
+    }
+  }
+}

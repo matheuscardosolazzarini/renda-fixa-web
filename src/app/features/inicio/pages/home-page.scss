@@ -1,0 +1,107 @@
+@use 'breakpoints' as bp;
+@use 'motion';
+
+:host {
+  display: block;
+}
+
+.rf-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+// O título e o seletor de data dividem a linha no desktop; no celular o seletor desce.
+.rf-home__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+// "Início" em `--font-size-h2`: visível, mas abaixo do número dominante em peso (princípio 1).
+.rf-home__title {
+  margin: 0;
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-h2);
+}
+
+.rf-home__date {
+  flex: 0 1 calc(var(--space-10) * 7);
+  min-inline-size: 0;
+
+  @include bp.mobile {
+    flex-basis: 100%;
+  }
+}
+
+.rf-home__values {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.rf-home__empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.rf-home__list {
+  @include motion.enter(4);
+}
+
+.rf-home__list-title {
+  margin: 0 0 var(--space-4);
+}
+
+.rf-home__cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rf-home__treasury-note {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+// Primeira visita (artboard `Vazio`): o símbolo, o título e o botão, centralizados.
+.rf-home--welcome {
+  @include motion.enter(0);
+
+  align-items: center;
+  max-inline-size: calc(var(--space-10) * 10);
+  margin-inline: auto;
+  padding-block: var(--space-10);
+  text-align: center;
+
+  @include bp.mobile {
+    padding-block: var(--space-8);
+  }
+}
+
+.rf-home__mark {
+  flex: none;
+  inline-size: var(--space-10);
+  block-size: var(--space-10);
+}
+
+.rf-home__mark-bar--horizontal {
+  fill: var(--color-chart-invested);
+}
+
+.rf-home__mark-bar--vertical {
+  fill: var(--color-accent);
+}
+
+.rf-home__title--welcome {
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-h1);
+}

@@ -1,0 +1,24 @@
+<h2 #title class="rf-detail-maturity__title">No vencimento</h2>
+@switch (state()) { @case ('error') {
+<rf-notice tone="error">
+  {{ errorMessage() }}
+  <button rfNoticeAction rf-button variant="secondary" type="button" (click)="retryReading()">Tentar de novo</button>
+</rf-notice>
+} @case ('loading') {
+<div class="rf-detail-maturity__loading">
+  <span class="cdk-visually-hidden">Carregando o valor no vencimento</span>
+  <rf-skeleton shape="line" />
+  <rf-skeleton shape="block" />
+</div>
+} @case ('data') { @let maturity = projection(); @if (maturity) {
+<rf-amount
+  size="body"
+  label="Se você esperar até o vencimento, recebe"
+  [value]="maturity.totalNetAmount"
+  [approximate]="approximate()"
+>
+  <span>em {{ maturityDate() | rfDateOnly }}</span>
+</rf-amount>
+@if (approximate()) {
+<rf-notice>{{ notice }}</rf-notice>
+} } } }

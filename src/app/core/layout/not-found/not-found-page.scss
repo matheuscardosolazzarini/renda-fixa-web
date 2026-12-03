@@ -1,0 +1,21 @@
+.rf-not-found {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  align-items: flex-start;
+}
+
+.rf-not-found__title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+// O foco programático (troca de rota) não mostra anel; o teclado continua com o de `:focus-visible`.
+.rf-not-found__title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.rf-not-found__text {
+  margin: 0;
+  color: var(--color-text-muted);
+}

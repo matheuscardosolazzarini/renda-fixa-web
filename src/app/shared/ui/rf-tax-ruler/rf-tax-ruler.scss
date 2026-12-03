@@ -1,0 +1,88 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.rf-tax-ruler__subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-tax-ruler__steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // No celular as quatro faixas não cabem lado a lado: viram uma pilha, cada uma com a barra em cima.
+  @include bp.mobile {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}
+
+.rf-tax-ruler__step {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+// A barra diz a posição, sem a cor sozinha: já passou (cheia), aqui (acento) e ainda vai chegar (tracejada).
+.rf-tax-ruler__bar {
+  display: block;
+  box-sizing: border-box;
+  block-size: var(--ruler-bar-height);
+  border-radius: calc(var(--ruler-bar-height) / 2);
+  background-color: var(--color-border-strong);
+}
+
+.rf-tax-ruler__step--current .rf-tax-ruler__bar {
+  background-color: var(--color-accent);
+}
+
+.rf-tax-ruler__step--upcoming .rf-tax-ruler__bar {
+  border: var(--border-width) dashed var(--color-border-field);
+  background-color: var(--color-track);
+}
+
+// A alíquota e, na faixa atual, o "você está aqui" ao lado; se não couberem, o segundo desce.
+.rf-tax-ruler__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.rf-tax-ruler__rate {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-tax-ruler__step--current .rf-tax-ruler__rate,
+.rf-tax-ruler__here {
+  color: var(--color-accent);
+}
+
+.rf-tax-ruler__here {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-small);
+}
+
+.rf-tax-ruler__range {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  overflow-wrap: anywhere;
+}

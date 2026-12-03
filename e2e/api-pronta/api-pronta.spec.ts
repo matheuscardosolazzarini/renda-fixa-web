@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test';
+import { getRates } from '../support/api';
+import { FIXED_DATE } from '../support/e2e-data';
+import { APP_URL } from '../support/servers';
+
+// Projeto `api-pronta` (P11): a stack do `e2e/compose.yml` só serve para os testes depois que a API responde e o Banco
+// Central terminou de importar o CDI e o IPCA do período. Sem isso, os testes seguintes falhariam com um erro de cálculo
+// que não é deles; aqui a falha diz o que faltou.
+
+const WAIT_MS = 180_000;
+
+test('a API responde em /health pelo servidor do app e importou o CDI e o IPCA do período', async ({ request }) => {
+  // Arrange
+  test.setTimeout(WAIT_MS + 30_000);
+  const failure = `A importação do Banco Central não terminou em ${String(WAIT_MS / 60_000)} minutos (CDI e IPCA até ${FIXED_DATE}). A API subiu? Confira \`docker compose -f e2e/compose.yml logs api\`.`;
+
+  // Act
+  await expect
+    .poll(
+      async () =>
+        request.get(`${APP_URL}/health`).then(
+          (response) => response.status(),
+          () => 0,
+        ),
+      {
+        timeout: WAIT_MS,
+        message: 'A API não respondeu 200 em /health (o proxy do servidor do app ou a stack não subiu).',
+      },
+    )
+    .toBe(200);
+
+  // Assert
+  await expect
+    .poll(
+      async () => {
+        const [cdi, ipca] = await Promise.all([
+          getRates(request, 'Cdi', '2025-01-01', FIXED_DATE),
+          getRates(request, 'Ipca', '2025-01-01', FIXED_DATE),
+        ]);
+        return {
+          cdiTemAData: cdi.some((rate) => rate.referenceDate === FIXED_DATE),
+          cdiDesde2025: cdi.some((rate) => rate.referenceDate.startsWith('2025-02')),
+          ipcaTemAgosto: ipca.some((rate) => rate.referenceDate === '2026-08-01'),
+        };
+      },
+      { timeout: WAIT_MS, intervals: [1000, 2000, 5000], message: failure },
+    )
+    .toEqual({ cdiTemAData: true, cdiDesde2025: true, ipcaTemAgosto: true });
+});

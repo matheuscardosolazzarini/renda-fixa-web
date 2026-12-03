@@ -335,6 +335,94 @@
         }
       }
     },
+    "/api/Assets/{id}/projection": {
+      "get": {
+        "tags": [
+          "Assets"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "referenceDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetProjectionResponseApiResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetProjectionResponseApiResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetProjectionResponseApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetProjectionResponseApiResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetProjectionResponseApiResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetProjectionResponseApiResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetProjectionResponseApiResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetProjectionResponseApiResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetProjectionResponseApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Indexes/{indexType}": {
       "get": {
         "tags": [
@@ -405,6 +493,83 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/IndexRateResponseIEnumerableApiResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Indexes/{indexType}/accumulated": {
+      "get": {
+        "tags": [
+          "Indexes"
+        ],
+        "parameters": [
+          {
+            "name": "indexType",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/IndexType"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexAccumulationResponseApiResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexAccumulationResponseApiResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexAccumulationResponseApiResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexAccumulationResponseApiResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexAccumulationResponseApiResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexAccumulationResponseApiResponse"
                 }
               }
             }
@@ -697,6 +862,82 @@
   },
   "components": {
     "schemas": {
+      "AssetProjectionResponse": {
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "totalInvestedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalGrossAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalGrossYield": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalTaxAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalIofAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalNetAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "positionCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "referenceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "positions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PositionProjectionResponse"
+            },
+            "nullable": true
+          },
+          "totalNetYield": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AssetProjectionResponseApiResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "success": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/AssetProjectionResponse"
+          }
+        },
+        "additionalProperties": false
+      },
       "AssetResponse": {
         "type": "object",
         "properties": {
@@ -786,6 +1027,48 @@
         },
         "additionalProperties": false
       },
+      "AssetSummaryResponse": {
+        "type": "object",
+        "properties": {
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "positionCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalInvestedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalGrossAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalGrossYield": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalTaxAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalIofAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalNetAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalNetYield": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
       "AssetType": {
         "enum": [
           "Cdb",
@@ -868,6 +1151,54 @@
           "applicationDate": {
             "type": "string",
             "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IndexAccumulationResponse": {
+        "type": "object",
+        "properties": {
+          "indexType": {
+            "$ref": "#/components/schemas/IndexType"
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "effectiveTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "accumulatedPercentage": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "IndexAccumulationResponseApiResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "success": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
+          },
+          "data": {
+            "$ref": "#/components/schemas/IndexAccumulationResponse"
           }
         },
         "additionalProperties": false
@@ -1009,6 +1340,20 @@
               "$ref": "#/components/schemas/PortfolioPositionResponse"
             },
             "nullable": true
+          },
+          "isProjected": {
+            "type": "boolean"
+          },
+          "totalNetYield": {
+            "type": "number",
+            "format": "double"
+          },
+          "byAsset": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetSummaryResponse"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -1097,6 +1442,28 @@
           "applicationDate": {
             "type": "string",
             "format": "date"
+          },
+          "isProjected": {
+            "type": "boolean"
+          },
+          "netYield": {
+            "type": "number",
+            "format": "double"
+          },
+          "nextTaxRate": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "nextTaxRateDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "iofFreeDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           }
         },
         "additionalProperties": false

@@ -101,3 +101,11 @@ $kinds: (
 .rf-composition-bar__value--zero {
   color: var(--color-text-muted);
 }
+
+// "cerca de" no tamanho do corpo e apagado, como no `rf-amount`: não compete com o valor.
+.rf-composition-bar__approximate {
+  color: var(--color-text-muted);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+}

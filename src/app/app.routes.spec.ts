@@ -1,6 +1,8 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Title } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 
@@ -12,18 +14,61 @@ const ROUTES: readonly { url: string; h1: string; title: string }[] = [
   { url: '/inicio', h1: 'Início', title: 'Início — Rende' },
   { url: '/investimentos', h1: 'Meus investimentos', title: 'Meus investimentos — Rende' },
   { url: '/investimentos/novo', h1: 'Cadastrar investimento', title: 'Cadastrar investimento — Rende' },
-  { url: `/investimentos/${ID}`, h1: 'Detalhe do investimento', title: 'Detalhe do investimento — Rende' },
+  // O Detalhe real (P9): o <h1> e o título da aba começam genéricos e viram o nome do investimento quando a API responde.
+  { url: `/investimentos/${ID}`, h1: 'Investimento', title: 'Investimento — Rende' },
   { url: `/investimentos/${ID}/editar`, h1: 'Editar investimento', title: 'Editar investimento — Rende' },
   { url: '/depositos', h1: 'Depósitos', title: 'Depósitos — Rende' },
   { url: '/depositos/novo', h1: 'Registrar depósito', title: 'Registrar depósito — Rende' },
   { url: '/cdi-e-inflacao', h1: 'CDI e inflação', title: 'CDI e inflação — Rende' },
   { url: '/sobre-o-projeto', h1: 'Sobre o projeto', title: 'Sobre o projeto — Rende' },
+  // P10: qualquer URL sem rota cai na página não encontrada (T-158).
+  { url: '/rota-que-nao-existe', h1: 'Página não encontrada', title: 'Página não encontrada — Rende' },
 ];
 
 describe('rotas do app (D-09)', () => {
-  beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+  // As rotas são lazy: carregar os pedaços aqui tira esse custo (só da primeira vez) de dentro do primeiro teste.
+  beforeAll(async () => {
+    for (const route of routes) {
+      await (route.loadChildren?.() ?? route.loadComponent?.());
+    }
   });
+
+  beforeEach(() => {
+    // Como no `app.config`: o `:id` e o `?data=` chegam às páginas por input de rota. A Início, o Detalhe e a lista falam
+    // com a API ao abrir: o `HttpClient` de teste segura os pedidos, nenhum sai para a rede.
+    TestBed.configureTestingModule({
+      providers: [provideRouter(routes, withComponentInputBinding()), provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  afterEach(() => {
+    // Os pedidos que as páginas fazem ao abrir são só leituras da API; nada além disso pode ter sido pedido.
+    const http = TestBed.inject(HttpTestingController);
+    const opened = http.match(() => true);
+    expect(opened.every((request) => request.request.method === 'GET' && request.request.url.startsWith('/api/'))).toBe(
+      true,
+    );
+    http.verify();
+  });
+
+  it.each([
+    { url: '/inicio', api: '/api/Portfolio/summary' },
+    { url: `/investimentos/${ID}`, api: `/api/Assets/${ID}` },
+  ])(
+    'a página de $url pede $api ao abrir, e o pedido fica no HttpClient de teste, não na rede',
+    async ({ url, api }) => {
+      // Arrange
+      const harness = await RouterTestingHarness.create();
+
+      // Act
+      await harness.navigateByUrl(url);
+      harness.detectChanges();
+
+      // Assert
+      const requests = TestBed.inject(HttpTestingController).match(api);
+      expect(requests.length).toBeGreaterThan(0);
+    },
+  );
 
   it('mostra a Apresentação na raiz, sem redirecionar (T-20)', async () => {
     // Arrange
@@ -35,6 +80,17 @@ describe('rotas do app (D-09)', () => {
     // Assert
     expect(TestBed.inject(Router).url).toBe('/');
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Apresentação');
+  });
+
+  it('mantém a URL desconhecida, sem redirecionar (T-158)', async () => {
+    // Arrange
+    const harness = await RouterTestingHarness.create();
+
+    // Act
+    await harness.navigateByUrl('/rota/que/nao/existe');
+
+    // Assert
+    expect(TestBed.inject(Router).url).toBe('/rota/que/nao/existe');
   });
 
   it.each(ROUTES)('carrega a página de $url com um único <h1> "$h1" (T-21)', async ({ url, h1 }) => {

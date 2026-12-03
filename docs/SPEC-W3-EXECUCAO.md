@@ -224,7 +224,10 @@ Pronto quando: `api:types:check` verde; T-89.
   - Repete falha de rede (`HttpErrorResponse` com status 0) e 502, 503 e 504, até 2 vezes, com espera de 500 ms e
     1.500 ms.
   - Nunca repete 4xx, 500, escrita (`POST`, `PUT`, `DELETE`) nem tempo esgotado.
-  - Cada requisição tem `timeout` de 15 s (pior caso de espera ≈ 15 s; com falhas rápidas, ≈ 2 s a mais).
+  - Cada requisição tem `timeout` de 15 s (pior caso de espera ≈ 15 s; com falhas rápidas, ≈ 2 s a mais). O prazo vale
+    para a **chamada inteira, repetições incluídas** (o `timeout` envolve o `retry`, e só a resposta final conta como
+    evento): as duas repetições e as esperas de 500 ms e 1,5 s cabem dentro dos 15 s, não somam a eles. É o que o código
+    faz (decisão de 01/12/2026, rodada 3).
 - `toApiError` ganha o caso do `TimeoutError`: `ApiError` com a `CONNECTION_ERROR_MESSAGE` (pendência da W1).
 
 Pronto quando: T-90 a T-97.
@@ -254,6 +257,8 @@ Detalhe lê a data da própria URL (UI-08 se cumpre pela URL, não pelo store).
 - Cobertura: limite de 80% por pasta (o `coverageThresholds` do Vitest por glob) em `core/**`, `shared/**` e
   `features/**/data/**`, em vez de só ampliar o `coverageInclude` com o limite global (pendência da W1). Se o builder
   do Angular não aceitar limite por glob, o passo para e reporta.
+  Decidido pelo Matheus em 30/11/2026: o builder não aceita glob em `coverageThresholds`; limite por pasta via
+  `runnerConfig`.
 
 Pronto quando: T-98 a T-107.
 
@@ -457,6 +462,7 @@ A verificação visual compara com os artboards. Estas diferenças são intencio
 | `Main` | legenda "Rendeu" (bruto) na barra | "Ficou para você" (`totalNetYield`) | segmentos da `rf-composition-bar` da W2 |
 | `Main`, `CelularInicio` | "Ver todos" | sai | a lista da Início já tem todos; `/investimentos` é W4 |
 | `Main` | painel lateral | sai | decisão 3 |
+| `Main` | botões "Cadastrar investimento" e "Registrar depósito" ao lado do número | sempre na linha de baixo do número, em qualquer largura (01/12/2026) | o número sobe de zero e muda de largura, e a fonte mono pode chegar depois: com os botões ao lado, eles mudavam de linha no meio da subida (CLS). Embaixo, nada depende da largura do número nem da fonte |
 | `Main`, `Detalhe` | "vence em 03/2028" | "vence em dd/mm/aaaa" | §5: datas `dd/mm/aaaa` |
 | `Main` | valores do cartão sem rótulo | "recebe" e "ficou para você" | achado do `revisor-ux` |
 | `Main`, `Detalhe` | sem seletor de data | `rf-reference-date` | D-09, UI-08, J-02 |
@@ -727,3 +733,59 @@ Não incorporado:
 
 - **Explicação de IOF em `<details>` (ux M4):** o princípio 2 vale para termo de mercado sem tradução, e o glossário
   7.1 já define os rótulos. Fica registrado em "Fora de escopo" como observação para o QA.
+
+## Revisão da implementação, rodada 1 (01/12/2026)
+
+Desvios da spec aceitos pelo Matheus, registrados aqui para o verificador não os tratar como falha:
+
+- **P1, barra inferior:** a reserva do rodapé e do foco (`--nav-bar-height`) soma o ícone e **três** linhas de
+  `--font-size-micro`, não duas: com a fonte em 200% e 320 px, "Investimentos" e "CDI e inflação" ocupam três linhas. A
+  barra em si continua com 61 px de altura mínima e cresce com o texto. Por isso o "com a fonte padrão nada muda na
+  tela" do P1 acabou no celular: a reserva abaixo do conteúdo ficou maior que a barra com a fonte padrão, e o fim da página no
+  celular tem mais espaço que antes.
+- **P12 e W1, cobertura:** o limite global de 80% (`coverageThresholds` do `angular.json`) foi removido em favor do limite de
+  80% **por pasta** (`core`, `shared` e `features/**/data`), em `vitest-base.config.mts` (`runnerConfig`), porque o builder
+  não aceita chaves de glob. Os globs são só de `.ts`, para um run parcial não tentar interpretar `.html` e `.scss`.
+- **P11, projeto `firefox-componentes`:** novo, sem a stack, para o T-124 e o T-125 (a tabela em cartão) rodarem também no
+  Firefox (RNF-02), lendo a tabela no Storybook. Fora a tabela, o Firefox roda só `e2e/jornadas/` (projeto `firefox`).
+- **P11, porta 4208:** o app do ponta a ponta serve em `127.0.0.1:4208` (Storybook em 6107), para não colidir com o `ng
+  serve` e com outras portas da máquina; a API da stack fica em `127.0.0.1:18080`.
+- **P11, `npm run test:e2e`:** roda só os projetos sem stack (`chromium` e `firefox-componentes`), para continuar sem
+  Docker; os projetos com a API rodam com `npm run e2e:api`. O T-81 (Início e Detalhe), o T-85 e o T-88 saíram do
+  `chromium` e foram para `chromium-api`, contra a API de verdade (sem `route.fulfill`); os valores de sete dígitos do T-81
+  seguem provados pelas histórias do `rf-amount`. O `e2e/detalhe.spec.ts` (400 de "data sem cotação" com resposta
+  inventada) foi apagado: o 400 está provado no T-145 (Vitest).
+- **P11 e P12, imagem da API:** o CI do PR usa a imagem pelo **SHA fixo** (reprodutível), e um workflow semanal
+  (`.github/workflows/e2e-latest.yml`) roda o ponta a ponta com `RENDE_API_TAG=latest` para pegar divergência entre o
+  snapshot do contrato e a API publicada. O SHA é trocado a cada release da API. Decisão de 01/12/2026, em D-05, D-13 e
+  D-16 da ARQUITETURA. A imagem de migração só existe como `<sha>-migrator`; com `latest`, o `scripts/e2e-api.mjs` descobre o
+  SHA pelo rótulo da imagem.
+
+## Revisão da implementação, rodada 3 (01/12/2026)
+
+Decisões do Matheus (opção A) e desvios aceitos, para o verificador não os tratar como falha:
+
+- **`rf-amount`, sem reserva de largura:** o wrapper `.rf-amount__number`, as variáveis `--rf-amount-main-chars`,
+  `--rf-amount-cents-chars`, `--rf-amount-reserve-cap` e `--rf-amount-reserve-cap-outer`, o `reserve()` e os tokens
+  `--char-advance` e `--viewport-inline` saíram. O `shared/ui` não conhece mais o recuo do shell, e o número quebra só
+  depois do "R$" (`<wbr>`), com `overflow-wrap: anywhere` como último recurso. O T-81 das histórias voltou a passar e
+  ganhou a história "Dentro de um cartão" (sete dígitos e nota, em 390 e 360 px, fonte padrão e 200%).
+- **Início, botões sempre embaixo:** "Cadastrar investimento" e "Registrar depósito" ficam na linha de baixo do número em
+  qualquer largura (diferença do artboard `Main` registrada na tabela acima e no `DESIGN.md` §11). O Detalhe não tem o
+  mesmo padrão: o número dominante mora numa coluna, sem nada ao lado que possa ser empurrado.
+- **CLS:** medido com a JetBrains Mono atrasada em 800 ms (só o arquivo da fonte, API real). Não há reserva de altura de
+  duas linhas no número em tela estreita: ela deixaria uma linha em branco para quem tem menos de R$ 1 milhão. O número só
+  quebra em duas linhas a partir de sete dígitos em até ~400 px, e o deslocamento medido nesse caso fica abaixo de 0,1.
+- **Vitest, estabilidade:** esquenta global (`src/app/shared/testing/vitest-setup.ts`, `setupFiles`) que paga em `beforeAll`
+  o custo do primeiro render, da primeira navegação e do primeiro `HttpClient`; as rotas lazy do `app.routes.spec.ts` são
+  carregadas em `beforeAll`; `isolate: true` (cada arquivo no próprio ambiente); o `TestBed` é zerado antes e depois de
+  cada teste, para um teste que estoura o prazo não sujar os seguintes; `testTimeout` de 15 s e `hookTimeout` de 30 s, só
+  como complemento (a folga de 15 vezes sobre o pior teste normal). Custo: o `isolate` leva a execução de ~17 s para
+  ~36 s nesta máquina.
+- **Tabela de depósitos:** "cerca de" em Rendeu, Imposto de Renda e IOF dos depósitos estimados ou projetados (mesmo
+  critério da legenda da barra, sem o valor depositado e sem zeros); valor, data e asterisco não se partem; em cartão com
+  a fonte grande (abaixo de 17 vezes o tamanho da fonte (17em) de largura útil) o rótulo vai para cima do valor.
+- **Sinal:** o menos é U+2212 e o espaço depois dele é U+00A0 em todos os lugares (legenda da barra, tabela de depósitos e
+  cartão da Início, que usava espaço comum). O `rfCurrency` mantém o hífen comum no modo `signed` (formato fixado na W1,
+  T-11); nenhuma tela mostra esse modo para o menos, pois cada consumidor usa `unsigned` e põe o sinal dele.
+- **L-07:** aceita na W3 (ESPECIFICACAO). **Timeout de 15 s:** vale para a chamada inteira, repetições incluídas (P4).

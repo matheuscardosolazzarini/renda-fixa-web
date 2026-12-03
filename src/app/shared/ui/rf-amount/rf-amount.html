@@ -5,12 +5,20 @@
     @if (approximate()) {
     <span class="rf-amount__approximate">cerca de </span>
     }
-    <span class="rf-amount__main">{{ amount.main }}</span>
-    @if (amount.cents) {
-    <span class="rf-amount__cents">{{ amount.cents }}</span>
+    <span class="rf-amount__main">{{ amount.lead }}<wbr />{{ amount.rest }}</span>
+    @if (amount.cents || note()) {
+    <span class="rf-amount__tail">
+      @if (amount.cents) {
+      <span class="rf-amount__cents">{{ amount.cents }}</span>
+      } @if (note()) {
+      <span class="rf-amount__note">*</span>
+      }
+    </span>
     }
   </span>
-  <span class="cdk-visually-hidden">{{ approximate() ? 'cerca de ' : '' }}{{ amount.full }}</span>
+  <span class="cdk-visually-hidden"
+    >{{ approximate() ? 'cerca de ' : '' }}{{ spoken() }}{{ note() ? ' (veja a nota)' : '' }}</span
+  >
   } @else {
   <span class="rf-amount__empty" aria-hidden="true">—</span>
   <span class="cdk-visually-hidden">sem valor</span>

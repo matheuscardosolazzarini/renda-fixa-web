@@ -1,0 +1,71 @@
+name: E2E com a API publicada (latest)
+
+# O CI do PR roda o ponta a ponta com a imagem da API fixada por SHA (e2e/compose.yml), para ser reproduzível. Este job
+# semanal roda o mesmo ponta a ponta com a `latest`, para pegar a divergência entre o snapshot do contrato
+# (openapi/renda-fixa-api.json) e a API publicada. Se ele falhar sem mudança no front, a API mudou: atualize o snapshot
+# (`npm run api:snapshot` e `npm run api:types`) e troque o SHA do e2e/compose.yml. Decisão de 01/12/2026 (D-05, D-13).
+on:
+  schedule:
+    # Segunda-feira, 06:00 UTC (03:00 em São Paulo).
+    - cron: '0 6 * * 1'
+  # Para rodar à mão depois de um release da API.
+  workflow_dispatch:
+
+# Só lê o código: nenhum passo escreve no repositório.
+permissions:
+  contents: read
+
+# Uma execução por vez; a seguinte espera a atual terminar.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  e2e-latest:
+    name: Ponta a ponta com a API latest
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # O Playwright sobe o app e o Storybook a partir destes builds (playwright.config.ts).
+      - name: Build de produção
+        run: npm run build
+
+      - name: Build do Storybook
+        run: npm run build-storybook
+
+      - name: Instalar navegadores
+        run: npx playwright install --with-deps chromium firefox
+
+      # `RENDE_API_TAG=latest` troca a imagem da API na stack do e2e/compose.yml. A imagem de migração não tem a tag
+      # `latest`: o script descobre o SHA da `latest` e usa `<sha>-migrator`. A stack é derrubada pelo próprio script.
+      - name: Testes ponta a ponta com a API latest
+        run: npm run e2e:api
+        env:
+          RENDE_API_TAG: latest
+
+      # Rede de segurança se o job for cancelado no meio do passo anterior. Só a stack de teste (e2e/compose.yml, projeto
+      # `rende-e2e`): o `down -v` apaga o banco vazio dela e nada mais.
+      - name: Derrubar a stack de teste
+        if: always()
+        run: docker compose -f e2e/compose.yml -p rende-e2e down -v --remove-orphans
+
+      - name: Relatório do Playwright
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-latest
+          path: playwright-report/

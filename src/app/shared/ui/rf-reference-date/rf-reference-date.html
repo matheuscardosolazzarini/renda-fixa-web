@@ -1,0 +1,9 @@
+<form class="rf-reference-date__form" novalidate (submit)="submit($event)">
+  <rf-field class="rf-reference-date__field" label="Ver os valores em outra data">
+    <input #dateInput rfFieldControl type="date" [value]="value() ?? ''" />
+  </rf-field>
+  <button rf-button variant="secondary" type="submit">Ver valores</button>
+</form>
+@if (showLatest()) {
+<button rf-button variant="link" type="button" (click)="showLatestValues()">Ver os valores mais recentes</button>
+}

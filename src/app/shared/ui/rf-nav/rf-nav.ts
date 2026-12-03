@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Params, RouterLink, RouterLinkActive } from '@angular/router';
 
 /** Ícones do menu (os do artboard `CelularInicio`): casa, lista, mais e gráfico. */
 export type NavIcon = 'home' | 'list' | 'plus' | 'chart';
@@ -11,6 +11,8 @@ export interface NavItem {
   readonly shortLabel?: string;
   readonly link: string;
   readonly icon: NavIcon;
+  /** Query string do link (por exemplo, o `?data=` escolhido). Sem ela, o link vai sem query. */
+  readonly queryParams?: Params;
 }
 
 /**

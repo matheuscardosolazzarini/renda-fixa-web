@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RfCurrencyPipe } from '../../format/rf-currency.pipe';
 
 export type CompositionKind = 'invested' | 'net-yield' | 'tax' | 'iof';
@@ -21,6 +21,13 @@ interface DrawnSegment {
   width: string;
 }
 
+/** O valor partido logo depois do "R$ " (com o espaço sem quebra do formatador): a quebra só é permitida ali. */
+function splitAfterSymbol(text: string): { lead: string; rest: string } {
+  const symbol = text.indexOf('R$');
+  const cut = symbol === -1 ? 0 : symbol + 3;
+  return { lead: text.slice(0, cut), rest: text.slice(cut) };
+}
+
 interface LegendRow {
   /** Tipo cuja cor pinta o marcador. Difere do `kind` no `net-yield` negativo, que usa o tom do imposto. */
   swatchKind: CompositionKind;
@@ -31,6 +38,8 @@ interface LegendRow {
   tone: LegendTone;
   /** Valor ausente ou não finito: a legenda mostra o traço e "sem valor", sem inventar número (UI-09). */
   empty: boolean;
+  /** "cerca de" antes do sinal: só quando a barra é aproximada e o valor não é o que a pessoa colocou nem zero. */
+  approximate: boolean;
 }
 
 const MINUS = '−';
@@ -71,6 +80,11 @@ export class RfCompositionBar {
   readonly segments = input.required<readonly CompositionSegment[]>();
   /** Descrição curta do gráfico para o leitor de tela. Sem valores nem percentuais. */
   readonly label = input('Composição do valor de hoje');
+  /**
+   * Os valores vêm de um cálculo estimado ou projetado (CA-03, UI-09): a legenda leva "cerca de" antes de cada valor,
+   * menos "Você colocou" (é o que a pessoa depositou) e os zeros (não há valor a aproximar).
+   */
+  readonly approximate = input(false, { transform: booleanAttribute });
 
   private readonly currency = new RfCurrencyPipe();
 
@@ -106,16 +120,18 @@ export class RfCompositionBar {
     return { drawn, junctions };
   });
 
+  protected readonly split = splitAfterSymbol;
+
   protected readonly legend = computed<LegendRow[]>(() => this.segments().map((segment) => this.legendRow(segment)));
 
   private legendRow(segment: CompositionSegment): LegendRow {
     const { kind, label, amount } = segment;
     if (!Number.isFinite(amount)) {
-      return { swatchKind: kind, label, sign: '', text: '', tone: 'zero', empty: true };
+      return { swatchKind: kind, label, sign: '', text: '', tone: 'zero', empty: true, approximate: false };
     }
     const formatted = this.currency.transform(amount);
     if (amount === 0) {
-      return { swatchKind: kind, label, sign: '', text: formatted, tone: 'zero', empty: false };
+      return { swatchKind: kind, label, sign: '', text: formatted, tone: 'zero', empty: false, approximate: false };
     }
     if (kind === 'net-yield' && amount < 0) {
       // Sem conta: tira o hífen da string formatada e põe o "−" no lugar.
@@ -126,6 +142,7 @@ export class RfCompositionBar {
         text: NBSP + formatted.replace(/^[-−]/, ''),
         tone: 'negative',
         empty: false,
+        approximate: this.approximate(),
       };
     }
     const sign = SIGN_BY_KIND[kind];
@@ -136,6 +153,7 @@ export class RfCompositionBar {
       text: sign ? NBSP + formatted : formatted,
       tone: TONE_BY_KIND[kind],
       empty: false,
+      approximate: this.approximate() && kind !== 'invested',
     };
   }
 }

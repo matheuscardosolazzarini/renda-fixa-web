@@ -6,6 +6,7 @@
         class="rf-nav__link"
         [class.rf-nav__link--has-short]="item.shortLabel !== undefined"
         [routerLink]="item.link"
+        [queryParams]="item.queryParams"
         routerLinkActive="rf-nav__link--active"
         ariaCurrentWhenActive="page"
       >

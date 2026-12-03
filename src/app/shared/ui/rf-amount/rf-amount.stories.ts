@@ -6,6 +6,8 @@ interface AmountArgs {
   label: string;
   size: AmountSize;
   approximate: boolean;
+  animate: boolean;
+  note: boolean;
   support: string;
 }
 
@@ -19,6 +21,12 @@ nenhuma conta com o valor (D-07).
 - **\`approximate\`:** mostra "cerca de" antes do valor, no tamanho do texto (não no do número). Use em todo valor
   estimado ou projetado (princípio 4 do DESIGN.md).
 - **\`value\` nulo:** mostra um traço e, só para o leitor de tela, "sem valor". Nunca inventa número (UI-09).
+- **\`animate\`:** o número sobe de zero até o valor em \`--duration-data\`, com a curva \`--ease-out\`, na primeira exibição
+  e a cada mudança de \`value\`. Só o bloco visual muda: o texto para leitor de tela já tem o valor final e a contagem
+  nunca é lida. O último quadro mostra o valor recebido, formatado. Com \`prefers-reduced-motion: reduce\` não há
+  contagem, o valor final aparece de imediato.
+- **\`note\`:** desenha um asterisco depois do valor e, só para o leitor de tela, acrescenta "(veja a nota)". A nota em si
+  é do consumidor e vem logo depois, na ordem de leitura (Tesouro antes do vencimento).
 - JetBrains Mono, \`tabular-nums\`, e \`--tracking-tight\` no \`display\`.
 
 **Leitor de tela:** o bloco visual inteiro (parte principal, centavos e "cerca de") tem \`aria-hidden="true"\`, e o valor
@@ -50,6 +58,8 @@ const meta: Meta<AmountArgs> = {
     label: 'Se você resgatar tudo hoje, recebe',
     size: 'display',
     approximate: false,
+    animate: false,
+    note: false,
     support: 'Você colocou R$ 48.200,00 e ganhou R$ 3.713,12, já descontado o imposto.',
   },
   argTypes: {
@@ -70,13 +80,24 @@ const meta: Meta<AmountArgs> = {
       description: 'Mostra "cerca de" antes do valor, para valor estimado ou projetado.',
       table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
     },
+    animate: {
+      control: 'boolean',
+      description:
+        'O número sobe de zero até o valor. O leitor de tela lê só o valor final. Com movimento reduzido não sobe.',
+      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
+    note: {
+      control: 'boolean',
+      description: 'Asterisco depois do valor e "(veja a nota)" só para o leitor de tela. A nota vem logo depois.',
+      table: { type: { summary: 'boolean' }, defaultValue: { summary: 'false' } },
+    },
     support: { control: 'text', description: 'Linha de apoio (conteúdo projetado).' },
   },
   render: (args) => ({
     props: args,
     template: `
       <div class="stage">
-        <rf-amount [label]="label" [value]="value" [size]="size" [approximate]="approximate">{{ support }}</rf-amount>
+        <rf-amount [label]="label" [value]="value" [size]="size" [approximate]="approximate" [animate]="animate" [note]="note">{{ support }}</rf-amount>
       </div>`,
     styles: [stage],
   }),
@@ -110,4 +131,90 @@ export const CercaDe: Story = {
 export const SemValor: Story = {
   name: 'Sem valor',
   args: { size: 'hero', value: null, label: 'Se você resgatar hoje, recebe', support: '' },
+};
+
+export const SobeAteOValor: Story = {
+  name: 'Sobe até o valor',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'O número sobe de zero até o valor em `--duration-data`. Mude o valor no painel para ver a subida de novo. O leitor de tela lê só "R$ 51.913,12", nunca a contagem.',
+      },
+    },
+  },
+  args: { animate: true, support: 'Você colocou R$ 48.200,00 e ganhou R$ 3.713,12, já descontado o imposto.' },
+};
+
+export const MovimentoReduzido: Story = {
+  name: 'Movimento reduzido',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Igual à anterior (`animate` ligado), mas com `prefers-reduced-motion: reduce` no sistema: nenhum quadro é desenhado e o valor final aparece já na primeira exibição. O Storybook e os testes de ponta a ponta rodam com esse modo ligado.',
+      },
+    },
+  },
+  args: {
+    animate: true,
+    label: 'Com “reduzir movimento” ligado, recebe',
+    support: 'Sem contagem: o valor final aparece de imediato.',
+  },
+};
+
+export const ComNota: Story = {
+  name: 'Com nota',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'O asterisco fica no bloco visual. O leitor de tela ouve "R$ 8.412,07 (veja a nota)", e a nota vem logo depois, na ordem de leitura.',
+      },
+    },
+  },
+  args: {
+    size: 'hero',
+    note: true,
+    label: 'Se você resgatar hoje, recebe',
+    value: 8412.07,
+    support: '* Valor pela taxa contratada. Vendendo antes do vencimento, o preço do dia pode ser maior ou menor.',
+  },
+};
+
+const card = `
+  .card {
+    box-sizing: border-box;
+    max-inline-size: calc(100vw - var(--space-5) * 2);
+    padding: var(--space-6) var(--space-7);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-card);
+    background-color: var(--color-surface);
+  }`;
+
+export const DentroDeUmCartao: Story = {
+  name: 'Dentro de um cartão',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'O número dominante do Detalhe: num cartão com recheio, com sete dígitos e a nota. Em tela estreita ou com a fonte aumentada o número quebra só depois do "R$", e os centavos e o asterisco ficam juntos. Nunca cria rolagem horizontal.',
+      },
+    },
+  },
+  args: {
+    size: 'hero',
+    note: true,
+    label: 'Se você resgatar hoje, recebe',
+    value: 1234567.89,
+    support: '',
+  },
+  render: (args) => ({
+    props: args,
+    template: `
+      <div class="card">
+        <rf-amount [label]="label" [value]="value" [size]="size" [approximate]="approximate" [animate]="animate" [note]="note">{{ support }}</rf-amount>
+      </div>`,
+    styles: [card],
+  }),
 };

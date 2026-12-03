@@ -1,5 +1,5 @@
-import { Component, inputBinding } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { Component, inputBinding, signal } from '@angular/core';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { RfAmount, type AmountSize } from './rf-amount';
 
 @Component({
@@ -13,10 +13,21 @@ import { RfAmount, type AmountSize } from './rf-amount';
 })
 class SupportHost {}
 
+/** O formatador põe um espaço sem quebra depois do "R$"; os textos esperados são escritos com espaço comum. */
+function money(text: string): string {
+  return text.replaceAll('R$ ', 'R$ ');
+}
+
+/** Os pedidos de quadro do próprio componente (o agendador do Angular também pede quadros). */
+function ownFrames(spy: { mock: { calls: [FrameRequestCallback][] } }): [FrameRequestCallback][] {
+  return spy.mock.calls.filter(([callback]) => callback.name === 'tick');
+}
+
 interface RenderOptions {
   value: number | null;
   size?: AmountSize;
   approximate?: boolean;
+  note?: boolean;
 }
 
 describe('RfAmount', () => {
@@ -26,6 +37,7 @@ describe('RfAmount', () => {
       inputBinding('value', () => options.value),
       inputBinding('size', () => options.size ?? 'display'),
       inputBinding('approximate', () => options.approximate ?? false),
+      inputBinding('note', () => options.note ?? false),
     ];
     const fixture = TestBed.createComponent(RfAmount, { bindings });
     await fixture.whenStable();
@@ -47,6 +59,15 @@ describe('RfAmount', () => {
     }
     return found;
   }
+
+  it('não reserva largura por contagem de caracteres: nada de wrapper nem variável com o tamanho do valor final (A1)', async () => {
+    // Arrange e Act
+    const root = await render({ value: 51913.12, size: 'display', note: true });
+
+    // Assert
+    expect(root.querySelector('.rf-amount__number')).toBeNull();
+    expect(root.querySelector('[style*="--rf-amount"]')).toBeNull();
+  });
 
   it('em display mostra R$ 51.913 e ,12 em marcação separada, o bloco visual inteiro escondido e o valor completo só para leitor (T-43)', async () => {
     // Arrange e Act
@@ -148,5 +169,425 @@ describe('RfAmount', () => {
 
     // Assert
     expect((fixture.nativeElement as HTMLElement).classList).toContain('rf-amount--body');
+  });
+
+  it('deixa uma quebra permitida só depois do "R$" e mantém o texto do número inteiro (R1)', async () => {
+    // Arrange e Act
+    const root = await render({ value: 1234567.89, size: 'hero' });
+
+    // Assert
+    const main = root.querySelector('.rf-amount__main');
+    expect(main?.querySelectorAll('wbr')).toHaveLength(1);
+    expect(main?.textContent).toBe('R$ 1.234.567');
+    expect(main?.firstChild?.textContent).toBe('R$ ');
+    expect(main?.lastChild?.textContent).toBe('1.234.567');
+  });
+
+  it('com note desenha o asterisco só no bloco escondido e acrescenta "(veja a nota)" ao texto para leitor (T-114)', async () => {
+    // Arrange e Act
+    const root = await render({ value: 51913.12, note: true });
+
+    // Assert
+    const asterisk = root.querySelector('.rf-amount__note');
+    expect(asterisk?.textContent).toBe('*');
+    expect(asterisk?.closest('[aria-hidden="true"]')).toBe(visual(root));
+    expect(spoken(root).textContent.trim()).toBe(money('R$ 51.913,12 (veja a nota)'));
+    expect(spoken(root).textContent).not.toContain('*');
+  });
+
+  it('com note em display os centavos e o asterisco ficam no mesmo trecho sem quebra de linha (nunca o "*" sozinho)', async () => {
+    // Arrange e Act
+    const root = await render({ value: 51913.12, size: 'display', note: true });
+
+    // Assert
+    const tail = root.querySelector('.rf-amount__tail');
+    expect(tail?.querySelector('.rf-amount__cents')?.textContent).toBe(',12');
+    expect(tail?.querySelector('.rf-amount__note')?.textContent).toBe('*');
+    expect(tail?.textContent).toBe(',12*');
+  });
+
+  it('com note em body (sem centavos separados) o asterisco também vai num trecho sem quebra', async () => {
+    // Arrange e Act
+    const root = await render({ value: 5.2, size: 'body', note: true });
+
+    // Assert
+    const tail = root.querySelector('.rf-amount__tail');
+    expect(tail?.textContent).toBe('*');
+    expect(tail?.previousElementSibling?.classList).toContain('rf-amount__main');
+  });
+
+  it('com note e approximate, o texto para leitor diz "cerca de", o valor e a nota, nessa ordem', async () => {
+    // Arrange e Act
+    const root = await render({ value: 11900, approximate: true, note: true });
+
+    // Assert
+    expect(spoken(root).textContent.trim()).toBe(money('cerca de R$ 11.900,00 (veja a nota)'));
+  });
+
+  it('sem note não desenha asterisco nem fala da nota', async () => {
+    // Arrange e Act
+    const root = await render({ value: 51913.12 });
+
+    // Assert
+    expect(root.querySelector('.rf-amount__note')).toBeNull();
+    expect(root.textContent).not.toContain('*');
+    expect(root.textContent).not.toContain('veja a nota');
+  });
+
+  it('com value nulo e note não desenha asterisco nem fala da nota (não há valor a que a nota se refira)', async () => {
+    // Arrange e Act
+    const root = await render({ value: null, note: true });
+
+    // Assert
+    expect(root.querySelector('.rf-amount__note')).toBeNull();
+    expect(spoken(root).textContent.trim()).toBe('sem valor');
+  });
+
+  describe('número que sobe (animate)', () => {
+    const MOTION_ALLOWED_QUERY = '(prefers-reduced-motion: no-preference)';
+    const FRAME = 16;
+    const FINAL = 51913.12;
+    let original: PropertyDescriptor | undefined;
+
+    // O jsdom não tem `matchMedia`: cada teste diz se o movimento é permitido.
+    function allowMotion(allowed: boolean): void {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: (query: string) => ({ matches: allowed && query === MOTION_ALLOWED_QUERY }),
+      });
+    }
+
+    // Os tokens vêm do CSS global do app, que o jsdom não carrega.
+    function setTokens(duration: string, ease = 'cubic-bezier(0.2, 0.8, 0.2, 1)'): void {
+      document.documentElement.style.setProperty('--duration-data', duration);
+      document.documentElement.style.setProperty('--ease-out', ease);
+    }
+
+    interface Mounted {
+      fixture: ComponentFixture<RfAmount>;
+      root: HTMLElement;
+      value: ReturnType<typeof signal<number | null>>;
+    }
+
+    async function mount(initial: number | null, animate = true): Promise<Mounted> {
+      const value = signal<number | null>(initial);
+      const fixture = TestBed.createComponent(RfAmount, {
+        bindings: [
+          inputBinding('label', () => 'Se você resgatar tudo hoje, recebe'),
+          inputBinding('value', value),
+          inputBinding('size', () => 'display'),
+          inputBinding('animate', () => animate),
+        ],
+      });
+      await fixture.whenStable();
+      return { fixture, root: fixture.nativeElement as HTMLElement, value };
+    }
+
+    async function advance({ fixture }: Mounted, ms: number): Promise<void> {
+      vi.advanceTimersByTime(ms);
+      await fixture.whenStable();
+    }
+
+    /** O número que está desenhado no bloco visual, lido do texto (o teste não calcula, só compara). */
+    function drawn(root: HTMLElement): number {
+      const main = root.querySelector('.rf-amount__main')?.textContent ?? '';
+      const cents = root.querySelector('.rf-amount__cents')?.textContent ?? ',00';
+      return Number(`${main.replace(/\D/g, '')}.${cents.replace(/\D/g, '')}`);
+    }
+
+    function spokenText(root: HTMLElement): string {
+      return (root.querySelector('.cdk-visually-hidden')?.textContent ?? '').trim();
+    }
+
+    /** Quantos quadros passam até o desenho chegar ao valor final. */
+    async function framesUntilFinal(mounted: Mounted, final: number): Promise<number> {
+      for (let frames = 1; frames <= 200; frames += 1) {
+        await advance(mounted, FRAME); // o primeiro quadro só marca o início da subida
+        if (drawn(mounted.root) === final) {
+          return frames;
+        }
+      }
+      throw new Error('a animação não terminou em 200 quadros');
+    }
+
+    beforeEach(() => {
+      original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+      allowMotion(true);
+      setTokens('900ms');
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'performance'] });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.useRealTimers();
+      document.documentElement.style.removeProperty('--duration-data');
+      document.documentElement.style.removeProperty('--ease-out');
+      if (original) {
+        Object.defineProperty(window, 'matchMedia', original);
+      } else {
+        Reflect.deleteProperty(window, 'matchMedia');
+      }
+    });
+
+    it('no primeiro quadro mostra um valor menor que o final só no bloco escondido, e o texto para leitor já tem o valor final (T-108)', async () => {
+      // Arrange e Act
+      const mounted = await mount(FINAL);
+      await advance(mounted, FRAME * 3);
+
+      // Assert
+      const shown = drawn(mounted.root);
+      expect(shown).toBeGreaterThan(0);
+      expect(shown).toBeLessThan(FINAL);
+      expect(visual(mounted.root).getAttribute('aria-hidden')).toBe('true');
+      expect(spokenText(mounted.root)).toBe(money('R$ 51.913,12'));
+    });
+
+    it('antes de qualquer quadro o bloco visual começa em zero, sem piscar o valor final', async () => {
+      // Arrange e Act
+      const mounted = await mount(FINAL);
+
+      // Assert
+      expect(drawn(mounted.root)).toBe(0);
+      expect(spokenText(mounted.root)).toBe(money('R$ 51.913,12'));
+    });
+
+    it('o texto para leitor não muda em nenhum quadro da subida (T-108)', async () => {
+      // Arrange
+      const mounted = await mount(FINAL);
+      const seen = new Set<string>();
+
+      // Act
+      for (let frame = 0; frame < 70; frame += 1) {
+        seen.add(spokenText(mounted.root));
+        await advance(mounted, FRAME); // o primeiro quadro só marca o início da subida
+      }
+
+      // Assert
+      expect([...seen]).toEqual([money('R$ 51.913,12')]);
+    });
+
+    it('sobe sem voltar atrás: cada quadro mostra um valor maior ou igual ao anterior', async () => {
+      // Arrange
+      const mounted = await mount(FINAL);
+      let previous = 0;
+
+      // Act e Assert
+      for (let frame = 0; frame < 70; frame += 1) {
+        await advance(mounted, FRAME); // o primeiro quadro só marca o início da subida
+        expect(drawn(mounted.root)).toBeGreaterThanOrEqual(previous);
+        previous = drawn(mounted.root);
+      }
+    });
+
+    it('o último quadro mostra exatamente o value formatado, com os centavos separados (T-109)', async () => {
+      // Arrange
+      const mounted = await mount(FINAL);
+
+      // Act
+      await advance(mounted, 2000);
+
+      // Assert
+      expect(mounted.root.querySelector('.rf-amount__main')?.textContent).toBe(money('R$ 51.913'));
+      expect(mounted.root.querySelector('.rf-amount__cents')?.textContent).toBe(',12');
+      expect(spokenText(mounted.root)).toBe(money('R$ 51.913,12'));
+    });
+
+    it('depois do último quadro não pede mais nenhum', async () => {
+      // Arrange
+      const mounted = await mount(FINAL);
+      await advance(mounted, 2000);
+      const pending = vi.getTimerCount();
+
+      // Act
+      await advance(mounted, 2000);
+
+      // Assert
+      expect(vi.getTimerCount()).toBeLessThanOrEqual(pending);
+      expect(drawn(mounted.root)).toBe(FINAL);
+    });
+
+    it('com movimento reduzido não pede nenhum quadro e o valor final aparece de imediato (T-110)', async () => {
+      // Arrange
+      allowMotion(false);
+      const requested = vi.spyOn(window, 'requestAnimationFrame');
+
+      // Act
+      const mounted = await mount(FINAL);
+
+      // Assert
+      expect(ownFrames(requested)).toHaveLength(0);
+      expect(drawn(mounted.root)).toBe(FINAL);
+      expect(mounted.root.querySelector('.rf-amount__main')?.textContent).toBe(money('R$ 51.913'));
+    });
+
+    it('sem animate o valor final aparece de imediato e nenhum quadro é pedido', async () => {
+      // Arrange
+      const requested = vi.spyOn(window, 'requestAnimationFrame');
+
+      // Act
+      const mounted = await mount(FINAL, false);
+
+      // Assert
+      expect(ownFrames(requested)).toHaveLength(0);
+      expect(drawn(mounted.root)).toBe(FINAL);
+    });
+
+    it('mudar o value reinicia a animação do zero até o novo valor (T-111)', async () => {
+      // Arrange
+      const mounted = await mount(FINAL);
+      await advance(mounted, 500);
+      const midway = drawn(mounted.root);
+      expect(midway).toBeGreaterThan(0);
+
+      // Act
+      mounted.value.set(20000);
+      await mounted.fixture.whenStable();
+
+      // Assert
+      expect(drawn(mounted.root)).toBe(0);
+      expect(spokenText(mounted.root)).toBe(money('R$ 20.000,00'));
+      await advance(mounted, FRAME * 3);
+      expect(drawn(mounted.root)).toBeGreaterThan(0);
+      expect(drawn(mounted.root)).toBeLessThan(20000);
+      await advance(mounted, 2000);
+      expect(drawn(mounted.root)).toBe(20000);
+    });
+
+    it('value nulo não anima: mostra o traço e não pede quadro (T-111)', async () => {
+      // Arrange
+      const requested = vi.spyOn(window, 'requestAnimationFrame');
+
+      // Act
+      const mounted = await mount(null);
+
+      // Assert
+      expect(ownFrames(requested)).toHaveLength(0);
+      expect(mounted.root.querySelector('.rf-amount__empty')?.textContent).toBe('—');
+      expect(spokenText(mounted.root)).toBe('sem valor');
+    });
+
+    it('passar de um valor a nulo para a animação e mostra o traço (T-111)', async () => {
+      // Arrange
+      const mounted = await mount(FINAL);
+      await advance(mounted, 300);
+
+      // Act
+      mounted.value.set(null);
+      await advance(mounted, 2000);
+
+      // Assert
+      expect(mounted.root.querySelector('.rf-amount__empty')?.textContent).toBe('—');
+      expect(mounted.root.querySelector('.rf-amount__main')).toBeNull();
+    });
+
+    it('chegar de nulo a um valor anima do zero até ele (T-111)', async () => {
+      // Arrange
+      const mounted = await mount(null);
+
+      // Act
+      mounted.value.set(FINAL);
+      await mounted.fixture.whenStable();
+      await advance(mounted, FRAME * 3);
+
+      // Assert
+      expect(drawn(mounted.root)).toBeGreaterThan(0);
+      expect(drawn(mounted.root)).toBeLessThan(FINAL);
+      await advance(mounted, 2000);
+      expect(drawn(mounted.root)).toBe(FINAL);
+    });
+
+    it('um valor que não é número finito não anima e aparece como veio', async () => {
+      // Arrange
+      const requested = vi.spyOn(window, 'requestAnimationFrame');
+
+      // Act
+      await mount(Number.POSITIVE_INFINITY);
+
+      // Assert
+      expect(ownFrames(requested)).toHaveLength(0);
+    });
+
+    it('desmontar a meio da subida cancela o quadro pendente', async () => {
+      // Arrange
+      const requested = vi.spyOn(window, 'requestAnimationFrame');
+      const mounted = await mount(FINAL);
+      await advance(mounted, FRAME * 3);
+      const pendingId = requested.mock.results
+        .filter((_, index) => requested.mock.calls[index]?.[0].name === 'tick')
+        .at(-1)?.value as number;
+      const cancelled = vi.spyOn(window, 'cancelAnimationFrame');
+
+      // Act
+      mounted.fixture.destroy();
+
+      // Assert
+      expect(cancelled).toHaveBeenCalledWith(pendingId);
+    });
+
+    it('a duração vem do token --duration-data: com um token menor a subida acaba em menos quadros (T-113)', async () => {
+      // Arrange
+      setTokens('900ms');
+      const slow = await framesUntilFinal(await mount(FINAL), FINAL);
+      setTokens('300ms');
+
+      // Act
+      const fast = await framesUntilFinal(await mount(FINAL), FINAL);
+
+      // Assert
+      expect(fast).toBeLessThan(slow);
+      expect(slow).toBeGreaterThanOrEqual(Math.floor(900 / FRAME));
+      expect(fast).toBeGreaterThanOrEqual(Math.floor(300 / FRAME));
+      expect(fast).toBeLessThan(Math.ceil(300 / FRAME) + 3);
+    });
+
+    it('a duração em segundos do token também vale (0,3s)', async () => {
+      // Arrange
+      setTokens('0.3s');
+
+      // Act
+      const frames = await framesUntilFinal(await mount(FINAL), FINAL);
+
+      // Assert
+      expect(frames).toBeLessThan(Math.ceil(300 / FRAME) + 3);
+    });
+
+    it('a curva vem do token --ease-out: com a curva linear, 450 ms depois do primeiro quadro o desenho está na metade (T-113)', async () => {
+      // Arrange
+      setTokens('900ms', 'linear');
+      const mounted = await mount(FINAL);
+
+      // Act
+      await advance(mounted, FRAME); // o primeiro quadro só marca o início da subida
+      await advance(mounted, 450);
+
+      // Assert
+      expect(drawn(mounted.root)).toBeCloseTo(FINAL / 2, -3);
+    });
+
+    it('com a curva --ease-out, na metade do tempo o desenho já passou da metade (desacelera no fim)', async () => {
+      // Arrange
+      const mounted = await mount(FINAL);
+
+      // Act
+      await advance(mounted, FRAME); // o primeiro quadro só marca o início da subida
+      await advance(mounted, 450);
+
+      // Assert
+      expect(drawn(mounted.root)).toBeGreaterThan(FINAL * 0.6);
+    });
+
+    it('sem o token --duration-data legível não anima e mostra o valor final', async () => {
+      // Arrange
+      document.documentElement.style.removeProperty('--duration-data');
+      const requested = vi.spyOn(window, 'requestAnimationFrame');
+
+      // Act
+      const mounted = await mount(FINAL);
+
+      // Assert
+      expect(ownFrames(requested)).toHaveLength(0);
+      expect(drawn(mounted.root)).toBe(FINAL);
+    });
   });
 });

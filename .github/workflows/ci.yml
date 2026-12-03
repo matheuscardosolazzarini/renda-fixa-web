@@ -23,9 +23,10 @@ jobs:
   build-and-test:
     name: Build e testes
     runs-on: ubuntu-latest
-    # Teto de segurança. Subiu de 20 para 30 porque o job agora também compila o Storybook, instala o
-    # Chromium e roda o ponta a ponta; um travamento ainda não consome o runner por horas.
-    timeout-minutes: 30
+    # Teto de segurança. Subiu de 30 para 45 com o ponta a ponta contra a API: o pull das imagens do GHCR, a espera de
+    # até 3 minutos pela importação do Banco Central e o Firefox somam tempo. Um travamento ainda não consome o runner
+    # por horas.
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,14 +88,28 @@ jobs:
       - name: Build do Storybook
         run: npm run build-storybook
 
-      # O Chromium não vem na imagem do runner. O `--with-deps` instala as bibliotecas do sistema que ele exige.
-      - name: Instalar Chromium
-        run: npx playwright install --with-deps chromium
+      # Nem o Chromium nem o Firefox vêm na imagem do runner. O `--with-deps` instala as bibliotecas do sistema que eles exigem.
+      - name: Instalar navegadores
+        run: npx playwright install --with-deps chromium firefox
 
+      # Projetos que não precisam da API (Storybook, shell, movimento, teclado dos componentes e a tabela no Firefox).
       # Só roda o Playwright sobre os builds já feitos (dist e storybook-static), sem refazê-los.
       # O `e2e:full`, que também constrói, fica fora do CI.
-      - name: Testes ponta a ponta
+      - name: Testes ponta a ponta sem API
         run: npm run test:e2e
+
+      # Sobe a stack do `e2e/compose.yml` (PostgreSQL e a API pela tag do SHA, no GHCR público), roda os projetos com a
+      # API (`api-pronta`, `api-vazia`, `api-dados`, `chromium-api` e `firefox`) e derruba a stack com `down -v` no fim,
+      # com ou sem falha (`scripts/e2e-api.mjs`). O projeto `rnf-05` (medição) fica fora do CI. A imagem é a do SHA fixo,
+      # para o PR ser reproduzível; o workflow `e2e-latest.yml` (semanal) roda o mesmo teste com a `latest` (D-13).
+      - name: Testes ponta a ponta com a API
+        run: npm run e2e:api
+
+      # Rede de segurança: o script já derruba a stack, mas se o job for cancelado no meio do passo anterior, este
+      # passo garante o `down -v` do Compose da stack de teste (projeto `rende-e2e`, o mesmo do `e2e-latest.yml`). Não toca no Compose da renda-fixa-api.
+      - name: Derrubar a stack de teste
+        if: always()
+        run: docker compose -f e2e/compose.yml -p rende-e2e down -v --remove-orphans
 
       # O relatório HTML só interessa quando algo falha: sem o `if`, todo PR geraria um arquivo a mais.
       - name: Relatório do Playwright

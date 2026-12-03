@@ -1,0 +1,139 @@
+@use 'breakpoints' as bp;
+@use 'motion';
+
+// O link é só o nome; o `::after` dele cobre o cartão inteiro, então o cartão todo é clicável sem o nome acessível
+// virar a frase inteira.
+:host {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+
+  @include motion.allowed {
+    transition-property: border-color, background-color;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out);
+  }
+
+  &:hover {
+    border-color: var(--color-border-strong);
+    background-color: var(--color-surface-hover);
+  }
+
+  @include bp.mobile {
+    padding: var(--space-4);
+  }
+}
+
+.rf-investment-card__main {
+  flex: 1 1 calc(var(--space-10) * 3);
+  min-inline-size: 0;
+}
+
+.rf-investment-card__link {
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  // O anel contorna o cartão, não só o nome.
+  &:focus-visible {
+    outline: none;
+  }
+
+  &:focus-visible::after {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+  }
+}
+
+.rf-investment-card__detail {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+// "recebe" e "ficou para você" lado a lado, alinhados à direita no desktop. No celular o bloco desce para a linha de
+// baixo e cada valor fica numa ponta.
+.rf-investment-card__values {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  justify-content: flex-end;
+  text-align: end;
+
+  @include bp.mobile {
+    flex-basis: 100%;
+    justify-content: space-between;
+    text-align: start;
+  }
+}
+
+// Os dois valores têm a mesma largura mínima em todos os cartões, para as colunas ficarem alinhadas na lista.
+.rf-investment-card__amount,
+.rf-investment-card__gain {
+  min-inline-size: calc(var(--space-10) * 3.5);
+
+  @include bp.mobile {
+    min-inline-size: 0;
+  }
+}
+
+// No celular o "ficou para você" fica na ponta direita, com o valor logo abaixo do rótulo.
+.rf-investment-card__gain {
+  @include bp.mobile {
+    text-align: end;
+  }
+}
+
+// Os rótulos "recebe" e "ficou para você" são legenda (DESIGN.md, seção 5): `small`.
+.rf-investment-card__amount {
+  --rf-amount-label-size: var(--font-size-small);
+  --rf-amount-label-line: var(--line-height-small);
+}
+
+.rf-investment-card__gain-label {
+  margin-block-end: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-investment-card__gain-value {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-body);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-body);
+}
+
+.rf-investment-card__gain-value--positive {
+  color: var(--color-positive);
+}
+
+.rf-investment-card__gain-value--negative {
+  color: var(--color-negative);
+}
+
+.rf-investment-card__approximate {
+  color: var(--color-text-muted);
+  font-family: var(--font-family-body);
+}
+
+.rf-investment-card__sign {
+  margin-inline-end: var(--space-1);
+}

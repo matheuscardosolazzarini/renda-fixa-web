@@ -130,8 +130,8 @@ As três jornadas são a base dos testes de ponta a ponta (D-13). Cada uma roda 
 com o primeiro depósito e volta à Início, que mostra quanto recebe hoje e a data usada.
 
 **J-02 — Entender um investimento.** Da Início, a pessoa abre um investimento, vê quanto recebe hoje e no vencimento,
-os depósitos com a data em que o imposto cai, muda a data de referência e vê os valores mudarem. A URL guarda a data, e
-recarregar a página mostra a mesma visão.
+os depósitos com a data em que o imposto cai, muda a data de referência no próprio Detalhe, pelo seletor de data da
+Início, e vê os valores mudarem. A URL guarda a data, e recarregar a página mostra a mesma visão.
 
 **J-03 — Acompanhar o CDI e a inflação.** A pessoa abre `/cdi-e-inflacao`, vê os dois acumulados de 12 meses, as barras
 mensais e a tabela equivalente, e troca o período.
@@ -144,7 +144,9 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 
 - **CA-01.** Dado o consolidado com posições, quando a tela carrega, então mostra quanto recebe hoje, quanto colocou,
   quanto rendeu sem o imposto, Imposto de Renda, IOF, um item por elemento de `byAsset` e a data usada.
-- **CA-02.** Dado `positions` vazio, então mostra o convite para o primeiro investimento e nenhum total.
+- **CA-02.** Dado `positions` vazio e nenhuma data escolhida (primeira visita), então mostra o convite para o primeiro
+  investimento e nenhum total. Com data escolhida na URL, o estado é outro: "vazio com data", com o seletor e a frase
+  de que nenhum investimento tinha depósito até aquela data. `positions` vazio com data não é primeira visita.
 - **CA-03.** Dado `isEstimated` ou `isProjected` verdadeiro, então os valores vêm com "cerca de" e o aviso do caso.
 - **CA-04.** Dado o usuário escolhendo outra data, então a URL ganha `?data=aaaa-mm-dd` e o consolidado é pedido com essa
   `referenceDate`.
@@ -167,8 +169,9 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 
 ### Detalhe
 
-- **CA-14.** Dado o investimento carregado, então a tela mostra os valores da API para hoje e para o vencimento, este com
-  "cerca de" e o aviso de projeção, sem nenhum valor calculado no front (UI-01).
+- **CA-14.** Dado o investimento carregado, então a tela mostra os valores da API para hoje e para o vencimento. O
+  vencimento leva "cerca de" e o aviso de projeção só quando a projeção vier com `isProjected` ou `isEstimated` (UI-09),
+  e nenhum valor é calculado no front (UI-01).
 - **CA-15.** Dado um depósito com `nextTaxRate` preenchido, então ele mostra "o imposto cai para X% em dd/mm/aaaa"; com
   o campo nulo, nenhum texto sobre a próxima faixa.
 - **CA-16.** Dado um depósito com `iofFreeDate` preenchido, então ele mostra a linha do IOF e a data em que deixa de ser
@@ -209,11 +212,11 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 
 | Código | Regra |
 |---|---|
-| UI-01 | Valores financeiros e percentuais vêm prontos da API e são só formatados (D-07). A única conta é a geometria da barra de composição. |
+| UI-01 | Valores financeiros e percentuais vêm prontos da API e são só formatados (D-07). Só geometria, nunca texto: a largura dos segmentos da barra de composição e a interpolação do número que sobe (os quadros intermediários são `aria-hidden`, e o último mostra o valor da API). |
 | UI-02 | Datas `DateOnly` ficam string e são exibidas como `dd/mm/aaaa`, sem conversão de fuso (D-07). |
 | UI-03 | Enums aparecem na linguagem do glossário: `Cdb` "CDB", `Lci` "LCI", `Lca` "LCA", `TreasuryBond` "Tesouro"; `PreFixed` "taxa fixa", `Cdi` "uma porcentagem do CDI", `Ipca` "inflação mais uma taxa". |
 | UI-04 | Toda leitura tem estado de carregamento, de vazio e de erro (`DESIGN.md`, seção 8). O erro diz o que aconteceu e permite tentar de novo. |
-| UI-05 | Sem cotação para a data pedida, a API responde 400 com a primeira data sem cotação. A tela mostra a mensagem e sugere outra data. |
+| UI-05 | Sem cotação para a data pedida, a API responde 400 com a primeira data sem cotação. A tela mostra a mensagem e sugere outra data: além de "Tentar de novo", o aviso de erro de leitura (status 400) oferece "Escolher outra data", que leva o foco ao campo de data (o "Ver os valores mais recentes" continua no seletor, quando a URL tem data). |
 | UI-06 | Ações que apagam dados pedem confirmação. |
 | UI-07 | Depois de criar ou editar, a tela confirma a ação e os dados afetados são recarregados (D-04). |
 | UI-08 | A data de referência escolhida vale para Início, Investimentos e Detalhe e fica na URL (D-09). |
@@ -222,8 +225,7 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 
 ## Contrato consumido
 
-Snapshot em `openapi/renda-fixa-api.json` (D-05), que precisa ser atualizado para o contrato da F13. Pontos que importam
-ao front:
+Snapshot em `openapi/renda-fixa-api.json` (D-05), atualizado para o contrato da F13 na W3. Pontos que importam ao front:
 
 - Envelope `ApiResponse<T>`: `statusCode`, `success`, `message`, `data` (D-06).
 - Enums serializados como texto (`JsonStringEnumConverter`).
@@ -234,6 +236,10 @@ ao front:
 - F13: `netYield` e `totalNetYield` (RN-15), `nextTaxRate` e `nextTaxRateDate` (RN-16), `iofFreeDate` (RN-17) e
   `byAsset` no consolidado (RN-18). `nextTaxRate` nulo tem quatro motivos (isento, já em 15%, faixa depois do
   vencimento, título vencido), e a tela não tenta dizer qual (UI-09).
+- W3, como a API entrega na prática:
+  - `isEstimated` existe só por posição, em `positions`. O consolidado tem `isProjected` na raiz. A projeção por título
+    não tem nenhum dos dois na raiz: a tela detecta pelos itens (comentário do DTO).
+  - `positions` vazio com data escolhida não é primeira visita (CA-02): a carteira estava vazia naquela data (RN-14).
 - `GET /health` responde texto `Healthy`, fora do envelope.
 
 ## Lacunas da API
@@ -248,6 +254,7 @@ Mudanças na API seguem o fluxo da própria API (spec, testes, PR), nunca a part
 | L-04 | O Swagger só existe em `Development` | **Aceita** (D-05): o snapshot é baixado da API do Compose |
 | L-05 | As barras mensais do CDI precisam da variação de cada mês, e somar ou compor as taxas diárias no front seria cálculo (D-07) | **Aberta.** Até decidir, cada barra usa uma chamada ao acumulado do mês (`/accumulated` com o primeiro e o último dia); o IPCA já é mensal na série. Decidir na W5 se vale um endpoint mensal na API |
 | L-06 | A API busca as cotações no SGS do Banco Central por um endereço fixo no código (`SgsIndexRateProvider`). O ponta a ponta do front depende do site real para ter dados | **Aceita na W3** (decisão de 30/11/2026): o teste espera a importação por até 3 minutos e falha dizendo o motivo. Plano B, se o CI ficar instável: a API passa a ler a URL do SGS da configuração (fluxo da API) e o ponta a ponta sobe um servidor falso com respostas gravadas |
+| L-07 | O 400 de cotação ausente traz, na `message`, o id da posição e a chave de configuração da API. Exemplo real: "Posição d281717c-e602-4bc8-a5c0-236080a8a156 (título 'QA-F12A CDI110 alterado'): Cotação de CDI ausente para 2026-11-27. A importação de cotações pode estar desligada (IndexRatesImport:Enabled) ou ainda não ter rodado." É texto técnico para uma pessoa leiga | **Aceita na W3** (aberta em 01/12/2026; decisão do Matheus em 01/12/2026, rodada 3). O texto técnico da API (ID da posição, a chave `IndexRatesImport:Enabled` e a data em ISO) aparece como está na tela. O front mostra a `message` como a D-06 manda e, pela UI-05, oferece "Escolher outra data", botão que fica como está. Quem corrige é a API, pelo fluxo dela (D-01): uma mensagem sem GUID nem chave de configuração (por exemplo, "Ainda não temos a cotação do CDI para 27/11/2026. Escolha outra data."). Nada a fazer no front |
 
 Observações da API que o front trata:
 

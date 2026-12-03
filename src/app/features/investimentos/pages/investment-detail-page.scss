@@ -1,0 +1,117 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: block;
+}
+
+.rf-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.rf-detail__back {
+  align-self: flex-start;
+}
+
+// O título e as ações dividem a linha no desktop; no celular as ações descem e ocupam a largura toda.
+.rf-detail__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5) var(--space-8);
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.rf-detail__heading {
+  flex: 1 1 calc(var(--space-10) * 5);
+  min-inline-size: 0;
+}
+
+.rf-detail__title {
+  margin: 0 0 var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+// O foco programático (troca de rota, "Tentar de novo") não mostra anel; o teclado continua com o de `:focus-visible`.
+.rf-detail__title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.rf-detail__meta {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--line-box-body); // a linha existe já no esqueleto: a descrição chega sem empurrar nada
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+// O esqueleto do cabeçalho tem o tamanho do que vai ocupar o lugar: a linha da descrição e os dois botões.
+.rf-detail__meta .rf-detail__meta-skeleton {
+  max-inline-size: calc(var(--space-10) * 5);
+}
+
+.rf-detail__actions .rf-detail__action-skeleton {
+  flex: none;
+  inline-size: calc(var(--space-10) * 3);
+  block-size: var(--touch-min);
+  border-radius: var(--radius-control);
+
+  &.rf-detail__action-skeleton--short {
+    inline-size: calc(var(--space-10) * 2);
+  }
+
+  @include bp.mobile {
+    inline-size: auto;
+  }
+}
+
+.rf-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+
+  @include bp.mobile {
+    flex-direction: column;
+    flex-basis: 100%;
+    align-items: stretch;
+  }
+}
+
+.rf-detail__date {
+  max-inline-size: calc(var(--space-10) * 7);
+
+  @include bp.mobile {
+    max-inline-size: none;
+  }
+}
+
+.rf-detail__values {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+// Os dois cartões lado a lado no desktop, e um sobre o outro quando não cabem. O de hoje é o dominante.
+.rf-detail__cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+
+  > * {
+    flex: 1 1 calc(var(--space-10) * 8);
+    min-inline-size: 0;
+  }
+}
+
+.rf-detail__not-found {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  align-items: flex-start;
+}
+
+.rf-detail__empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}

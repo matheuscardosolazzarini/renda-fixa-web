@@ -42,6 +42,9 @@ testem.log
 /typings
 __screenshots__/
 
+# Saída do MCP do Playwright
+/.playwright-mcp/
+
 # System files
 .DS_Store
 Thumbs.db

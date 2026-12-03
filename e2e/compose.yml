@@ -1,0 +1,53 @@
+# Stack do ponta a ponta (W3, P11; D-13): PostgreSQL 16 e a renda-fixa-api, sempre começando vazios.
+#
+# Sem volume nomeado de propósito: cada subida começa com o banco vazio, e `docker compose down -v` apaga tudo. Esta stack
+# NÃO é a do Compose da renda-fixa-api (que guarda os dados do Matheus no volume `fixedincome-db-data`): é outro projeto
+# (`rende-e2e`), com outro nome de contêiner e outra porta. Não suba esta stack apontando para aquele volume.
+#
+# A imagem da API é a do SHA do merge da F13 (renda-fixa-api, PR #21), publicada pelo release da API no GHCR. O CI do PR usa
+# o SHA fixo, para o teste ser reproduzível (decisão de 01/12/2026, D-13); o SHA é trocado a cada release da API. Um job
+# agendado (`.github/workflows/e2e-latest.yml`) roda o mesmo ponta a ponta com `RENDE_API_TAG=latest`, para pegar
+# divergência entre o snapshot do contrato e a API publicada. O pacote é público (pull anônimo); se deixar de ser, o CI
+# precisa de login com `packages: read`.
+#
+# `RENDE_API_TAG` troca a imagem da API e a da migração (`<tag>-migrator`). A migração nunca ganha a tag `latest`: com
+# `RENDE_API_TAG=latest`, `scripts/e2e-api.mjs` descobre o SHA da `latest` e o passa em `RENDE_API_MIGRATOR_TAG` (que também
+# pode ser dado à mão, já com o sufixo: `<sha>-migrator`). Para testar outra versão:
+# `RENDE_API_TAG=<sha> docker compose -f e2e/compose.yml up`.
+name: rende-e2e
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fixedincome
+      POSTGRES_USER: fixedincome
+      POSTGRES_PASSWORD: fixedincome
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U fixedincome -d fixedincome']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # A API não aplica migrations ao subir: a imagem de migração (a mesma do release) roda uma vez e sai.
+  migrator:
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-4dcd63ac67b29168bacff30cd7080a2252e8af36}-migrator}
+    environment:
+      ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-4dcd63ac67b29168bacff30cd7080a2252e8af36}
+    environment:
+      ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
+      # Importação de CDI e IPCA do Banco Central ligada (decisão 5 da spec). O teste `api-pronta` espera por ela.
+      IndexRatesImport__Enabled: 'true'
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+    ports:
+      # Só no loopback, e em porta própria para não colidir com a API do Compose do Matheus (8080).
+      - '127.0.0.1:18080:8080'

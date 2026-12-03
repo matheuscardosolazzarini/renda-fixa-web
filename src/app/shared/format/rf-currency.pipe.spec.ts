@@ -72,6 +72,24 @@ describe('RfCurrencyPipe', () => {
     expect(undefinedResult).toBe('');
   });
 
+  it('no modo unsigned tira o sinal do negativo, para a frase trazer a palavra "perdeu"', () => {
+    // Arrange
+    const value = -85.39;
+
+    // Act
+    const result = pipe.transform(value, 'unsigned');
+
+    // Assert
+    expect(result).toBe('R$ 85,39');
+  });
+
+  it('no modo unsigned não muda o positivo nem o zero', () => {
+    // Act e Assert
+    expect(pipe.transform(85.39, 'unsigned')).toBe('R$ 85,39');
+    expect(pipe.transform(0, 'unsigned')).toBe('R$ 0,00');
+    expect(pipe.transform(null, 'unsigned')).toBe('');
+  });
+
   it('funciona num template pelo nome rfCurrency (T-10)', () => {
     // Arrange
     const fixture = TestBed.createComponent(CurrencyHostComponent);

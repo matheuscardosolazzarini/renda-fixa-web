@@ -57,7 +57,10 @@
 }
 
 .rf-notice__action {
+  display: flex;
   flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 
   &:empty {
     display: none;
@@ -66,5 +69,9 @@
   // No celular a ação desce para uma linha própria, com a largura toda (alvo de toque).
   @include bp.mobile {
     flex-basis: 100%;
+
+    > * {
+      flex: 1 1 auto;
+    }
   }
 }

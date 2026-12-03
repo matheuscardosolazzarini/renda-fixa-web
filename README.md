@@ -39,9 +39,15 @@ Scripts:
 - `npm run api:types:check`: falha se `schema.ts` não corresponder ao snapshot.
 - `npm run storybook`: sobe o Storybook em desenvolvimento, com as histórias dos componentes de `shared/ui`.
 - `npm run build-storybook`: gera o Storybook estático em `storybook-static/`.
-- `npx playwright install chromium`: instala o Chromium do Playwright. Basta uma vez por máquina.
-- `npm run e2e:full`: na máquina, compila o app e o Storybook e roda o ponta a ponta. Não é usado no CI.
-- `npm run test:e2e`: roda o Playwright sobre os builds já feitos (`dist/` e `storybook-static/`). Não compila nada, então rode `e2e:full` ou os dois builds antes.
+- `npx playwright install chromium firefox`: instala os navegadores do Playwright. Basta uma vez por máquina. No Linux, `--with-deps` instala também as bibliotecas do sistema que eles exigem (é o que o CI faz).
+- `npm run e2e:full`: na máquina, compila o app e o Storybook e roda o ponta a ponta sem API. Não é usado no CI.
+- `npm run test:e2e`: roda os projetos do Playwright que não precisam da API (`chromium` e `firefox-componentes`) sobre os builds já feitos (`dist/` e `storybook-static/`). Não compila nada, então rode `e2e:full` ou os dois builds antes. Não sobe nem derruba nada.
+- `npm run e2e:api`: ponta a ponta contra a API real. Precisa do Docker. Sobe `e2e/compose.yml` (PostgreSQL 16 e a API pela tag do SHA no GHCR, em `127.0.0.1:18080`), roda os projetos `chromium-api` e `firefox` com as dependências deles (`api-pronta`, `api-vazia`, `api-dados`) e derruba a stack com `down -v` no fim, com ou sem falha. Começa sempre com o banco vazio. A imagem é pública: o pull é anônimo. Os testes esperam a importação de CDI e IPCA do Banco Central por até 3 minutos.
+- `npm run e2e:rnf05`: medição do RNF-05 (cinquenta depósitos, mediana de cinco medições). Usa uma stack própria, com `down -v` no fim. Fica fora do CI.
+
+Para subir a stack do `e2e/compose.yml` à mão, sem os testes, use `docker compose -f e2e/compose.yml up -d` e derrube com `docker compose -f e2e/compose.yml down -v`. Nunca aponte esses comandos para o Compose da `renda-fixa-api`: o volume dela guarda os dados reais.
+
+O CI (`.github/workflows/ci.yml`) roda tudo o que é de ponta a ponta, exceto o `rnf-05`: primeiro `npm run test:e2e`, depois `npm run e2e:api`.
 - `npm run check:contrast`: confere o contraste AA (WCAG 2.2) dos tokens semânticos.
 - `npm run check:no-external`: confere que o build não depende de recurso externo, como CDN de fontes.
 

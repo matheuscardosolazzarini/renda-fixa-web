@@ -17,6 +17,7 @@ interface RenderOptions {
   total: number;
   segments: CompositionSegment[];
   label?: string;
+  approximate?: boolean;
 }
 
 describe('RfCompositionBar', () => {
@@ -25,6 +26,7 @@ describe('RfCompositionBar', () => {
       inputBinding('total', () => options.total),
       inputBinding('segments', () => options.segments),
       ...(options.label === undefined ? [] : [inputBinding('label', () => options.label)]),
+      ...(options.approximate === undefined ? [] : [inputBinding('approximate', () => options.approximate)]),
     ];
     const fixture = TestBed.createComponent(RfCompositionBar, { bindings });
     await fixture.whenStable();
@@ -105,6 +107,38 @@ describe('RfCompositionBar', () => {
     expect(legendValue(root, 'Você colocou').textContent.trim()).toBe(`R$${NBSP}48.200,00`);
     expect(legendValue(root, 'Ficou para você').classList).toContain('rf-composition-bar__value--positive');
     expect(legendValue(root, 'Imposto de Renda').classList).toContain('rf-composition-bar__value--negative');
+  });
+
+  it('o sinal do imposto e do IOF é U+2212 e o espaço depois dele é U+00A0, antes do "R$" (code points, DESIGN §4.3)', async () => {
+    // Arrange
+    const segments: CompositionSegment[] = [
+      { kind: 'invested', label: 'Você colocou', amount: 1000 },
+      { kind: 'net-yield', label: 'Ficou para você', amount: 80 },
+      { kind: 'tax', label: 'Imposto de Renda', amount: 12 },
+      { kind: 'iof', label: 'IOF', amount: 8 },
+    ];
+
+    // Act
+    const root = await render({ total: 1100, segments });
+
+    // Assert
+    const points = (label: string): (number | undefined)[] =>
+      Array.from(legendValue(root, label).textContent.trim(), (char) => char.codePointAt(0)).slice(0, 5);
+    expect(points('Imposto de Renda')).toEqual([0x2212, 0xa0, 0x52, 0x24, 0xa0]);
+    expect(points('IOF')).toEqual([0x2212, 0xa0, 0x52, 0x24, 0xa0]);
+    expect(points('Ficou para você')).toEqual([0x2b, 0xa0, 0x52, 0x24, 0xa0]);
+  });
+
+  it('deixa uma quebra permitida só depois do "R$" no valor da legenda, sem mudar o texto (valor nunca se parte no meio)', async () => {
+    // Arrange e Act
+    const root = await render({ total: 52426, segments: typical });
+
+    // Assert
+    const amount = legendValue(root, 'Imposto de Renda').querySelector('.rf-composition-bar__amount');
+    expect(amount?.querySelectorAll('wbr')).toHaveLength(1);
+    expect(amount?.textContent).toBe(`${NBSP}R$${NBSP}512,88`);
+    expect(amount?.firstChild?.textContent).toBe(`${NBSP}R$${NBSP}`);
+    expect(amount?.lastChild?.textContent).toBe('512,88');
   });
 
   it('usa o sinal U+2212 também no IOF', async () => {
@@ -319,6 +353,62 @@ describe('RfCompositionBar', () => {
       expect(root.querySelector('svg')?.outerHTML).not.toMatch(/NaN|Infinity/);
       expect(root.querySelectorAll('dd')).toHaveLength(4);
       expect(legendValue(root, 'Você colocou').textContent).toContain(`R$${NBSP}48.200,00`);
+    });
+  });
+
+  describe('approximate (CA-03, UI-09)', () => {
+    it('põe "cerca de" antes do sinal nos valores da legenda, menos em "Você colocou"', async () => {
+      // Arrange e Act
+      const root = await render({ total: 52426, segments: typical, approximate: true });
+
+      // Assert
+      expect(legendValue(root, 'Você colocou').textContent).not.toContain('cerca de');
+      expect(
+        legendValue(root, 'Ficou para você')
+          .textContent.replace(/[ \t\r\n]+/g, ' ')
+          .trim(),
+      ).toBe(`cerca de +${NBSP}R$${NBSP}3.713,12`);
+      expect(
+        legendValue(root, 'Imposto de Renda')
+          .textContent.replace(/[ \t\r\n]+/g, ' ')
+          .trim(),
+      ).toBe(`cerca de ${MINUS}${NBSP}R$${NBSP}512,88`);
+    });
+
+    it('não põe "cerca de" num valor zero nem num valor ausente', async () => {
+      // Arrange e Act
+      const root = await render({
+        total: 52426,
+        segments: [...typical.slice(0, 3), { kind: 'iof', label: 'IOF', amount: Number.NaN }],
+        approximate: true,
+      });
+      const zeroRoot = await render({
+        total: 100,
+        segments: [{ kind: 'iof', label: 'IOF', amount: 0 }],
+        approximate: true,
+      });
+
+      // Assert
+      expect(legendValue(root, 'IOF').textContent).not.toContain('cerca de');
+      expect(legendValue(zeroRoot, 'IOF').textContent).not.toContain('cerca de');
+    });
+
+    it('sem approximate a legenda não leva "cerca de"', async () => {
+      // Arrange e Act
+      const root = await render({ total: 52426, segments: typical });
+
+      // Assert
+      expect(root.textContent).not.toContain('cerca de');
+    });
+
+    it('lê "cerca de" na legenda antes do valor, uma só vez', async () => {
+      // Arrange e Act
+      const root = await render({ total: 52426, segments: typical, approximate: true });
+
+      // Assert
+      const value = legendValue(root, 'Ficou para você');
+      expect(value.textContent.match(/cerca de/g)).toHaveLength(1);
+      expect(value.querySelector('.rf-composition-bar__approximate')).not.toBeNull();
     });
   });
 });

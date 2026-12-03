@@ -56,6 +56,20 @@ async function navigateToInvestments(page: Page): Promise<TransitionRecord[]> {
   return page.evaluate((from) => (window.__rfViewTransitions ?? []).slice(from), before);
 }
 
+/** Erros de console e de página (promessa rejeitada sem tratamento aparece como "Uncaught (in promise)"). */
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      errors.push(message.text());
+    }
+  });
+  page.on('pageerror', (error) => {
+    errors.push(error.message);
+  });
+  return errors;
+}
+
 test.describe('troca de tela com movimento reduzido', () => {
   test('T-62 navegar de /inicio para /investimentos cria a transição e ela é pulada', async ({ page }) => {
     // Arrange e Act
@@ -64,6 +78,20 @@ test.describe('troca de tela com movimento reduzido', () => {
     // Assert
     expect(created).toHaveLength(1);
     expect(created[0]?.skipped).toBe(true);
+  });
+
+  test('a transição pulada fica pronta em vez de rejeitada, e a troca de rota não registra erro no console', async ({
+    page,
+  }) => {
+    // Arrange
+    const errors = collectErrors(page);
+
+    // Act
+    await navigateToInvestments(page);
+
+    // Assert: pular antes de a transição estar pronta rejeitaria `ready` ("AbortError: Transition was skipped")
+    await expect.poll(() => page.evaluate(() => window.__rfViewTransitions?.at(-1)?.ready)).toBe('resolved');
+    expect(errors.filter((text) => /Transition was skipped|AbortError/.test(text))).toEqual([]);
   });
 });
 
