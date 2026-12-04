@@ -39,6 +39,6 @@ describe('unwrapEnvelope', () => {
 
     // Assert
     expect(error).toBeInstanceOf(ApiError);
-    expect(error).toMatchObject({ status: 200, message: 'Ocorreu um erro inesperado. Tente novamente mais tarde.' });
+    expect(error).toMatchObject({ status: 200, message: 'Ocorreu um erro inesperado. Tente de novo.' });
   });
 });

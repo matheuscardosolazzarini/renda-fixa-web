@@ -1,0 +1,89 @@
+<div class="rf-detail">
+  <a rf-button variant="link" class="rf-detail__back" routerLink="/inicio" [queryParams]="homeQuery()">← Início</a>
+
+  <div class="rf-detail__head">
+    <div class="rf-detail__heading">
+      <h1 #heading class="rf-detail__title">{{ title() }}</h1>
+      @if (view() !== 'notFound') { @let line = meta(); @if (line || view() === 'loading') {
+      <p class="rf-detail__meta">
+        @if (line) { {{ line }} } @else {
+        <rf-skeleton class="rf-detail__meta-skeleton" shape="line" />
+        }
+      </p>
+      } }
+    </div>
+    @if (view() !== 'notFound' && (asset() || view() === 'loading')) {
+    <div class="rf-detail__actions">
+      @if (asset()) {
+      <a rf-button variant="secondary" [routerLink]="['/investimentos', id(), 'editar']">Editar</a>
+      <a rf-button routerLink="/depositos/novo">Registrar depósito</a>
+      } @else {
+      <rf-skeleton class="rf-detail__action-skeleton rf-detail__action-skeleton--short" shape="line" />
+      <rf-skeleton class="rf-detail__action-skeleton" shape="line" />
+      }
+    </div>
+    }
+  </div>
+
+  @if (view() !== 'notFound') {
+  <rf-reference-date
+    class="rf-detail__date"
+    [value]="selectorValue()"
+    [showLatest]="referenceDate() !== null"
+    (apply)="apply($event)"
+    (latest)="showLatest()"
+  />
+  }
+
+  <div class="rf-detail__values" [attr.aria-busy]="busy() ? 'true' : 'false'">
+    @switch (view()) { @case ('notFound') {
+    <div class="rf-detail__not-found">
+      <p class="rf-detail__empty">Não encontramos este investimento.</p>
+      <a rf-button variant="secondary" routerLink="/inicio" [queryParams]="homeQuery()">{{ homeLinkLabel }}</a>
+    </div>
+    } @case ('error') {
+    <rf-notice tone="error">
+      {{ readError()?.message }}
+      <button rfNoticeAction rf-button variant="secondary" type="button" (click)="retry()">Tentar de novo</button>
+      @if (readError()?.status === 400) {
+      <button rfNoticeAction rf-button variant="link" type="button" (click)="chooseAnotherDate()">
+        Escolher outra data
+      </button>
+      }
+    </rf-notice>
+    } @case ('loading') {
+    <rf-detail-skeleton />
+    } @case ('empty') { @if (referenceDate() === null) {
+    <div class="rf-detail__not-found">
+      <p class="rf-detail__empty">Nenhum depósito ainda.</p>
+      <a rf-button routerLink="/depositos/novo">Registrar depósito</a>
+    </div>
+    } @else {
+    <p class="rf-detail__empty">Nenhum depósito deste investimento até {{ referenceDate() | rfDateOnly }}.</p>
+    } } @case ('data') { @let current = projection(); @let dateTexts = texts(); @let asset_ = asset(); @if (current &&
+    dateTexts && asset_) {
+    <div class="rf-detail__cards">
+      <rf-detail-today
+        [projection]="current"
+        [texts]="dateTexts"
+        [approximate]="approximate()"
+        [note]="treasuryNote()"
+        [notices]="notices()"
+        [maturedText]="maturedText()"
+      />
+      @if (!matured()) {
+      <rf-detail-maturity
+        [projection]="maturityProjection()"
+        [maturityDate]="asset_.maturityDate"
+        [errorMessage]="maturityErrorMessage()"
+        [approximate]="maturityApproximate()"
+        (retry)="retryMaturity()"
+      />
+      }
+    </div>
+    <rf-detail-deposits [deposits]="deposits()" [column]="dateTexts.column" [note]="treasuryNote()" />
+    @let oldest = oldestDeposit(); @if (oldest && oldest.taxRate > 0 && !matured()) {
+    <rf-detail-ruler [oldest]="oldest" />
+    } } } }
+  </div>
+</div>

@@ -1,0 +1,18 @@
+<p class="rf-tax-ruler__subtitle">quanto mais tempo, menos imposto</p>
+<ol class="rf-tax-ruler__steps" aria-label="Imposto de Renda por tempo de aplicação">
+  @for (step of steps(); track step.rate) {
+  <li class="rf-tax-ruler__step rf-tax-ruler__step--{{ step.state }}">
+    <span class="rf-tax-ruler__bar" aria-hidden="true"></span>
+    <span class="rf-tax-ruler__head">
+      <span class="rf-tax-ruler__rate">{{ step.rate | rfPercent: 'compact' }}</span>
+      @if (step.state === 'current') {
+      <span class="rf-tax-ruler__here">você está aqui</span>
+      }
+    </span>
+    <span class="rf-tax-ruler__range">{{ step.range }}</span>
+    @if (step.status) {
+    <span class="cdk-visually-hidden">{{ step.status }}</span>
+    }
+  </li>
+  }
+</ol>

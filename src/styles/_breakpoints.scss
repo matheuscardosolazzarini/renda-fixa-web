@@ -7,3 +7,15 @@ $mobile-max: 640px;
     @content;
   }
 }
+
+// Tabela de dados que vira cartões (`rf-table`): decidida pelo espaço do próprio componente, não pela janela (container
+// query, nome `rf-table` do container). Em rem, para acompanhar o tamanho de fonte do navegador. 44rem (704px com a
+// fonte padrão) comporta com folga a tabela de depósitos mais larga da tela (sete dígitos pede cerca de 40rem com a fonte
+// padrão, medido no Detalhe); com a fonte em 200% a tabela só aparece num espaço que a tela nunca tem, então vira cartões.
+$table-cards-max: 44rem;
+
+@mixin table-cards {
+  @container rf-table (max-width: #{$table-cards-max}) {
+    @content;
+  }
+}

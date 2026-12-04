@@ -1,0 +1,18 @@
+@use 'motion';
+
+:host {
+  @include motion.enter(4);
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-7);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+}
+
+.rf-detail-ruler__title {
+  margin: 0;
+}

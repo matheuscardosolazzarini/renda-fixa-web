@@ -1,17 +1,34 @@
 // Servidor estático mínimo para os testes no navegador (D-13).
-// Uso: node scripts/serve-static.mjs <pasta> <porta> [--spa]
-// Com --spa, rota sem arquivo volta para o index.html (rotas do Angular). Só módulos nativos do Node.
+// Uso: node scripts/serve-static.mjs <pasta> <porta> [--spa] [--proxy <url>]
+// Com --spa, rota sem arquivo volta para o index.html (rotas do Angular).
+// Com --proxy, `/api` e `/health` vão para a API em <url> (D-15: o front fala com a API pelo mesmo endereço, sem CORS),
+// e o resto continua estático. Só módulos nativos do Node.
 import { createReadStream, existsSync, statSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 
+const USAGE = 'Uso: node scripts/serve-static.mjs <pasta> <porta> [--spa] [--proxy <url>]';
 const [directory, portText, ...flags] = process.argv.slice(2);
 const port = Number(portText);
 if (!directory || !Number.isInteger(port)) {
-  console.error('Uso: node scripts/serve-static.mjs <pasta> <porta> [--spa]');
+  console.error(USAGE);
   process.exit(1);
 }
 const spa = flags.includes('--spa');
+
+let proxyTarget = null;
+const proxyFlag = flags.indexOf('--proxy');
+if (proxyFlag !== -1) {
+  try {
+    proxyTarget = new URL(flags[proxyFlag + 1] ?? '');
+  } catch {
+    proxyTarget = null;
+  }
+  if (proxyTarget === null || proxyTarget.protocol !== 'http:') {
+    console.error(`--proxy pede uma URL http, como http://127.0.0.1:8080. ${USAGE}`);
+    process.exit(1);
+  }
+}
 const root = resolve(directory);
 
 const MIME = {
@@ -58,8 +75,41 @@ function resolveFile(urlPath) {
   return null;
 }
 
+function isApiPath(pathname) {
+  return pathname === '/api' || pathname.startsWith('/api/') || pathname === '/health';
+}
+
+/** Repassa o pedido para a API (método, caminho com consulta, cabeçalhos e corpo) e devolve a resposta dela. */
+function forwardToApi(request, response, target) {
+  const upstream = httpRequest(
+    {
+      hostname: target.hostname,
+      port: target.port || 80,
+      path: request.url,
+      method: request.method,
+      headers: { ...request.headers, host: target.host },
+    },
+    (upstreamResponse) => {
+      response.writeHead(upstreamResponse.statusCode ?? 502, upstreamResponse.headers);
+      upstreamResponse.pipe(response);
+    },
+  );
+  upstream.on('error', () => {
+    if (!response.headersSent) {
+      response.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
+    }
+    response.end(`Não foi possível falar com a API em ${target.origin}`);
+  });
+  response.on('close', () => upstream.destroy());
+  request.pipe(upstream);
+}
+
 createServer((request, response) => {
   const { pathname } = new URL(request.url ?? '/', 'http://localhost');
+  if (proxyTarget && isApiPath(pathname)) {
+    forwardToApi(request, response, proxyTarget);
+    return;
+  }
   const file = resolveFile(pathname);
   if (!file) {
     response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -69,5 +119,7 @@ createServer((request, response) => {
   response.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' });
   createReadStream(file).pipe(response);
 }).listen(port, '127.0.0.1', () => {
-  console.log(`Servindo ${root} em http://127.0.0.1:${port}${spa ? ' (modo SPA)' : ''}`);
+  console.log(
+    `Servindo ${root} em http://127.0.0.1:${port}${spa ? ' (modo SPA)' : ''}${proxyTarget ? ` (/api e /health para ${proxyTarget.origin})` : ''}`,
+  );
 });

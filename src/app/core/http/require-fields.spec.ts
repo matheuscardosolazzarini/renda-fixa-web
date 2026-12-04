@@ -26,7 +26,7 @@ describe('requireFields', () => {
 
     // Assert
     expect(call).toThrow(ApiError);
-    expect(call).toThrow('Ocorreu um erro inesperado. Tente novamente mais tarde.');
+    expect(call).toThrow('Ocorreu um erro inesperado. Tente de novo.');
   });
 
   it('lança ApiError genérico quando o valor não é um objeto', () => {

@@ -1,21 +1,42 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import {
+  booleanAttribute,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  linkedSignal,
+  untracked,
+} from '@angular/core';
 import { RfCurrencyPipe } from '../../format/rf-currency.pipe';
+import { readAmountMotion } from './amount-motion';
+
+// O formatador põe este espaço entre "R$" e o número. Ele segue no texto; a quebra só é permitida depois dele.
+const NO_BREAK_SPACE = String.fromCodePoint(0xa0);
 
 export type AmountSize = 'display' | 'hero' | 'body';
 
 interface AmountParts {
-  /** Tudo antes dos centavos (`R$ 51.913`), ou o valor inteiro quando os centavos não se separam. */
-  main: string;
+  /** O símbolo e o espaço sem quebra que o segue (`R$ `), ou vazio quando o valor não tem símbolo. */
+  lead: string;
+  /** O resto antes dos centavos (`51.913`), ou o valor inteiro quando os centavos não se separam. */
+  rest: string;
   /** A vírgula e os centavos (`,12`), ou `null` quando não se separam. */
   cents: string | null;
-  /** O valor completo, para o leitor de tela (`R$ 51.913,12`). */
-  full: string;
 }
 
 /**
  * Valor em reais com os centavos menores. O bloco visual inteiro é `aria-hidden`, e o valor completo vai num texto só
  * para leitor de tela, para ninguém ouvir "R$ 51.913" e depois ",12" separados. Só formata: nenhuma conta com o valor
- * (D-07). Os centavos são separados na string já formatada, depois da última vírgula.
+ * (D-07). Os centavos são separados na string já formatada, depois da última vírgula. Entre "R$" e o número há uma
+ * oportunidade de quebra (`<wbr>`), para o número grande caber em tela estreita com a fonte aumentada (R1).
+ *
+ * Com `animate` o bloco visual sobe de zero até o valor (`--duration-data` e `--ease-out`), quadro a quadro. O texto
+ * para leitor de tela já nasce com o valor final e não muda durante a subida. A interpolação só desenha, como a
+ * geometria da barra; o último quadro mostra o `value` recebido, não o resultado dela.
  */
 @Component({
   selector: 'rf-amount',
@@ -38,19 +59,77 @@ export class RfAmount {
   readonly size = input<AmountSize>('body');
   /** Valor estimado: mostra "cerca de" antes dele (DESIGN.md, princípio 4). */
   readonly approximate = input(false, { transform: booleanAttribute });
+  /** Sobe de zero até o valor na primeira exibição e a cada mudança de `value`. Com movimento reduzido, não sobe. */
+  readonly animate = input(false, { transform: booleanAttribute });
+  /** Há uma nota sobre o valor: "*" para quem vê e " (veja a nota)" para o leitor de tela. */
+  readonly note = input(false, { transform: booleanAttribute });
 
   private readonly currency = new RfCurrencyPipe();
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly view = inject(DOCUMENT).defaultView;
+
+  /**
+   * O valor que o bloco visual desenha enquanto sobe; `null` quando ele desenha o `value`. Começa em zero já no
+   * primeiro render, e a cada novo `value`, para o valor final não piscar antes da subida.
+   */
+  private readonly frame = linkedSignal<{ value: number | null; animate: boolean }, number | null>({
+    source: () => ({ value: this.value(), animate: this.animate() }),
+    computation: ({ value, animate }) =>
+      animate && value !== null && Number.isFinite(value) && this.motionAllowed() ? 0 : null,
+  });
 
   protected readonly parts = computed<AmountParts | null>(() => {
-    const value = this.value();
-    if (value === null) {
-      return null;
-    }
-    const full = this.currency.transform(value);
-    const comma = full.lastIndexOf(',');
-    if (this.size() === 'body' || comma === -1) {
-      return { main: full, cents: null, full };
-    }
-    return { main: full.slice(0, comma), cents: full.slice(comma), full };
+    const shown = this.frame() ?? this.value();
+    return shown === null ? null : this.split(this.currency.transform(shown));
   });
+
+  /** O valor completo e final, para o leitor de tela (`R$ 51.913,12`). */
+  protected readonly spoken = computed(() => this.currency.transform(this.value()));
+
+  constructor() {
+    effect((onCleanup) => {
+      const target = this.value();
+      untracked(() => {
+        if (target === null || this.frame() === null) {
+          return;
+        }
+        const view = this.view;
+        const motion = view ? readAmountMotion(view, this.element) : null;
+        if (!view || !motion) {
+          this.frame.set(null);
+          return;
+        }
+        let start: number | null = null;
+        let pending = 0;
+        const tick = (now: number): void => {
+          start ??= now;
+          const progress = Math.min(Math.max((now - start) / motion.durationMs, 0), 1);
+          if (progress >= 1) {
+            this.frame.set(null);
+            return;
+          }
+          this.frame.set(target * motion.ease(progress));
+          pending = view.requestAnimationFrame(tick);
+        };
+        pending = view.requestAnimationFrame(tick);
+        onCleanup(() => {
+          view.cancelAnimationFrame(pending);
+        });
+      });
+    });
+  }
+
+  /** Sem `matchMedia` (ambiente de teste, WebView antiga) o movimento não é dado como permitido. */
+  private motionAllowed(): boolean {
+    const view: Partial<Window> | null = this.view;
+    return view?.matchMedia?.('(prefers-reduced-motion: no-preference)').matches ?? false;
+  }
+
+  private split(full: string): AmountParts {
+    const comma = full.lastIndexOf(',');
+    const separated = this.size() !== 'body' && comma !== -1;
+    const main = separated ? full.slice(0, comma) : full;
+    const gap = main.indexOf(NO_BREAK_SPACE) + 1;
+    return { lead: main.slice(0, gap), rest: main.slice(gap), cents: separated ? full.slice(comma) : null };
+  }
 }

@@ -1,0 +1,10 @@
+<div class="rf-home-breakdown__head">
+  <h2 class="rf-home-breakdown__title">Para onde vai o seu dinheiro</h2>
+  <span class="rf-home-breakdown__date">{{ texts().dateLine }}</span>
+</div>
+<rf-composition-bar
+  [total]="summary().totalGrossAmount"
+  [segments]="segments()"
+  [label]="texts().compositionLabel"
+  [approximate]="approximate()"
+/>

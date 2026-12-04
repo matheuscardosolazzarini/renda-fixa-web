@@ -164,3 +164,109 @@ test.describe('rf-nav no teclado', () => {
     );
   });
 });
+
+test.describe('rf-reference-date no teclado', () => {
+  const STORY = 'componentes-seletor-de-data--data-de-hoje';
+
+  test('T-119 editar a data no campo não a aplica; o Enter aplica', async ({ page }) => {
+    // Arrange
+    await openStory(page, STORY);
+    const field = page.getByLabel('Ver os valores em outra data');
+    const latest = page.getByRole('button', { name: 'Ver os valores mais recentes' });
+    await page.keyboard.press('Tab');
+    await expect(field).toBeFocused();
+    const before = await field.inputValue();
+
+    // Act: a seta muda o trecho em foco (a ordem dos trechos depende do idioma do navegador)
+    await page.keyboard.press('ArrowUp');
+    const edited = await field.inputValue();
+
+    // Assert: a data mudou no campo, mas nada foi aplicado (a história só mostra "mais recentes" depois do apply)
+    expect(edited).not.toBe(before);
+    await expect(latest).toHaveCount(0);
+
+    // Act
+    await page.keyboard.press('Enter');
+
+    // Assert
+    await expect(latest).toBeVisible();
+    await expect(field).toHaveValue(edited);
+  });
+
+  test('T-119 a data preenchida só é aplicada pelo botão "Ver valores", com Enter ou com Espaço', async ({ page }) => {
+    // Arrange
+    await openStory(page, STORY);
+    const field = page.getByLabel('Ver os valores em outra data');
+    const apply = page.getByRole('button', { name: 'Ver valores', exact: true });
+    const latest = page.getByRole('button', { name: 'Ver os valores mais recentes' });
+    await field.fill('2026-11-02');
+    await expect(latest).toHaveCount(0);
+
+    // Act: do campo, o Tab passa pelos trechos da data e chega ao botão
+    await field.focus();
+    for (let step = 0; step < 6 && !(await apply.evaluate((button) => button === document.activeElement)); step += 1) {
+      await page.keyboard.press('Tab');
+    }
+    await expect(apply).toBeFocused();
+    await page.keyboard.press('Enter');
+
+    // Assert
+    await expect(latest).toBeVisible();
+
+    // Act: outra data, agora com o Espaço
+    await field.fill('2026-11-03');
+    await apply.focus();
+    await page.keyboard.press('Space');
+
+    // Assert
+    await expect(field).toHaveValue('2026-11-03');
+    await expect(latest).toBeVisible();
+  });
+
+  test('T-120 "Ver os valores mais recentes" por teclado leva o foco ao campo de data', async ({ page }) => {
+    // Arrange
+    await openStory(page, 'componentes-seletor-de-data--data-escolhida');
+    const field = page.getByLabel('Ver os valores em outra data');
+    const latest = page.getByRole('button', { name: 'Ver os valores mais recentes' });
+    await latest.focus();
+
+    // Act
+    await page.keyboard.press('Enter');
+
+    // Assert: o botão some e o foco já está no campo, sem se perder
+    await expect(latest).toHaveCount(0);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveValue('2026-11-30');
+  });
+
+  test('T-120 a mesma data não faz nada: o botão "mais recentes" não aparece', async ({ page }) => {
+    // Arrange
+    await openStory(page, STORY);
+    const field = page.getByLabel('Ver os valores em outra data');
+    await field.focus();
+
+    // Act
+    await page.keyboard.press('Enter');
+
+    // Assert
+    await expect(page.getByRole('button', { name: 'Ver os valores mais recentes' })).toHaveCount(0);
+  });
+});
+
+test.describe('rf-table e rf-tax-ruler no teclado', () => {
+  for (const [name, id] of [
+    ['rf-table', 'componentes-tabela--depositos'],
+    ['rf-tax-ruler', 'componentes-régua-de-ir--terceira-faixa'],
+  ] as const) {
+    test(`${name} não é interativo: o Tab não para em nada dele`, async ({ page }) => {
+      // Arrange
+      await openStory(page, id);
+
+      // Act
+      await page.keyboard.press('Tab');
+
+      // Assert
+      expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+    });
+  }
+});

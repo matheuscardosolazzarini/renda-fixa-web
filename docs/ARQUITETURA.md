@@ -42,7 +42,7 @@ src/app/
   core/         configuração, HTTP (envelope e erros), layout (shell, navegação) e o store da carteira (D-04)
   shared/
     ui/         design system: componentes visuais próprios (D-10)
-    format/     pipes de moeda, percentual, data e dias
+    format/     pipes de moeda, percentual e data
   features/
     apresentacao/   página inicial pública (/)
     inicio/         quanto você recebe hoje e a lista de investimentos (/inicio)
@@ -70,9 +70,16 @@ Regras de dependência, verificadas pelo ESLint (`eslint-plugin-boundaries`), co
 ### D-04 — Estado: SignalStore na carteira, signals no resto
 
 - **Carteira:** um `signalStore` do NgRx (`@ngrx/signals`) concentra o que várias telas compartilham: data de referência
-  (D-09) e o resumo, que já traz as posições com projeção e título (L-01). Carteira, aportes e projeção leem dele; títulos e aportes pedem a ele para recarregar
+  (D-09) e o resumo, que já traz as posições com projeção e título (L-01). Títulos e aportes pedem a ele para recarregar
   depois de gravar. Decisão de 16/11/2026: mostra NgRx moderno, que as vagas pedem, no único ponto em que há estado
   compartilhado de verdade.
+- **Como ficou na W3** (`PortfolioStore`, em `core/portfolio`, `providedIn: 'root'`): o estado é a data pedida, o
+  consolidado, a lista de investimentos (`byAsset` cruzado com `positions` pelo `assetId`), o status e o erro. Os
+  derivados (`usedDate`, `isEmpty`, `isProjected`, `isEstimated`, `estimatedNames`) são `computed`. Os métodos são
+  `load(referenceDate)`, um `rxMethod` com `switchMap` (uma troca de data cancela a anterior), e `reload()`, que repete
+  com a data atual. Só a Início lê a carteira. O Detalhe não usa o store: lê o `?data=` da URL pelo
+  `withComponentInputBinding()` e busca a projeção com o `InvestmentDetail`, que fica no `providers` da própria página.
+  Assim, uma página não herda o estado da outra.
 - **Resto:** `httpResource()` (estável desde a v22) nos serviços das features e signals no componente para estado local.
 - **Escrita:** `HttpClient`, nos métodos do store ou do serviço da feature.
 - **RxJS** onde ele é a ferramenta natural: retry com espera no interceptor de rede e `debounceTime` na busca de títulos.
@@ -85,8 +92,9 @@ Regras de dependência, verificadas pelo ESLint (`eslint-plugin-boundaries`), co
 - Tipos gerados com `openapi-typescript` em `src/app/api/schema.ts` (`npm run api:types`). Só tipos: os serviços são
   nossos (D-04), o que evita código gerado grande e acoplado.
 - O CI regenera os tipos a partir do snapshot e falha se o resultado diferir do arquivo versionado.
-- Atualizar o snapshot é passo explícito quando a API muda. O teste de ponta a ponta contra a imagem `latest` da API
-  (D-13) pega divergência entre o snapshot e a API publicada.
+- Atualizar o snapshot é passo explícito quando a API muda. O teste de ponta a ponta com a imagem `latest` da API, num job
+  agendado semanal (D-13), pega divergência entre o snapshot e a API publicada. Revisto em 01/12/2026: o CI do PR usa a
+  imagem fixada por SHA, e a `latest` fica só no job agendado.
 
 ### D-06 — Envelope `ApiResponse` e erros
 
@@ -106,6 +114,13 @@ A API responde sempre `{ statusCode, success, message, data }`.
 - Única exceção, de geometria: a largura de cada segmento da barra de composição é a parte dividida pelo total, os dois
   vindos da API. O resultado só desenha a barra e nunca vira texto na tela (`DESIGN.md`, princípio 3). Decisão de
   27/11/2026.
+- Decisão de 30/11/2026 (decisão 7 da spec da W3), duas leituras que não são cálculo e ficam registradas aqui:
+  - **O número que sobe** (`rf-amount` com `animate`) só desenha. Os quadros intermediários da interpolação são
+    `aria-hidden`, e o último quadro mostra o valor que a API mandou, não um resultado do front. O leitor de tela já
+    recebe o valor final.
+  - **A régua de IR** (`rf-tax-ruler`) repete as quatro faixas da RN-03 como texto ("até 180 dias", "de 181 a 360 dias",
+    "de 361 a 720 dias", "depois de 720 dias"). A posição vem do `taxRate` do depósito, que a API calculou: o componente
+    só procura a faixa de mesma alíquota. Não conta dias nem datas.
 - Formatação com `Intl` em pt-BR: moeda `R$ 1.003,15`, percentual `12,50%`, data `09/11/2026`. `LOCALE_ID` = `pt-BR`.
 - Datas da API são `DateOnly` (`"2026-11-09"`) e ficam **string** no front. Nunca passam por `new Date()`, que interpreta
   no fuso UTC e pode mostrar o dia anterior. É o mesmo bug que a API corrigiu no R-01 da F7. Comparação e ordenação de
@@ -156,9 +171,12 @@ Revistas em 27/11/2026 para o público leigo (`DESIGN.md`, seções 7 e 11):
 - Fontes (Space Grotesk, Inter e JetBrains Mono) servidas pelo próprio app, só o subconjunto latino, sem CDN.
 - Tokens, tipografia, movimento, linguagem e estados estão em `docs/DESIGN.md`, que é a fonte do visual.
 - **Storybook** documenta cada componente do design system, navegável sem rodar o app.
-- **Gráficos em SVG próprio**, sem biblioteca (revisto em 27/11/2026; antes era ECharts): barra de composição, gráfico de
-  projeção e barras mensais do CDI e da inflação. São poucos, o tema e o movimento já estão nos tokens, e uma biblioteca
-  de gráfico pesaria mais que o resto do app. Todo gráfico tem `aria-label` e tabela equivalente (D-11).
+- **Gráficos em SVG próprio**, sem biblioteca (revisto em 27/11/2026; antes era ECharts): barra de composição e barras
+  mensais do CDI e da inflação. São poucos, o tema e o movimento já estão nos tokens, e uma biblioteca de gráfico pesaria
+  mais que o resto do app. Todo gráfico tem `aria-label` e tabela equivalente (D-11). O gráfico de projeção do Detalhe
+  saiu da W3 e vai para a W5, com os gráficos mensais (decisão 1 da spec da W3, 30/11/2026): nenhum critério o pedia, e
+  uma linha entre três pontos desenharia uma trajetória que a API não deu. Os dois números do Detalhe (hoje e no
+  vencimento) ficam.
 
 ### D-11 — Acessibilidade
 
@@ -167,8 +185,8 @@ de ponta a ponta (D-13). Todo gráfico tem tabela equivalente. `prefers-reduced-
 que sobe na tela fica escondido do leitor de tela, que lê só o valor final (`DESIGN.md`, seções 9 e 12).
 
 Na barra de composição, a legenda em `<dl>` (rótulo e valor de cada parte) é o equivalente textual do gráfico, e o SVG
-tem só um `aria-label` curto, sem valores; ela dispensa o "Ver em tabela". Os gráficos de projeção (W3) e mensais (W5)
-continuam com tabela equivalente. Decisão de 27/11/2026, na revisão da spec da W2, para o leitor de tela não ouvir os
+tem só um `aria-label` curto, sem valores; ela dispensa o "Ver em tabela". O gráfico mensal (W5) continua com tabela
+equivalente. Decisão de 27/11/2026, na revisão da spec da W2, para o leitor de tela não ouvir os
 valores duas vezes.
 
 ### D-12 — Idioma
@@ -180,8 +198,12 @@ Só pt-BR, sem biblioteca de i18n. Textos da interface em português. Identifica
 - **Unitários com Vitest** (padrão do Angular desde a v21): serviços, pipes, funções do `core` e componentes do design
   system e das features. HTTP testado com `provideHttpClientTesting`. Nomes dos testes em português, no padrão
   Arrange/Act/Assert, como na API.
-- **Ponta a ponta com Playwright** contra a stack real do Compose: PostgreSQL, a imagem `latest` da API no GHCR e a imagem
-  do front. Inclui `axe` em cada tela. Roda com `locale: 'pt-BR'`, `timezoneId: 'America/Sao_Paulo'`,
+- **Ponta a ponta com Playwright** contra a stack real do Compose: PostgreSQL, a imagem da API no GHCR e o app do front.
+  Revisto em 01/12/2026 (a decisão original usava a `latest`): o CI do PR usa a imagem da API **fixada por SHA**
+  (`e2e/compose.yml`), para o resultado ser reproduzível (a `latest` muda sem aviso e quebraria um PR sem relação com ela);
+  o SHA é trocado a cada release da API. Um **job agendado semanal** (`.github/workflows/e2e-latest.yml`, também
+  disparável à mão) roda o mesmo ponta a ponta com `RENDE_API_TAG=latest` e pega a divergência entre o snapshot do contrato
+  e a API publicada (D-05). Inclui `axe` em cada tela. Roda com `locale: 'pt-BR'`, `timezoneId: 'America/Sao_Paulo'`,
   `colorScheme: 'dark'` e `reducedMotion: 'reduce'`, para que números, datas e capturas sejam iguais em qualquer máquina.
 - **Verificação visual durante a construção:** o Claude Code usa três servidores MCP do `.mcp.json` (`angular-cli`,
   `playwright` e `chrome-devtools`) e a skill oficial `angular-developer`. Toda tela pronta é capturada em 1280 px e
@@ -210,7 +232,9 @@ ambiente no contêiner.
   depois do smoke, só na `main`.
 - As mesmas práticas da F8 da API: actions fixadas por SHA, `persist-credentials: false`, permissões mínimas, `zizmor`
   limpo, Dependabot com npm e actions agrupados e sem major automático do Angular.
-- Um `docker-compose.yml` no front sobe PostgreSQL, API (`ghcr.io/.../renda-fixa-api:latest`) e front.
+- Um `docker-compose.yml` no front sobe PostgreSQL, API (`ghcr.io/.../renda-fixa-api:latest`) e front. É o compose de uso
+  e de smoke da release: segue a `latest`. Não é o `e2e/compose.yml` do ponta a ponta, que fixa a API por SHA no CI do PR
+  (D-13, revisto em 01/12/2026) e só usa a `latest` no job agendado.
 
 ### D-17 — Processo
 

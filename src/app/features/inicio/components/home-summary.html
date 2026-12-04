@@ -1,0 +1,15 @@
+<rf-amount
+  class="rf-home-summary__amount"
+  size="display"
+  animate
+  [label]="headline()"
+  [value]="totalNetAmount()"
+  [approximate]="approximate()"
+  [note]="note()"
+>
+  <span class="rf-home-summary__support">{{ support() }}</span>
+</rf-amount>
+<div class="rf-home-summary__actions">
+  <a rf-button routerLink="/investimentos/novo">Cadastrar investimento</a>
+  <a rf-button variant="secondary" routerLink="/depositos/novo">Registrar depósito</a>
+</div>

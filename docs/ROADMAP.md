@@ -42,7 +42,7 @@ CI no PR.
 
 Evidência em `VALIDACAO-W1.md` (17/11/2026). Pendências que a W1 deixa para as fases seguintes:
 
-- W3: pipe de dias (D-03) e função "hoje" no fuso de São Paulo (D-07), quando a projeção precisar; `timeout` de
+- W3: função "hoje" no fuso de São Paulo (D-07), quando a projeção precisar (o pipe de dias saiu da W3, decisão 2 da spec de 30/11/2026); `timeout` de
   requisição precisa virar a mensagem de conexão da D-06 (hoje um erro que não é HTTP recebe a genérica); avaliar
   limite de cobertura por pasta quando os serviços das features entrarem na conta.
 - W5: o `rfPercent` tem duas casas fixas, e o CDI diário (`0.055131` % ao dia) sairia `0,06%`; decidir a precisão.
@@ -78,8 +78,14 @@ Pendências herdadas da W2 (detalhe em `QA-W2.md`; aceitas pelo Matheus em 30/11
 - **Para decidir na W3:**
   - **R1** (risco): os tokens `--font-size-*` são em `px`, então o tamanho de fonte do navegador não muda o texto (o
     zoom atende o WCAG 1.4.4). Decidir se passam para `rem`.
+    **Decidido em 30/11/2026:** os 7 tokens `--font-size-*` passam para `rem` (base 16px; espaçamento, raio e borda
+    ficam em `px`). Teste novo no Playwright com `html { font-size: 200% }` na barra inferior em 360 e 320 px (quebra
+    sem corte). Atualizar o `DESIGN.md` §5: tabela em px de referência, token em `rem`.
   - **R2** (risco): a troca de rota não anuncia a página nova nem move o foco. Decidir com as primeiras telas com
     conteúdo.
+    **Decidido em 30/11/2026:** foco no `<h1>` da tela nova (`tabindex="-1"`), por um serviço em `core/layout` no
+    `NavigationEnd`, depois da view transition. Não roda no carregamento inicial nem quando só mudam os query params
+    (data na URL); roda no Voltar. Sem `LiveAnnouncer` na troca de rota, para não ler o título duas vezes.
 - **Bugs baixos aceitos sem correção na W2:**
   - **QA-W2-05**: o `:hover` de `rf-button`, `rf-choice` e `rf-nav` fica preso depois do toque; levar as regras para
     `@media (hover: hover)`.
@@ -105,21 +111,54 @@ Passos: snapshot do OpenAPI e tipos atualizados para o contrato da F13; SignalSt
 `/inicio` e `/investimentos/:id`; data de referência na URL; retry com espera no interceptor de rede (D-04); tratamento
 de rota desconhecida (os dois últimos decididos em 16/11/2026, na aprovação da spec da W1).
 
-- [ ] CA-01 a CA-05 e CA-14 a CA-17 cobertos por testes
-- [ ] J-02 no Playwright, com `axe` sem violação
-- [ ] RNF-05 medido com a API local
+- [x] CA-01 a CA-05 e CA-14 a CA-17 cobertos por testes: T-126 a T-168 e os de P3 a P5, mapeados um a um na
+  `VALIDACAO-W3.md`; 555 testes Vitest, cobertura de 80% por pasta respeitada
+- [x] J-02 no Playwright, com `axe` sem violação: `e2e/jornadas/entender-um-investimento.spec.ts` no Chromium (pelo
+  teclado) e no Firefox, com `axe` no Detalhe; `e2e/api/axe.spec.ts` sem violação nas telas e nos dois temas
+- [x] RNF-05 medido com a API local: `npm run e2e:rnf05`, mediana de 304 ms com 50 depósitos (limite 2000 ms)
+
+Evidência em `VALIDACAO-W3.md` (01/12/2026, APROVADA; verificação após as correções do QA em 03/12/2026, APROVADA) e
+`QA-W3.md`. Também fechados na W3: R1 (fontes em `rem`), R2 (foco no `<h1>`), Firefox com as jornadas (RNF-02), a
+metade dos números do CA-26, timeout com a mensagem de conexão e cobertura por pasta (W1). Os workflows novos
+(`ci.yml` e `e2e-latest.yml`) só rodam no GitHub depois do push; `actionlint` e `zizmor` ainda não foram rodados.
+
+**QA exploratório da W3 (03/12/2026, `docs/QA-W3.md`), decisões do Matheus:**
+
+- **Corrigidos:** QA-W3-04 (tabela de depósitos cortada com fonte em 200%: o `rf-table` vira cartões pelo espaço dele, por container query), QA-W3-01 (id que não é GUID é "não encontrado", sem chamar a API), a validação de calendário da `?data=` (parte do front do R-03), QA-W3-05 (régua de IR em cores forçadas), R-04 (erro do cartão do vencimento) e a guarda `hasValue()` do vencimento (mutação P9-a), com teste.
+- **Aceitos, com o motivo:**
+  - **QA-W3-02** (Baixa): um `%` solto ou percent-encoding inválido na query leva a `/`, com o aviso NG04018 no console. É o comportamento do Router do Angular com URL malformada (o `UrlSerializer` recusa a URL), sem perda de dados nem tela quebrada; um link cortado em `%` é raro e um serializador próprio seria código a manter por um caso que o navegador quase nunca gera.
+  - **QA-W3-03** (Baixa): valores de 10 a 11 dígitos (por exemplo R$ 9.999.999.999,99) quebram em três linhas o número dominante em 390 px e a legenda da barra em 1280 px, e com a fonte em 200% rolam na horizontal. São valores irreais para a carteira de uma pessoa (exigem as duas condições juntas: valor de 10 a 11 dígitos e, na rolagem, fonte em 200%); os valores de até sete dígitos não rolam em nenhuma largura.
+  - **R-01**: o rótulo "hoje" envelhece com a página aberta na virada do dia (até trocar a data). Caso raro e sem efeito financeiro: os valores vêm da API na data pedida. Recalcular o "hoje" ao voltar o foco para a aba fica para quando houver uso real.
+  - **R-02**: duplo clique em "Tentar de novo" dispara uma requisição a mais (a primeira é cancelada pelo `switchMap`). Sem efeito na tela.
+  - **R-05**: (a) caminho com percent-encoding inválido não chega ao app no `serve-static`; em produção depende da hospedagem (fallback para o `index.html` ou 400/404 do servidor), a decidir na W6; (b) o `<input type="date">` mostra `mm/dd/aaaa` conforme o idioma do navegador, não do app (comportamento do navegador).
+  - **R-06**: o esqueleto fica 15 s sem mensagem com a API lenta. Aprovado como risco pelo Matheus em 03/12/2026; a frase "está demorando mais que o normal" fica para depois, se a lentidão aparecer no uso.
+  - **R-07**: a janela de retentativas (cerca de 2 s) é menor que o reinício de um contêiner da API; quem abre a tela nesse intervalo vê o erro e usa "Tentar de novo".
+  - **R-08**: uma taxa com mais de 2 casas (dado de teste da API) aparece com 2 ("12,12% ao ano"). O front não calcula com a taxa; é só formato.
+  - **R-09**: SEO 90 no Lighthouse por falta de `<meta name="description">`. Sem impacto na W3; **fica para a W6** (entrega e publicação).
+- **R-03** (mensagens de 400 da API com identificador em inglês, id da posição e datas ISO): a parte do front foi tratada (data impossível e id inválido nem chegam à API); a parte da API foi registrada na lacuna **L-07** da `ESPECIFICACAO.md`.
 
 ### W4 — Títulos e aportes
 
 Passos: `/investimentos`, cadastro e edição com o primeiro depósito, `/depositos` e `/depositos/novo` com Signal Forms;
 campo de dinheiro da UI-10; falha parcial no cadastro; exclusão com confirmação; erros da API nos formulários.
 
+Pendência vinda da W3: o botão "Registrar depósito" do Detalhe (`/investimentos/:id`) hoje leva a `/depositos/novo` sem
+dizer o investimento. Na W4 ele precisa chegar com o investimento já escolhido no formulário (por exemplo,
+`/depositos/novo?investimento=<id>`).
+
+Pendência vinda da W3 (mensagem de erro): a `CONNECTION_ERROR_MESSAGE` (`core/http/api-error.ts`, "Não conseguimos carregar
+seus investimentos. Seus dados continuam salvos.") vale hoje para qualquer chamada que não chega à API. Ela só serve às telas
+de leitura da carteira. Nas telas de escrita (W4: cadastro, depósito, exclusão) e na de CDI e inflação (W5) a mensagem
+precisa variar conforme a operação ("Não conseguimos salvar o depósito…", "Não conseguimos carregar o CDI e a
+inflação…"), sem dizer que os dados continuam salvos quando a escrita pode não ter acontecido.
+
 - [ ] CA-06 a CA-13 e CA-18 a CA-20 cobertos por testes
 - [ ] J-01 no Playwright, com `axe` sem violação
 
 ### W5 — Indexadores e gráficos
 
-Passos: tela `/cdi-e-inflacao` com gráficos em SVG próprio e tabelas equivalentes; decisão da lacuna L-05;
+Passos: tela `/cdi-e-inflacao` com gráficos em SVG próprio e tabelas equivalentes; gráfico de projeção do Detalhe, com a
+extensão da exceção de geometria da D-07 (decisão 1 da spec da W3, de 30/11/2026); decisão da lacuna L-05;
 Apresentação (`/`) com seções por rolagem; Sobre o projeto com os números gerados no build.
 
 - [ ] CA-21 a CA-23 cobertos por testes

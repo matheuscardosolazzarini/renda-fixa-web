@@ -120,6 +120,13 @@ As três fontes são servidas pelo próprio app (`@fontsource` ou woff2 em `publ
 | `--font-size-small` | 13px | 1,5 | legenda, dica, rótulo de tabela |
 | `--font-size-micro` | 11px | 1,4 | só rótulo de navegação no celular |
 
+Os tamanhos da tabela são em px de referência, com a base de 16px do navegador. Os tokens `--font-size-*` são em `rem`
+(display 4rem, hero 2,75rem, h1 2,125rem, h2 1,25rem, body 0,9375rem, small 0,8125rem, micro 0,6875rem), para o tamanho de
+fonte que a pessoa escolheu no navegador valer (WCAG 1.4.4). Com a fonte padrão nada muda na tela. Espaço, raio, borda e
+`--touch-min` continuam em px. Em fonte aumentada o número dominante usa `min()` com uma fração da largura da tela
+(`--font-size-display-fit` e `--font-size-hero-fit`), o título e o número quebram em vez de criar rolagem horizontal, e a
+barra inferior do celular aceita o rótulo em até três linhas. Decidido em 30/11/2026 (R1, pendência herdada da W2).
+
 Regras:
 
 - Números sempre com `font-variant-numeric: tabular-nums` e alinhados à direita em tabela.
@@ -140,8 +147,11 @@ Regras:
 | `--content-max` | 1120px, com 32px de margem lateral |
 | `--touch-min` | 44px |
 
-- Breakpoints: até 640px é celular (navegação embaixo, tabelas viram cards, número dominante em 40px); acima disso,
-  desktop com abas no topo.
+- Breakpoints: até 640px é celular (navegação embaixo, número dominante em 40px); acima disso, desktop com abas no topo.
+  A tabela de dados (`rf-table`) não segue esse limite: ela vira cards quando o `rf-table` tem 44rem ou menos de largura
+  (container query, que acompanha a fonte do navegador). Com a fonte padrão isso vale em janelas de até ~780px (celular e
+  tablet em retrato); com a fonte em 200%, sempre, no Detalhe (QA-W3-04). Os sete dígitos de um depósito são só a
+  justificativa do valor de 44rem (a coluna do valor precisa caber), não uma condição.
 - Sem sombra. A profundidade vem da superfície (`--color-surface`) e da borda.
 
 ## 7. Linguagem
@@ -191,12 +201,12 @@ Toda tela que lê dados tem os quatro primeiros; os outros aparecem quando a API
 | Vazio | ícone da marca, uma frase, um botão |
 | Erro | aviso com `role="alert"`, mensagem da seção 7.2 e "Tentar de novo" |
 | Erro de formulário | campo com borda coral, `aria-invalid` e a mensagem logo abaixo; aviso no topo quando o erro vem da API |
-| Estimado (`isEstimated`) | "cerca de" antes do valor e aviso: "A inflação de outubro ainda não saiu. Usamos a de setembro para estimar." |
-| Projetado (`isProjected`) | "cerca de" e aviso: "supõe que o CDI de hoje se mantém até o vencimento. É uma estimativa, não uma garantia." |
+| Estimado (`isEstimated`) | "cerca de" antes do valor e aviso: "A inflação mais recente ainda não saiu. Usamos a última publicada para estimar Aposentadoria." Com dois ou mais investimentos, os nomes ligados por `Intl.ListFormat` em pt-BR. Sem mês no aviso (decisão 4 da spec da W3) |
+| Projetado (`isProjected`) | "cerca de" e aviso na Início e no "hoje" do Detalhe: "Para dd/mm/aaaa, supomos que o CDI e a inflação mais recentes se mantêm até lá. É uma estimativa, não uma garantia." No cartão do vencimento: "Supomos que o CDI e a inflação mais recentes se mantêm até o vencimento. É uma estimativa, não uma garantia." |
 | IOF nos primeiros 30 dias | linha do IOF visível e dica com a data de `iofFreeDate`. Só aparece quando o campo vem preenchido; sem dica para LCI, cuja carência passa dos 30 dias |
 | Próxima faixa de IR | "o imposto cai para X% em dd/mm/aaaa" só quando `nextTaxRate` vem preenchido. Nulo não tem texto: pode ser isento, já em 15%, faixa depois do vencimento ou título vencido, e a tela não tenta adivinhar qual |
 | Falha parcial no cadastro | cadastrar investimento e o primeiro depósito são duas chamadas. Se a segunda falhar, o investimento fica salvo e a tela diz isso: "O investimento foi salvo, mas o depósito não. Registre o depósito de novo." com botão para a tela de depósito já preenchida |
-| Tesouro antes do vencimento | asterisco no "recebe hoje" e nota: valor pela taxa contratada; vendendo antes, o preço do dia pode ser maior ou menor |
+| Tesouro antes do vencimento | asterisco no "recebe hoje" (no bloco visual, `aria-hidden`; para o leitor de tela, " (veja a nota)") e a nota logo depois: "* Valor pela taxa contratada. Vendendo antes do vencimento, o preço do dia pode ser maior ou menor." Na Início, a nota aparece uma vez, depois da lista |
 
 ## 9. Movimento
 
@@ -241,11 +251,25 @@ de ponta a ponta e visuais rodam com esse modo ligado (seção 12), então nenhu
 
 ### 10.2 Depois, sob demanda (limite de uns 15, D-10)
 
-Tabela de dados que vira cards no celular (W3), régua da tabela regressiva de IR (W3), gráfico de projeção (W3),
-diálogo de confirmação com CDK (W4), gráfico mensal com tabela equivalente (W5).
+Feitos na W3:
 
-Os gráficos são SVG feitos à mão, não ECharts nem outra biblioteca. São poucos (barra de composição, projeção e barras
-mensais), o tema escuro e o movimento já estão nos tokens, e uma biblioteca de gráfico pesaria mais que o resto do app.
+- `rf-table`: tabela de dados que vira cards quando o `rf-table` tem 44rem ou menos de largura (container query): com a
+  fonte padrão, em janelas de até ~780px (celular e tablet em retrato); com a fonte em 200%, sempre no Detalhe. Sete
+  dígitos é só a justificativa do valor de 44rem, não condição. Cada `<td>` leva `data-label` com o nome da coluna, e
+  o cartão tem `role="table"`, `row`, `columnheader` e `cell` explícitos (o `display` muda a semântica no Chromium e no
+  WebKit); os papéis acompanham o layout que o CSS escolheu.
+- `rf-tax-ruler`: a régua da tabela regressiva de IR, com as quatro faixas da RN-03 no texto ("até 180 dias", "de 181 a
+  360 dias", "de 361 a 720 dias", "depois de 720 dias") e "você está aqui" na faixa da alíquota do depósito. Em cores
+  forçadas (`forced-colors`) as faixas passadas são cheias em `CanvasText`, a atual é cheia em `Highlight` e ganha um
+  contorno afastado da barra (diferença de forma, que não depende da cor do sistema: no tema claro `Highlight` e
+  `CanvasText` quase se confundem), e a futura tem só o contorno tracejado.
+- `rf-reference-date`: o seletor de data da Início e do Detalhe.
+
+Movido para a W5, com os gráficos mensais: gráfico de projeção do Detalhe (decisão 1 da spec da W3, 30/11/2026). Ainda
+por fazer: diálogo de confirmação com CDK (W4) e gráfico mensal com tabela equivalente (W5).
+
+Os gráficos são SVG feitos à mão, não ECharts nem outra biblioteca. São poucos (barra de composição e barras mensais), o
+tema escuro e o movimento já estão nos tokens, e uma biblioteca de gráfico pesaria mais que o resto do app.
 
 ## 11. Telas e rotas
 
@@ -272,6 +296,29 @@ API, com a data da geração na tela ("números de 27/11/2026"). Nada escrito à
 
 A Apresentação e a Sobre o projeto podem ser pré-renderizadas no build (opcional, só se o deploy pedir); as outras telas
 dependem da API e ficam no cliente.
+
+### Diferenças em relação ao canvas (W3)
+
+Intencionais: a verificação visual compara com os artboards, e estas diferenças valem sobre eles.
+
+| Artboard | Canvas | Spec | Motivo |
+|---|---|---|---|
+| `Main` | "Adicionar investimento" | "Cadastrar investimento" | glossário 7.2 ("Cadastrar investimento") |
+| `Main` | "ganhou R$ …" | "ficou para você R$ …, já sem o imposto" | glossário 7.1 (`totalNetYield`) |
+| `Main` | legenda "Rendeu" (bruto) na barra | "Ficou para você" (`totalNetYield`) | segmentos da `rf-composition-bar` da W2 |
+| `Main`, `CelularInicio` | "Ver todos" | sai | a lista da Início já tem todos; `/investimentos` é W4 |
+| `Main` | painel lateral | sai | decisão 3 da spec da W3 |
+| `Main` | botões "Cadastrar investimento" e "Registrar depósito" ao lado do número | sempre na linha de baixo do número, em qualquer largura (01/12/2026) | o número sobe de zero e muda de largura, e a fonte mono pode chegar depois: com os botões ao lado, eles mudavam de linha no meio da subida (CLS). Embaixo, nada depende da largura do número nem da fonte |
+| `Main`, `Detalhe` | "vence em 03/2028" | "vence em dd/mm/aaaa" | §5: datas `dd/mm/aaaa` |
+| `Main` | valores do cartão sem rótulo | "recebe" e "ficou para você" | achado do `revisor-ux` |
+| `Main`, `Detalhe` | sem seletor de data | `rf-reference-date` | D-09, UI-08, J-02 |
+| `Detalhe` | "← Meus investimentos" | "← Início" | `/investimentos` é W4; o Detalhe é aberto da Início |
+| `Detalhe` | barras separadas e "Imposto de Renda (17,5%)" | `rf-composition-bar` | o mesmo componente da Início; a alíquota fica por depósito, na tabela |
+| `Detalhe` | dois números de 44 px | vencimento em peso menor | princípio 1 |
+| `Detalhe` | gráfico e "daqui a 470 dias" | só a data | decisões 1 e 2 da spec da W3 |
+| `Detalhe` | régua "até 6 meses / 1 ano / 2 anos" | dias da RN-03 | os meses eram aproximação |
+| `Detalhe` | "Em cerca de 3 meses…" e o parágrafo da régua | título com a data do `nextTaxRateDate` | seria conta de data |
+| `Vazio` | parágrafo e "Ver como funciona" | uma frase e um botão | §8 ("uma frase, um botão") |
 
 ## 12. Acessibilidade
 

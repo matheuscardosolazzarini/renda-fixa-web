@@ -27,4 +27,10 @@ export const routes: Routes = [
     path: 'sobre-o-projeto',
     loadChildren: () => import('./features/sobre/sobre.routes').then((m) => m.ABOUT_ROUTES),
   },
+  // Qualquer outra URL: a página não encontrada, sem redirecionar (P10). Tem de ficar por último.
+  {
+    path: '**',
+    loadComponent: () => import('./core/layout/not-found/not-found-page').then((m) => m.NotFoundPage),
+    title: 'Página não encontrada — Rende',
+  },
 ];

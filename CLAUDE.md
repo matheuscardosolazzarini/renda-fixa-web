@@ -14,6 +14,10 @@ Front-end em Angular 22 da renda-fixa-api. Leia antes de qualquer tarefa:
 - **Nunca altere a API a partir deste repositório** (D-01). Se o front precisar de mudança no contrato, registre como
   lacuna na `ESPECIFICACAO.md` e pare.
 - Para rodar a API localmente: `docker compose up -d` em `../renda-fixa-api` (porta 8080, Swagger em `/swagger`).
+- Você pode subir a API quando precisar (verificação, snapshot do contrato, ponta a ponta), sem perguntar antes:
+  `docker compose up -d` em `../renda-fixa-api`, e conferir com `GET http://localhost:8080/health`. Para parar, só
+  `docker compose stop`. **Nunca** `docker compose down -v` no Compose da API: o volume `fixedincome-db-data` guarda os
+  dados do Matheus. A stack do ponta a ponta (`e2e/compose.yml`, W3) é outra e pode ser derrubada com `down -v`.
 
 ## Convenções
 

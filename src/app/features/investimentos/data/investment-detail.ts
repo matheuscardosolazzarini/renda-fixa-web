@@ -1,0 +1,136 @@
+import { httpResource, HttpResourceRef } from '@angular/common/http';
+import { computed, Injectable, linkedSignal, Signal, signal } from '@angular/core';
+import { PortfolioInvestment } from '../../../core/portfolio/portfolio.models';
+import { AssetProjection, readAssetProjection, readInvestmentAsset } from './investment.models';
+
+/** O que a página pede: qual investimento e qual data (`null` = o padrão da API). */
+export interface DetailQuery {
+  id: string;
+  referenceDate: string | null;
+}
+
+/** O identificador do investimento é um GUID (8-4-4-4-12, maiúsculas ou minúsculas), como a API o devolve. */
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface Held {
+  id: string | null;
+  value: AssetProjection | undefined;
+  failed: boolean;
+}
+
+/**
+ * As leituras do Detalhe do investimento, em `httpResource`. Declarado em `providers` da página (não em `root`), para
+ * os recursos ficarem no injetor dela e acabarem junto com ela (D-04). Nenhum cálculo: só entrega o que a API devolve.
+ *
+ * Um `id` que não é GUID nunca vai para a API (ela responderia 400 com texto técnico): `invalidId` fica verdadeiro, nenhum
+ * recurso pede nada e a página mostra "não encontrado", o mesmo estado do 404.
+ *
+ * - `asset`: o investimento (`GET /api/Assets/{id}`);
+ * - `today`: a projeção na data da URL, ou na padrão da API;
+ * - `maturity`: a projeção no dia do vencimento, pedida assim que o `asset` chega. Não espera a de hoje nem depende da
+ *   data da URL.
+ *
+ * `todayValue` e `maturityValue` guardam a última resposta boa enquanto a seguinte carrega, para a troca de data não
+ * trocar os valores por um esqueleto. Quando o recurso falha, ou o investimento muda, o valor guardado é descartado.
+ */
+@Injectable()
+export class InvestmentDetail {
+  private readonly source = signal<Signal<DetailQuery> | null>(null);
+  private readonly query = computed(() => this.source()?.() ?? null);
+  // Cada recurso lê só o pedaço de que precisa, em `computed` de texto: a troca de data não refaz o pedido do
+  // investimento nem o do vencimento, e um `reload()` do investimento não refaz o do vencimento.
+  private readonly rawId = computed(() => this.query()?.id ?? null);
+  private readonly id = computed(() => {
+    const id = this.rawId();
+    return id !== null && GUID.test(id) ? id : null;
+  });
+
+  /** A página recebeu um id que não é GUID: investimento que não existe, sem perguntar à API. */
+  readonly invalidId: Signal<boolean> = computed(() => {
+    const id = this.rawId();
+    return id !== null && !GUID.test(id);
+  });
+  private readonly referenceDate = computed(() => this.query()?.referenceDate ?? null);
+
+  readonly asset: HttpResourceRef<PortfolioInvestment | undefined> = httpResource(
+    () => {
+      const id = this.id();
+      return id === null ? undefined : { url: `/api/Assets/${encodeURIComponent(id)}` };
+    },
+    { parse: readInvestmentAsset },
+  );
+
+  readonly today: HttpResourceRef<AssetProjection | undefined> = httpResource(
+    () => {
+      const id = this.id();
+      if (id === null) {
+        return undefined;
+      }
+      const url = `/api/Assets/${encodeURIComponent(id)}/projection`;
+      const referenceDate = this.referenceDate();
+      return referenceDate === null ? { url } : { url, params: { referenceDate } };
+    },
+    { parse: readAssetProjection },
+  );
+
+  /** O vencimento do investimento, quando ele já chegou. `hasValue()` antes de `value()`: recurso em erro lança. */
+  private readonly maturityDate = computed(() => (this.asset.hasValue() ? this.asset.value().maturityDate : null));
+
+  readonly maturity: HttpResourceRef<AssetProjection | undefined> = httpResource(
+    () => {
+      const id = this.id();
+      const maturityDate = this.maturityDate();
+      if (id === null || maturityDate === null) {
+        return undefined;
+      }
+      return { url: `/api/Assets/${encodeURIComponent(id)}/projection`, params: { referenceDate: maturityDate } };
+    },
+    { parse: readAssetProjection },
+  );
+
+  /** O investimento, quando já chegou; `null` antes disso e em erro. */
+  readonly assetValue: Signal<PortfolioInvestment | null> = computed(() =>
+    this.asset.hasValue() ? this.asset.value() : null,
+  );
+
+  /** A projeção de hoje (ou da data da URL); a anterior fica enquanto a nova carrega. `null` sem nenhuma. */
+  readonly todayValue: Signal<AssetProjection | null> = this.holdLast(this.today);
+
+  /** A projeção do vencimento; a anterior fica enquanto a nova carrega. `null` sem nenhuma. */
+  readonly maturityValue: Signal<AssetProjection | null> = this.holdLast(this.maturity);
+
+  /** A página diz qual investimento e qual data ela mostra; os recursos reagem a cada mudança. */
+  connect(query: Signal<DetailQuery>): void {
+    this.source.set(query);
+  }
+
+  /** "Tentar de novo" da tela: repete o investimento e a projeção de hoje. */
+  reload(): void {
+    this.asset.reload();
+    this.today.reload();
+  }
+
+  /** "Tentar de novo" do cartão do vencimento: só a projeção dele. */
+  reloadMaturity(): void {
+    this.maturity.reload();
+  }
+
+  private holdLast(resource: HttpResourceRef<AssetProjection | undefined>): Signal<AssetProjection | null> {
+    return linkedSignal<Held, AssetProjection | null>({
+      source: () => ({
+        id: this.id(),
+        value: resource.hasValue() ? resource.value() : undefined,
+        failed: resource.status() === 'error',
+      }),
+      computation: (current, previous) => {
+        if (current.failed) {
+          return null;
+        }
+        if (current.value !== undefined) {
+          return current.value;
+        }
+        return previous !== undefined && previous.source.id === current.id ? previous.value : null;
+      },
+    });
+  }
+}

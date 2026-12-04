@@ -1,0 +1,33 @@
+@use 'breakpoints' as bp;
+@use 'motion';
+
+// O número e os botões ficam sempre um embaixo do outro, em qualquer largura: nada aqui depende da largura do número
+// que sobe de zero nem da fonte (a mono pode chegar depois), então a página não se mexe quando o valor final chega.
+:host {
+  @include motion.enter(0);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.rf-home-summary__amount {
+  min-inline-size: 0;
+}
+
+.rf-home-summary__support {
+  display: block;
+  max-inline-size: calc(var(--space-10) * 9);
+}
+
+.rf-home-summary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+
+  // No celular os botões ocupam a largura toda (alvo de toque grande, como no `CelularInicio`).
+  @include bp.mobile {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

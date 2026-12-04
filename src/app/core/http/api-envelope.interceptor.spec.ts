@@ -7,8 +7,8 @@ import { ApiError } from './api-error';
 import { apiEnvelopeInterceptor } from './api-envelope.interceptor';
 import { errorEnvelope, exampleAsset, successEnvelope } from './testing/envelopes';
 
-const CONNECTION_MESSAGE = 'Não foi possível conectar ao servidor. Verifique sua conexão e tente de novo.';
-const GENERIC_MESSAGE = 'Ocorreu um erro inesperado. Tente novamente mais tarde.';
+const CONNECTION_MESSAGE = 'Não conseguimos carregar seus investimentos. Seus dados continuam salvos.';
+const GENERIC_MESSAGE = 'Ocorreu um erro inesperado. Tente de novo.';
 const ASSET_ID = '24e7dc84-5fd4-4f14-91de-7a2e4156cade';
 const ASSET_URL = `/api/Assets/${ASSET_ID}`;
 

@@ -11,6 +11,15 @@ class PercentHostComponent {
   readonly value = 12.5;
 }
 
+@Component({
+  selector: 'rf-percent-compact-host',
+  imports: [RfPercentPipe],
+  template: `<span>{{ value | rfPercent: 'compact' }}</span>`,
+})
+class CompactPercentHostComponent {
+  readonly value = 17.5;
+}
+
 describe('RfPercentPipe', () => {
   const pipe = new RfPercentPipe();
 
@@ -70,5 +79,65 @@ describe('RfPercentPipe', () => {
 
     // Assert
     expect((fixture.nativeElement as HTMLElement).textContent).toBe('12,50%');
+  });
+  it.each([
+    [17.5, '17,5%'],
+    [15, '15%'],
+    [100, '100%'],
+    [22.5, '22,5%'],
+    [12.25, '12,25%'],
+    [0, '0%'],
+  ])('no modo compact formata %s como %s (T-121)', (value, expected) => {
+    // Arrange
+    const input = value;
+
+    // Act
+    const result = pipe.transform(input, 'compact');
+
+    // Assert
+    expect(result).toBe(expected);
+  });
+
+  it('no modo compact arredonda em duas casas e não deixa zero à direita (T-121)', () => {
+    // Arrange
+    const value = 12.3456;
+
+    // Act
+    const result = pipe.transform(value, 'compact');
+
+    // Assert
+    expect(result).toBe('12,35%');
+  });
+
+  it('sem o modo continua com duas casas fixas: 17.5 vira 17,50% (T-121)', () => {
+    // Arrange
+    const value = 17.5;
+
+    // Act
+    const result = pipe.transform(value);
+
+    // Assert
+    expect(result).toBe('17,50%');
+  });
+
+  it('no modo compact devolve vazio para null e undefined (T-121)', () => {
+    // Arrange e Act
+    const nullResult = pipe.transform(null, 'compact');
+    const undefinedResult = pipe.transform(undefined, 'compact');
+
+    // Assert
+    expect(nullResult).toBe('');
+    expect(undefinedResult).toBe('');
+  });
+
+  it('funciona num template com rfPercent: compact (T-121)', () => {
+    // Arrange
+    const fixture = TestBed.createComponent(CompactPercentHostComponent);
+
+    // Act
+    fixture.detectChanges();
+
+    // Assert
+    expect((fixture.nativeElement as HTMLElement).textContent).toBe('17,5%');
   });
 });

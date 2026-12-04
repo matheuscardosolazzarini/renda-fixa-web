@@ -29,10 +29,12 @@
       @if (row.empty) {
       <span class="rf-composition-bar__amount" aria-hidden="true">—</span>
       <span class="cdk-visually-hidden">sem valor</span>
-      } @else { @if (row.sign) {
+      } @else { @if (row.approximate) {
+      <span class="rf-composition-bar__approximate">cerca de </span>
+      } @if (row.sign) {
       <span class="rf-composition-bar__sign">{{ row.sign }}</span>
-      }
-      <span class="rf-composition-bar__amount">{{ row.text }}</span>
+      } @let amount = split(row.text);
+      <span class="rf-composition-bar__amount">{{ amount.lead }}<wbr />{{ amount.rest }}</span>
       }
     </dd>
   </div>

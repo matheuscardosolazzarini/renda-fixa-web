@@ -1,0 +1,71 @@
+<div class="rf-home" [class.rf-home--welcome]="welcome()">
+  @if (welcome()) {
+  <svg class="rf-home__mark" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
+    <rect class="rf-home__mark-bar rf-home__mark-bar--horizontal" x="2.6" y="10.4" width="20.8" height="5.2" rx="1.3" />
+    <rect class="rf-home__mark-bar rf-home__mark-bar--vertical" x="10.4" y="2.6" width="5.2" height="20.8" rx="1.3" />
+  </svg>
+  }
+  <div class="rf-home__head">
+    <h1 #heading class="rf-home__title" [class.rf-home__title--welcome]="welcome()">{{ title() }}</h1>
+    @if (!welcome()) {
+    <rf-reference-date
+      class="rf-home__date"
+      [value]="selectorValue()"
+      [showLatest]="referenceDate() !== null"
+      (apply)="apply($event)"
+      (latest)="showLatest()"
+    />
+    }
+  </div>
+
+  @if (welcome()) {
+  <a rf-button routerLink="/investimentos/novo">Cadastrar investimento</a>
+  } @else {
+  <div class="rf-home__values" [attr.aria-busy]="busy() ? 'true' : 'false'">
+    @switch (view()) { @case ('error') {
+    <rf-notice tone="error">
+      {{ store.error()?.message }}
+      <button rfNoticeAction rf-button variant="secondary" type="button" (click)="retry()">Tentar de novo</button>
+      @if (store.error()?.status === 400) {
+      <button rfNoticeAction rf-button variant="link" type="button" (click)="chooseAnotherDate()">
+        Escolher outra data
+      </button>
+      }
+    </rf-notice>
+    } @case ('loading') {
+    <rf-home-skeleton />
+    } @case ('empty') {
+    <p class="rf-home__empty">Nenhum investimento seu tinha depósito até {{ store.usedDate() | rfDateOnly }}.</p>
+    } @case ('data') { @let summary = store.summary(); @let dateTexts = texts(); @if (summary && dateTexts) {
+    <rf-home-summary
+      [headline]="dateTexts.portfolioHeadline"
+      [totalNetAmount]="summary.totalNetAmount"
+      [totalInvestedAmount]="summary.totalInvestedAmount"
+      [totalNetYield]="summary.totalNetYield"
+      [approximate]="approximate()"
+      [note]="hasTreasuryNote()"
+    />
+    <rf-home-breakdown [summary]="summary" [texts]="dateTexts" [approximate]="approximate()" />
+    <section class="rf-home__list">
+      <h2 class="rf-home__list-title">Seus investimentos</h2>
+      <ul class="rf-home__cards">
+        @for (investment of store.investments(); track investment.assetId) {
+        <li class="rf-home__card">
+          <rf-investment-card
+            [investment]="investment"
+            [usedDate]="summary.referenceDate"
+            [queryParams]="detailQuery()"
+          />
+        </li>
+        }
+      </ul>
+      @if (hasTreasuryNote()) {
+      <p class="rf-home__treasury-note">{{ treasuryNote }}</p>
+      }
+    </section>
+    @for (notice of notices(); track $index) {
+    <rf-notice>{{ notice }}</rf-notice>
+    } } } }
+  </div>
+  }
+</div>

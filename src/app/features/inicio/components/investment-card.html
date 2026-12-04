@@ -1,0 +1,28 @@
+<div class="rf-investment-card__main">
+  <a
+    class="rf-investment-card__link"
+    [routerLink]="['/investimentos', investment().asset.id]"
+    [queryParams]="queryParams()"
+    >{{ investment().asset.name }}</a
+  >
+  <p class="rf-investment-card__detail">{{ description() }} · {{ maturity() }}</p>
+</div>
+<div class="rf-investment-card__values">
+  <rf-amount
+    class="rf-investment-card__amount"
+    label="recebe"
+    [value]="investment().totalNetAmount"
+    [approximate]="approximate()"
+    [note]="treasuryNote()"
+  />
+  <div class="rf-investment-card__gain">
+    <div class="rf-investment-card__gain-label">ficou para você</div>
+    <div class="rf-investment-card__gain-value rf-investment-card__gain-value--{{ gain().tone }}">
+      @if (approximate()) {
+      <span class="rf-investment-card__approximate">cerca de&ngsp;</span>
+      } @if (gain().sign) {
+      <span class="rf-investment-card__sign">{{ gain().sign }}</span>
+      }{{ gain().text }}
+    </div>
+  </div>
+</div>

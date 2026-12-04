@@ -1,0 +1,26 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.rf-detail-skeleton__cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+
+  > * {
+    flex: 1 1 calc(var(--space-10) * 8);
+    min-inline-size: 0;
+  }
+}
+
+.rf-detail-skeleton__label {
+  max-inline-size: calc(var(--space-10) * 4);
+}
+
+.rf-detail-skeleton__table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

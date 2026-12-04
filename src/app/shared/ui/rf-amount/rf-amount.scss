@@ -5,13 +5,13 @@
 }
 
 :host(.rf-amount--display) {
-  --rf-amount-size: var(--font-size-display);
+  --rf-amount-size: var(--font-size-display-fit);
   --rf-amount-line: var(--line-height-display);
   --rf-amount-tracking: var(--tracking-tight);
 }
 
 :host(.rf-amount--hero) {
-  --rf-amount-size: var(--font-size-hero);
+  --rf-amount-size: var(--font-size-hero-fit);
   --rf-amount-line: var(--line-height-hero);
   --rf-amount-tracking: normal;
 }
@@ -22,11 +22,13 @@
   --rf-amount-tracking: normal;
 }
 
+// Quem usa o número dentro de um cartão pode baixar o rótulo para `small` com `--rf-amount-label-size` e
+// `--rf-amount-label-line`.
 .rf-amount__label {
   margin-block-end: var(--space-2);
   color: var(--color-text-muted);
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
+  font-size: var(--rf-amount-label-size, var(--font-size-body));
+  line-height: var(--rf-amount-label-line, var(--line-height-body));
 }
 
 .rf-amount__value {
@@ -36,6 +38,12 @@
   font-variant-numeric: tabular-nums;
   line-height: var(--rf-amount-line);
   letter-spacing: var(--rf-amount-tracking);
+  overflow-wrap: anywhere; // último recurso: a quebra normal é depois do "R$" (<wbr>)
+}
+
+// Os centavos e o asterisco da nota nunca se separam: o "*" não vai sozinho para outra linha.
+.rf-amount__tail {
+  white-space: nowrap;
 }
 
 .rf-amount__approximate {
@@ -49,6 +57,13 @@
 .rf-amount__cents {
   color: var(--color-text-muted);
   font-size: calc(var(--rf-amount-size) / 2);
+  letter-spacing: initial;
+}
+
+// O asterisco da nota fica no tamanho do número, para não parecer parte dos centavos, e apagado, para não competir.
+.rf-amount__note {
+  margin-inline-start: var(--space-1);
+  color: var(--color-text-muted);
   letter-spacing: initial;
 }
 

@@ -198,4 +198,62 @@ describe('Shell', () => {
     expect(document.activeElement).toBe(root.querySelector('main'));
     expect(event.defaultPrevented).toBe(true);
   });
+
+  describe('?data= na navegação (UI-08, T-138)', () => {
+    function hrefs(root: HTMLElement): Record<string, string | null> {
+      return Object.fromEntries(links(root).map((link) => [fullLabel(link), link.getAttribute('href')]));
+    }
+
+    function brandHref(root: HTMLElement): string | null {
+      return root.querySelector('header a.rf-shell__brand')?.getAttribute('href') ?? null;
+    }
+
+    it('leva o ?data= atual nas abas Início e Meus investimentos e na marca, e não nas outras duas', async () => {
+      // Arrange
+      provideFakeRoutes();
+
+      // Act
+      const harness = await RouterTestingHarness.create('/inicio?data=2026-10-30');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      // Assert
+      expect(hrefs(root)).toEqual({
+        Início: '/inicio?data=2026-10-30',
+        'Meus investimentos': '/investimentos?data=2026-10-30',
+        Depósitos: '/depositos',
+        'CDI e inflação': '/cdi-e-inflacao',
+      });
+      expect(brandHref(root)).toBe('/inicio?data=2026-10-30');
+    });
+
+    it('acompanha o ?data= quando a pessoa troca a data e some quando a data sai da URL', async () => {
+      // Arrange
+      provideFakeRoutes();
+      const harness = await RouterTestingHarness.create('/inicio?data=2026-10-30');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      // Act
+      await harness.navigateByUrl('/inicio?data=2026-09-01');
+      const changed = hrefs(root)['Início'];
+      await harness.navigateByUrl('/inicio');
+
+      // Assert
+      expect(changed).toBe('/inicio?data=2026-09-01');
+      expect(hrefs(root)['Início']).toBe('/inicio');
+      expect(brandHref(root)).toBe('/inicio');
+    });
+
+    it('ignora um ?data= fora do formato aaaa-mm-dd', async () => {
+      // Arrange
+      provideFakeRoutes();
+
+      // Act
+      const harness = await RouterTestingHarness.create('/inicio?data=30-10-2026');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      // Assert
+      expect(hrefs(root)['Início']).toBe('/inicio');
+      expect(brandHref(root)).toBe('/inicio');
+    });
+  });
 });

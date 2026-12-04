@@ -1,7 +1,7 @@
 <a class="rf-shell__skip" [href]="skipHref()" (click)="skipToContent($event, main)">Pular para o conteúdo</a>
 <header class="rf-shell__header">
   <div class="rf-shell__header-inner">
-    <a class="rf-shell__brand" routerLink="/inicio">
+    <a class="rf-shell__brand" routerLink="/inicio" [queryParams]="dateQuery()">
       <span class="rf-shell__brand-name">Rende</span>
       <svg class="rf-shell__mark" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
         <rect
@@ -22,7 +22,7 @@
         />
       </svg>
     </a>
-    <rf-nav [items]="navItems" />
+    <rf-nav [items]="navItems()" />
   </div>
 </header>
 <main #main id="conteudo" class="rf-shell__main" tabindex="-1">

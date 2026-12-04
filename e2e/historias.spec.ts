@@ -19,7 +19,7 @@ test.describe('histórias do Storybook', () => {
     );
 
     // Assert
-    expect(components).toHaveLength(8);
+    expect(components).toHaveLength(11);
     expect(withoutStory).toEqual([]);
   });
 

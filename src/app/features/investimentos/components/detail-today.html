@@ -1,0 +1,28 @@
+<rf-amount
+  size="hero"
+  animate
+  [label]="texts().investmentHeadline"
+  [value]="projection().totalNetAmount"
+  [approximate]="approximate()"
+  [note]="note()"
+/>
+@if (note()) {
+<p class="rf-detail-today__note">{{ treasuryNote }}</p>
+}
+<div class="rf-detail-today__breakdown">
+  <div class="rf-detail-today__head">
+    <h2 class="rf-detail-today__title">Para onde vai o seu dinheiro</h2>
+    <span class="rf-detail-today__date">{{ texts().dateLine }}</span>
+  </div>
+  <rf-composition-bar
+    [total]="projection().totalGrossAmount"
+    [segments]="segments()"
+    [label]="texts().compositionLabel"
+    [approximate]="approximate()"
+  />
+</div>
+@for (notice of notices(); track $index) {
+<rf-notice>{{ notice }}</rf-notice>
+} @if (maturedText()) {
+<p class="rf-detail-today__matured">{{ maturedText() }}</p>
+}

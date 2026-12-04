@@ -1,0 +1,112 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.rf-tax-ruler__subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-tax-ruler__steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  // No celular as quatro faixas não cabem lado a lado: viram uma pilha, cada uma com a barra em cima.
+  @include bp.mobile {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+}
+
+.rf-tax-ruler__step {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+// A barra diz a posição, sem a cor sozinha: já passou (cheia), aqui (acento) e ainda vai chegar (tracejada).
+.rf-tax-ruler__bar {
+  display: block;
+  box-sizing: border-box;
+  block-size: var(--ruler-bar-height);
+  border-radius: calc(var(--ruler-bar-height) / 2);
+  background-color: var(--color-border-strong);
+}
+
+.rf-tax-ruler__step--current .rf-tax-ruler__bar {
+  background-color: var(--color-accent);
+}
+
+.rf-tax-ruler__step--upcoming .rf-tax-ruler__bar {
+  border: var(--border-width) dashed var(--color-border-field);
+  background-color: var(--color-track);
+}
+
+// Cores forçadas apagam `background-color`: sem isto as barras somem (QA-W3-05). Com `forced-color-adjust: none` o fundo fica, em
+// cores de sistema: já passou = cheia (CanvasText), aqui = cheia em Highlight com contorno CanvasText, ainda vai chegar =
+// só o contorno tracejado. Todas com borda, que sobrevive ao modo; o texto "você está aqui" segue dizendo qual é a atual.
+// No tema claro o Highlight (roxo escuro) quase não se distingue do CanvasText (preto) das passadas; por isso a atual
+// também tem um contorno em Highlight afastado da barra: a diferença é de forma e não depende da cor do sistema.
+@media (forced-colors: active) {
+  .rf-tax-ruler__bar {
+    border: var(--border-width) solid CanvasText;
+    background-color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .rf-tax-ruler__step--current .rf-tax-ruler__bar {
+    background-color: Highlight;
+    outline: calc(var(--border-width) * 2) solid Highlight;
+    outline-offset: var(--border-width);
+  }
+
+  .rf-tax-ruler__step--upcoming .rf-tax-ruler__bar {
+    border: var(--border-width) dashed CanvasText;
+    background-color: Canvas;
+  }
+}
+
+// A alíquota e, na faixa atual, o "você está aqui" ao lado; se não couberem, o segundo desce.
+.rf-tax-ruler__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  margin-block-start: var(--space-2);
+}
+
+.rf-tax-ruler__rate {
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-tax-ruler__step--current .rf-tax-ruler__rate,
+.rf-tax-ruler__here {
+  color: var(--color-accent);
+}
+
+.rf-tax-ruler__here {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-small);
+}
+
+.rf-tax-ruler__range {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  overflow-wrap: anywhere;
+}
