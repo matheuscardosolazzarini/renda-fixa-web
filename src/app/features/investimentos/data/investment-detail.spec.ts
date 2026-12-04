@@ -71,6 +71,39 @@ describe('InvestmentDetail', () => {
     httpMock.expectNone(() => true);
   });
 
+  it.each(['abc', '0', '-1', ' ', 'a'.repeat(500), '\u0000'])(
+    'não pede nada à API quando o id %j não é um GUID, e marca o id como inválido (QA-W3-01)',
+    async (id) => {
+      // Arrange
+      query.set({ id, referenceDate: null });
+
+      // Act
+      connect();
+      await settle();
+
+      // Assert
+      httpMock.expectNone(() => true);
+      expect(detail.invalidId()).toBe(true);
+      expect(detail.asset.status()).toBe('idle');
+      expect(detail.today.status()).toBe('idle');
+      expect(detail.maturity.status()).toBe('idle');
+    },
+  );
+
+  it('um GUID em maiúsculas é um id válido e vai para a API como veio', () => {
+    // Arrange
+    const upper = ASSET_ID.toUpperCase();
+    query.set({ id: upper, referenceDate: null });
+
+    // Act
+    connect();
+
+    // Assert
+    expect(detail.invalidId()).toBe(false);
+    httpMock.expectOne(`/api/Assets/${upper}`);
+    httpMock.expectOne(`/api/Assets/${upper}/projection`);
+  });
+
   it('pede o investimento e a projeção sem data quando a URL não tem data', async () => {
     // Arrange e Act
     connect();
@@ -133,6 +166,22 @@ describe('InvestmentDetail', () => {
     // Assert
     expect(detail.asset.error()).toBeInstanceOf(ApiError);
     httpMock.expectNone((req) => req.params.get('referenceDate') === '2027-06-01');
+    httpMock.match(() => true);
+  });
+
+  it('deixa a projeção do vencimento ociosa, sem erro, quando o investimento falha (guarda de hasValue)', async () => {
+    // Arrange e Act
+    connect();
+    httpMock
+      .expectOne(ASSET_URL)
+      .flush(errorEnvelope(404, 'Título não encontrado.'), { status: 404, statusText: 'Not Found' });
+    await settle();
+
+    // Assert: sem investimento não há vencimento a pedir, e a falta dele não vira um erro do cartão do vencimento
+    expect(detail.asset.status()).toBe('error');
+    expect(detail.maturity.status()).toBe('idle');
+    expect(detail.maturity.error()).toBeUndefined();
+    expect(detail.maturityValue()).toBeNull();
     httpMock.match(() => true);
   });
 

@@ -9,6 +9,9 @@ export interface DetailQuery {
   referenceDate: string | null;
 }
 
+/** O identificador do investimento é um GUID (8-4-4-4-12, maiúsculas ou minúsculas), como a API o devolve. */
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 interface Held {
   id: string | null;
   value: AssetProjection | undefined;
@@ -18,6 +21,9 @@ interface Held {
 /**
  * As leituras do Detalhe do investimento, em `httpResource`. Declarado em `providers` da página (não em `root`), para
  * os recursos ficarem no injetor dela e acabarem junto com ela (D-04). Nenhum cálculo: só entrega o que a API devolve.
+ *
+ * Um `id` que não é GUID nunca vai para a API (ela responderia 400 com texto técnico): `invalidId` fica verdadeiro, nenhum
+ * recurso pede nada e a página mostra "não encontrado", o mesmo estado do 404.
  *
  * - `asset`: o investimento (`GET /api/Assets/{id}`);
  * - `today`: a projeção na data da URL, ou na padrão da API;
@@ -33,7 +39,17 @@ export class InvestmentDetail {
   private readonly query = computed(() => this.source()?.() ?? null);
   // Cada recurso lê só o pedaço de que precisa, em `computed` de texto: a troca de data não refaz o pedido do
   // investimento nem o do vencimento, e um `reload()` do investimento não refaz o do vencimento.
-  private readonly id = computed(() => this.query()?.id ?? null);
+  private readonly rawId = computed(() => this.query()?.id ?? null);
+  private readonly id = computed(() => {
+    const id = this.rawId();
+    return id !== null && GUID.test(id) ? id : null;
+  });
+
+  /** A página recebeu um id que não é GUID: investimento que não existe, sem perguntar à API. */
+  readonly invalidId: Signal<boolean> = computed(() => {
+    const id = this.rawId();
+    return id !== null && !GUID.test(id);
+  });
   private readonly referenceDate = computed(() => this.query()?.referenceDate ?? null);
 
   readonly asset: HttpResourceRef<PortfolioInvestment | undefined> = httpResource(

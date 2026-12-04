@@ -6,7 +6,7 @@ interface TableArgs {
 }
 
 const documentation = `
-Tabela de dados que vira cartões no celular. O consumidor escreve a \`<table>\` nativa (com \`<caption>\`, \`<thead>\` e
+Tabela de dados que vira cartões quando o espaço dela não a comporta. O consumidor escreve a \`<table>\` nativa (com \`<caption>\`, \`<thead>\` e
 \`<tbody>\`) e a projeta; o \`rf-table\` só a veste.
 
 \`\`\`html
@@ -29,15 +29,18 @@ Tabela de dados que vira cartões no celular. O consumidor escreve a \`<table>\`
 </rf-table>
 \`\`\`
 
-- **Acima de 640px:** a tabela do artboard \`Detalhe\`. Cabeçalhos \`columnheader\`, números à direita em JetBrains Mono com
+- **Espaço de 44rem ou mais:** a tabela do artboard \`Detalhe\`. Cabeçalhos \`columnheader\`, números à direita em JetBrains Mono com
   \`tabular-nums\` (classe \`rf-table__number\` na \`<th>\` e na \`<td>\`). Texto corrido dentro de uma célula numérica (a
   segunda linha, classe \`rf-table__detail\`) fica na fonte do corpo: a JetBrains Mono é só do valor.
-- **Até 640px:** cada linha vira um cartão. O rótulo visível de cada valor sai do \`data-label\` da \`<td>\`, por CSS
+- **Espaço de até 44rem:** cada linha vira um cartão. Quem decide é o espaço do próprio componente (container query,
+  nome \`rf-table\`), não a janela: no celular é sempre assim, e com a fonte do navegador em 200% ou um valor de sete dígitos
+  também em larguras maiores. A medida é em rem e acompanha a fonte do navegador. O rótulo visível de cada valor sai do \`data-label\` da \`<td>\`, por CSS
   (\`content: attr(data-label) / ""\`, com texto alternativo vazio): o leitor de tela não o ouve junto com o valor. O cabeçalho
   fica escondido só da vista.
 - **Papéis:** como o cartão troca o \`display\`, o Chromium e o WebKit perdem a semântica de tabela. Nesse layout o
   componente escreve \`role="table"\`, \`rowgroup\`, \`row\`, \`columnheader\` e \`cell\` na tabela projetada (e nas
-  linhas que chegam depois). Acima de 640px a tabela nativa vale sozinha, sem papel escrito. Um \`role\` que o consumidor
+  linhas que chegam depois). No layout de tabela a nativa vale sozinha, sem papel escrito; o componente acompanha o layout que o CSS escolheu (lê o \`display\`
+  da tabela a cada mudança de tamanho). Um \`role\` que o consumidor
   já tenha escrito é respeitado.
 - **\`<caption>\`:** só para leitor de tela por padrão (a página tem o \`<h2>\`). Com \`captionVisible\`, aparece como título.
 - **Segunda linha da célula:** \`rf-table__detail\` (data, dica), com \`--negative\` (imposto) e \`--accent\` ("o imposto cai
@@ -92,7 +95,16 @@ const rows = `
     </tr>
   </tbody>`;
 
-const stage = '.stage { inline-size: var(--content-max); max-inline-size: calc(100vw - var(--space-8)); }';
+/** O mesmo Detalhe com um depósito de sete dígitos (o pior caso que a tela comporta, QA-W3-04). */
+const sevenDigitRows = rows
+  .replace('R$ 10.000,00', 'R$ 1.234.567,89')
+  .replace('+ R$ 960,30', '+ R$ 123.456,78')
+  .replace('− R$ 168,05 de Imposto de Renda', '− R$ 21.604,94 de Imposto de Renda')
+  .replace('R$ 10.792,25', 'R$ 1.357.024,73');
+
+// O Storybook centraliza a história num flex com `padding: 1rem` de cada lado. A conta é em rem, como o dele: os
+// tokens de espaço são em px e, com a fonte do navegador em 200%, deixariam a história mais larga que a janela.
+const stage = '.stage { inline-size: var(--content-max); max-inline-size: calc(100vw - 2rem); }';
 
 const meta: Meta<TableArgs> = {
   title: 'Componentes/Tabela',
@@ -133,7 +145,7 @@ export const TituloVisivel: Story = {
   args: { captionVisible: true },
 };
 
-// Até 640px as linhas viram cartões, e a media query olha a janela. O Storybook estreita a janela pelo seletor de
+// As linhas viram cartões quando o espaço do componente é de até 44rem. O Storybook estreita a janela pelo seletor de
 // viewport; fora dele (o iframe isolado), o tamanho vem da janela do navegador.
 export const Celular: Story = {
   tags: ['!autodocs'],
@@ -146,4 +158,23 @@ export const Celular: Story = {
       },
     },
   },
+};
+
+// Valores de sete dígitos: a tabela precisa de mais largura, e o `rf-table` vira cartões antes (QA-W3-04). A conferência com
+// a fonte do navegador em 200% está em `e2e/componentes/tabela-fonte-grande.spec.ts`.
+export const SeteDigitos: Story = {
+  name: 'Sete dígitos',
+  render: (args) => ({
+    props: args,
+    template: `
+      <div class="stage">
+        <rf-table [captionVisible]="captionVisible">
+          <table>
+            <caption>Seus depósitos</caption>
+            ${sevenDigitRows}
+          </table>
+        </rf-table>
+      </div>`,
+    styles: [stage],
+  }),
 };

@@ -55,11 +55,11 @@
   overflow-wrap: normal;
 }
 
-// No celular cada depósito vira um cartão com o rótulo à esquerda e o valor à direita. Com a fonte aumentada o cartão não
-// comporta mais as duas colunas (o valor ficaria espremido): abaixo de 17 vezes o tamanho da fonte do cartão (17em) de
-// largura útil, o rótulo vai para cima do valor e o valor usa a largura toda. A medida é em `em`, na fonte do próprio
-// cartão, que acompanha o tamanho de fonte do navegador.
-@include bp.mobile {
+// Quando a tabela vira cartões (o espaço do `rf-table` não a comporta), cada depósito tem o rótulo à esquerda e o
+// valor à direita. Com a fonte aumentada o cartão não comporta mais as duas colunas (o valor ficaria espremido):
+// abaixo de 17 vezes o tamanho da fonte do cartão (17em) de largura útil, o rótulo vai para cima do valor e o valor
+// usa a largura toda. A medida é em `em`, na fonte do próprio cartão, que acompanha o tamanho de fonte do navegador.
+@include bp.table-cards {
   :host tr {
     container-type: inline-size;
   }

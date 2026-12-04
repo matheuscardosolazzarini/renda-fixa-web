@@ -7,7 +7,9 @@ import { E2E_PREFIX, FIXED_DATE, SEED_ASSETS } from '../support/e2e-data';
 
 test.describe.configure({ mode: 'serial' });
 
-test('cadastra um CDB, uma LCI e um Tesouro IPCA+ com os depósitos E2E-', async ({ request }) => {
+test('cadastra um CDB, uma LCI, um Tesouro IPCA+ e um CDB de sete dígitos com os depósitos E2E-', async ({
+  request,
+}) => {
   // Arrange
   const before = await getAssets(request);
   expect(before, 'Já existem investimentos nesta stack: use `npm run e2e:api`, que recomeça do zero.').toEqual([]);
@@ -21,7 +23,7 @@ test('cadastra um CDB, uma LCI e um Tesouro IPCA+ com os depósitos E2E-', async
     }
   }
 
-  // Assert: a API devolve os três, todos com o prefixo, e a carteira da data fixa tem um depósito por linha cadastrada
+  // Assert: a API devolve todos os cadastrados, todos com o prefixo, e a carteira da data fixa tem um depósito por linha cadastrada
   const assets = await getAssets(request);
   expect(assets.map((asset) => asset.name).sort()).toEqual(SEED_ASSETS.map((seed) => seed.name).sort());
   expect(assets.every((asset) => asset.name.startsWith(E2E_PREFIX))).toBe(true);

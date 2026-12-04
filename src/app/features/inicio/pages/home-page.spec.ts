@@ -891,6 +891,26 @@ describe('HomePage', () => {
       );
     });
 
+    it('retira ?data=2026-02-30 (formato certo, dia que não existe) da URL com replaceUrl e pede o consolidado sem data', async () => {
+      // Arrange
+      const navigate = vi.spyOn(router, 'navigate');
+      const harness = await RouterTestingHarness.create();
+
+      // Act
+      await harness.navigateByUrl('/inicio?data=2026-02-30');
+      await harness.fixture.whenStable();
+
+      // Assert
+      const request = summaryRequest();
+      expect(request.request.params.has('referenceDate')).toBe(false);
+      request.flush(successEnvelope(examplePortfolioSummary()));
+      expect(router.url).toBe('/inicio');
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { data: null }, replaceUrl: true }),
+      );
+    });
+
     it('pede o consolidado com a data da URL e mantém a URL quando ?data= é válido', async () => {
       // Arrange
       const harness = await RouterTestingHarness.create();

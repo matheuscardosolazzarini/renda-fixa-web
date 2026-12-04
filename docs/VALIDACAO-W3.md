@@ -276,3 +276,193 @@ pasta) estão cobertos por testes que passaram. O bundle inicial está em 96.708
 formatação, contraste, recursos externos, contrato e Storybook estão verdes. Falta, fora do alcance desta verificação, o
 CI verde no GitHub; fica anotado o mutante do P9 que sobreviveu (a guarda `hasValue()` do vencimento) como teste a
 acrescentar. Mensagem de commit sugerida pela spec: `W3: carteira e projeção`.
+
+---
+
+# Verificação após as correções do QA (03/12/2026)
+
+Segunda verificação independente da W3, depois das correções dos bugs do `docs/QA-W3.md` decididos pelo Matheus. Tudo
+abaixo vem de comando rodado ou arquivo lido agora. A verificação anterior (acima) fica como estava.
+
+| Item | Resultado |
+|---|---|
+| Data | 03/12/2026 |
+| Commit | `1989b84` (checkpoint do Matheus, "W3: carteira e projeção ... correções do QA pendentes"). **A árvore tinha alterações:** 24 arquivos modificados (`git diff HEAD`, 565 inserções e 111 remoções) e 5 novos de código/teste (`e2e/api/tabela-fonte-grande.spec.ts`, `e2e/componentes/cores-forcadas.spec.ts`, `e2e/componentes/tabela-fonte-grande.spec.ts`, `e2e/support/fonte-do-navegador.ts`, `e2e/support/tabela.ts`) mais 56 PNG novos em `docs/capturas/`. Nada no índice |
+| Branch | `w3-carteira-e-projecao` |
+| Ambiente | Windows 11, Node 26.13.1, `npm ci` (código 0), Chromium e Firefox do Playwright, Docker (stacks `rende-e2e` e `rende-e2e-rnf05`, derrubadas pelo script com `down -v`), API do Matheus no Compose em `localhost:8080` (só `GET`) |
+| Veredito | **APROVADA**. Nenhuma mutação de correção sobreviveu (um mutante é equivalente, ver abaixo). Há um achado de teste fraco (menor, abaixo) e as pendências listadas no fim |
+
+## Antes e depois (esta verificação contra a anterior)
+
+| Medida | Anterior | Agora |
+|---|---|---|
+| Vitest | 517 em 41 arquivos | **555 em 41 arquivos**, 0 ignorados (`npm test` duas vezes e `test:coverage`, mesmo resultado) |
+| Playwright `chromium` (sem stack) | 206 | **219** |
+| Playwright `firefox-componentes` (sem stack) | 9 | **20** |
+| `npm run test:e2e` | 215 | **239 passaram** (2,6 min), 0 ignorados, 0 instáveis (219 + 20 batem com `playwright test --list` de cada projeto) |
+| `npm run e2e:api` | 60 | **71 passaram** (1,0 min): `api-pronta` 1, `api-vazia` 7, `api-dados` 1, `chromium-api` 61, `firefox` 1 |
+| `npm run e2e:rnf05` | 2 passaram, mediana 277 ms | 2 passaram, **mediana 304 ms** (344, 247, 329, 266, 304 ms; 50 depósitos; limite 2.000 ms) |
+| Bundle inicial, `ng build` | 308,22 kB bruto, 85,96 kB comprimido | **308,55 kB bruto, 86,09 kB comprimido**: `chunk-CBFh_T4N` 161,71 kB (48,14 kB), `main` 140,09 kB (36,19 kB), `styles` 6,74 kB (1,76 kB) |
+| `build:budget` (gzip) | 96.708 B | **96.863 B** (`styles` 2.037 + `chunk` 54.305 + `main` 40.521), limite 250.000 B (38,7%) |
+| Chunks lazy | `investimentos-routes` 37,54 kB; `inicio-routes` 24,55 kB | `investimentos-routes` **38,77 kB** (9,10 kB comprimido); `inicio-routes` 24,55 kB (6,58 kB); compartilhado (`rf-amount`) 31,44 kB (8,74 kB); um chunk novo de 6,41 kB (1,71 kB); `not-found-page` 1,11 kB; `depositos`, `cdi-e-inflacao`, `sobre` e `apresentacao` de 360 a 656 B; um de 41 B |
+| Storybook | 70 entradas | `build-storybook` com `Storybook build completed successfully` |
+
+## Bateria do CI, rodada local depois de `npm ci`
+
+| Passo | Comando | Saída | Resultado |
+|---|---|---|---|
+| Formatação | `npm run format:check` | `All matched files use Prettier code style!` | 0 |
+| Lint | `npm run lint` | sem saída (`--max-warnings 0`) | 0 |
+| Estilos | `npm run lint:styles` | sem saída | 0 |
+| Tipos | `npm run typecheck` | sem saída (app, spec, Storybook e e2e) | 0 |
+| Contrato | `npm run api:types:check`; `git diff --exit-code HEAD -- src/app/api openapi` | `Tipos em dia: src/app/api/schema.ts corresponde ao snapshot ...`; o diff contra o `HEAD` sai com 0 (o contrato já está commitado e as correções não o tocam) | 0 |
+| Testes | `npm test` | `Test Files 41 passed (41)`, `Tests 555 passed (555)` | 0 |
+| Cobertura | `npm run test:coverage` | instruções 99,44% (723/727), ramos 97,95% (576/588), funções 98,46% (193/196), linhas 99,83% (608/609); limites por pasta do `vitest-base.config.mts` sem violação | 0 |
+| Build | `npm run build` | sem warning e sem erro | 0 |
+| Orçamento | `npm run build:budget` | `Total 96.863 B`, `Orçamento do bundle inicial respeitado.` | 0 |
+| Contraste | `npm run check:contrast` | `31 pares conferidos, todos dentro do mínimo.` | 0 |
+| Externos | `npm run check:no-external` | `Sem requisição externa em 29 arquivos; .woff2 presente para as 3 famílias.` | 0 |
+| Storybook | `npm run build-storybook` | `Storybook build completed successfully` | 0 |
+| Ponta a ponta, sem stack | `npm run test:e2e` | `239 passed (2.6m)` | 0 |
+| Ponta a ponta, com stack | `npm run e2e:api` | `71 passed (1.0m)`, stack recomeçada com `down -v` e derrubada no fim | 0 |
+| RNF-05 | `npm run e2e:rnf05` | `RNF-05: mediana 304 ms em 5 medições (344, 247, 329, 266, 304 ms), 50 depósitos, limite 2000 ms` | 0 |
+
+Nenhum teste ignorado: os relatórios do Vitest e do Playwright não têm `skipped` nem `flaky`.
+
+### Cobertura por pasta (`coverage-summary.json`, soma de `covered/total`)
+
+| Pasta | Instruções | Ramos | Funções | Linhas |
+|---|---|---|---|---|
+| `core` | 244/245 (99,6%) | 165/169 (97,6%) | 82/82 | 225/226 (99,6%) |
+| `core/http` | 56/56 | 50/50 | 15/15 | 53/53 |
+| `core/layout` | 83/84 (98,8%) | 52/55 (94,5%) | 24/24 | 71/72 (98,6%) |
+| `core/portfolio` | 98/98 | 62/63 (98,4%) | 39/39 | 95/95 |
+| `core/time` | 7/7 | 1/1 | 4/4 | 6/6 |
+| `features/**/data` (`investimentos/data`) | 82/82 | 82/85 (96,5%) | 28/28 | 76/76 |
+| `shared` | 397/400 (99,3%) | 329/334 (98,5%) | 83/86 (96,5%) | 307/307 |
+| `shared/format` | 28/28 | 35/35 | 3/3 | 22/22 |
+| `shared/ui` | 369/372 (99,2%) | 294/299 (98,3%) | 80/83 (96,4%) | 285/285 |
+| `shared/ui/rf-table` | 50/50 | 25/25 | 9/9 | 43/43 |
+| `shared/ui/rf-tax-ruler` | 19/19 | 16/16 | 5/5 | 14/14 |
+| `shared/ui/rf-amount` | 86/86 | 66/68 | 19/19 | 79/79 |
+| `shared/ui/rf-notice` | 13/14 | 15/15 | 3/4 (75%) | 8/8 |
+| `shared/ui/rf-reference-date` | 20/21 | 15/15 | 4/5 (80%) | 15/15 |
+
+As demais pastas de `shared/ui` ficam entre 90,9% e 100%. Só `rf-notice` (funções) fica abaixo de 80% por pasta, como na
+verificação anterior; o limite é por conjunto (`shared`), com folga.
+
+## Os bugs do QA
+
+| Bug | Correção observada | Teste que a prende | Resultado |
+|---|---|---|---|
+| **QA-W3-04** (Alta): tabela de depósitos cortada com a fonte em 200% | `rf-table` é container (`container: rf-table / inline-size`) e vira cartões por `@container rf-table (max-width: 44rem)` (`_breakpoints.scss`, mixin `table-cards`); a borda e o `overflow: hidden` ficam na moldura `.rf-table__frame`, que muda junto; o componente lê o `display` calculado da tabela com `ResizeObserver` para pôr e tirar os papéis ARIA; `detail-deposits.scss` usa o mesmo mixin | Storybook: `e2e/componentes/tabela-fonte-grande.spec.ts` (5 casos, Chromium e Firefox). Tela real: `e2e/api/tabela-fonte-grande.spec.ts` (5 casos). Vitest: `rf-table.spec.ts` | **CORRIGIDO** (ver mutação e ressalva) |
+| **QA-W3-01** (Média): id não-GUID | `InvestmentDetail` valida o id com `^[0-9a-f]{8}-...-[0-9a-f]{12}$` (`/i`), expõe `invalidId` e não monta nenhum pedido; a página mostra "Investimento não encontrado" | `investment-detail.spec.ts` ("não pede nada à API quando o id ... não é um GUID", 6 ids: `abc`, `0`, `-1`, espaço, 500 caracteres, byte nulo); `investment-detail-page.spec.ts` (7 ids, inclusive GUID com um dígito a menos) | **CORRIGIDO**. No navegador (`dist` com proxy para a API do Matheus): `/investimentos/abc` mostra o título "Investimento não encontrado", console vazio, Lighthouse 100 |
+| **Data impossível** (parte do front do R-03) | `parseReferenceDate` confere mês de 1 a 12, dia dentro do mês e bissexto completo (por 4, exceto 100, salvo 400), só com inteiros; `home-page` e o Detalhe retiram o `?data=` da URL | `reference-date.spec.ts` (`2026-02-30`, `2025-02-29`, `2026-04-31`, `2026-06-31`, `1900-02-29`, `2100-02-29`, mês 13 e 00, dia 00); `home-page.spec.ts` e `investment-detail-page.spec.ts` (retira da URL com `replaceUrl`); `e2e/api/detalhe.spec.ts` | **CORRIGIDO**. No navegador: `?data=2026-02-30` no Detalhe termina em `/investimentos/<id>` sem a query |
+| **QA-W3-05**: régua de IR em cores forçadas | `@media (forced-colors: active)` em `rf-tax-ruler.scss`: `forced-color-adjust: none`, borda e fundo em cores de sistema, faixa passada cheia, atual em `Highlight` com contorno afastado, futura tracejada | `e2e/componentes/cores-forcadas.spec.ts` (3 casos x tema claro e escuro, Chromium e Firefox: 12 execuções passaram; inclui "se distingue também pela forma (contorno com respiro)") | **CORRIGIDO** |
+| **R-04**: mensagem do cartão "No vencimento" | `MATURITY_ERROR_MESSAGE` = "Não conseguimos calcular o valor no vencimento." para o erro de conexão; a mensagem de um 400 da API fica como veio | `investment-detail-page.spec.ts`, "R-04 erro de conexão só na projeção do vencimento: o cartão diz que não conseguiu calcular o valor no vencimento" | **CORRIGIDO** |
+| **P9-a**: guarda `hasValue()` do vencimento (sobrevivente da verificação anterior) | mantida em `maturityDate` | novo "deixa a projeção do vencimento ociosa, sem erro, quando o investimento falha (guarda de hasValue)" em `investment-detail.spec.ts` | **PRESO por teste** (mutação abaixo) |
+| Aceitos com motivo: QA-W3-02, QA-W3-03, R-01, R-02, R-05 a R-09 (R-09 para a W6); L-07 ampliada | `docs/ROADMAP.md` (seção "QA exploratório da W3 (03/12/2026)", linhas adicionadas lidas) e `docs/ESPECIFICACAO.md` (L-07 com o parágrafo "Ampliada em 03/12/2026", cobrindo (a) mensagens com identificador em inglês, (b) id da posição e datas ISO e (c) a de data fora do calendário que cita o vencimento de outro investimento) | n/a (decisão) | **REGISTRADOS** |
+
+Os três critérios da W3 seguem sem `[x]` no `ROADMAP.md`; não os marquei, como manda o papel do verificador.
+
+## Mutação (cada mutante aplicado por substituição de texto exato, spec rodado, arquivo restaurado e conferido)
+
+Restauração: depois de cada mutação, o arquivo foi copiado de volta da cópia feita antes e conferido com `cmp`. No fim, os 29
+arquivos de código, teste e documento (fora `docs/capturas/`) alterados ou novos têm SHA-256 idêntico ao do início
+(`diff` vazio) e o `git status --short` final é igual ao inicial.
+
+| Mutação | Arquivo | Specs rodados | Resultado |
+|---|---|---|---|
+| P9-a: `this.asset.hasValue() ? this.asset.value().maturityDate : null` vira `this.asset.value()?.maturityDate ?? null` | `investment-detail.ts` | `investment-detail.spec.ts`, `investment-detail-page.spec.ts` (96) | **morta** (1 falha: "deixa a projeção do vencimento ociosa, sem erro, quando o investimento falha (guarda de hasValue)"); o sobrevivente da rodada anterior agora é pego |
+| QA-W3-01a: GUID aceita tudo (`/^.+$/`) | `investment-detail.ts` | idem | **morta** (6 falhas na unidade, 6 ou mais na página; `abc`, `0`, `-1`, espaço, 500 caracteres e byte nulo) |
+| QA-W3-01b: `day <= days` vira `day <= 31` (aceita `2026-02-30`) | `reference-date.ts` | `reference-date.spec.ts`, `home-page.spec.ts`, `investment-detail-page.spec.ts` (153) | **morta** (8 falhas: seis datas impossíveis na unidade e duas na tela, "retira ?data=2026-02-30 ... da URL") |
+| QA-W3-01c: bissexto só por 4 | `reference-date.ts` | idem | **morta** (2 falhas: `1900-02-29` e `2100-02-29`) |
+| QA-W3-01d: tira `month < 1 \|\| month > 12` da guarda | `reference-date.ts` | idem | **sobreviveu, equivalente**: sem a guarda, `DAYS_IN_MONTH[12]` e `DAYS_IN_MONTH[-1]` são `undefined` e `day <= undefined` é falso, então mês 13 e 00 continuam recusados (o teste de `2026-13-01` e `2026-00-10` existe e passa). A guarda é redundante, não um furo de teste |
+| QA-W3-01e: a página ignora `invalidId()` na decisão `notFound` | `investment-detail-page.ts` | `investment-detail-page.spec.ts` (78) | **morta** (7 falhas, um por id inválido) |
+| R-04: a mensagem de conexão não é trocada | `investment-detail-page.ts` | idem | **morta** (1 falha: o caso R-04) |
+| QA-W3-04 (reintroduz o bug em CSS): `@container rf-table (max-width: ...)` vira `@media (max-width: 640px)` (regra por janela) | `_breakpoints.scss` | `e2e/componentes/tabela-fonte-grande.spec.ts` no Chromium, com o Storybook reconstruído | **morta** (3 falhas: os dois casos "de 641 a 1280 px" e o da fonte padrão em 641 px); ver ressalva |
+| QA-W3-04 (código anterior inteiro): `rf-table.scss`, `rf-table.ts`, `_breakpoints.scss` e `detail-deposits.scss` voltados ao `HEAD` | idem | idem (Storybook reconstruído) | **morta** (3 falhas, as mesmas; 641 px: "Recebe hoje (162 px além)", com sete dígitos "(277 px além)") |
+| QA-W3-04 na tela real: os mesmos quatro arquivos no `HEAD`, `ng build` e `npm run e2e:api` | `e2e/api/tabela-fonte-grande.spec.ts` | stack própria | **morta** (os 5 casos falham: 900 px do CDB, 1280 px de sete dígitos, os dois "de 641 a 1280 px" e o da fonte padrão; "Detalhe do CDB, 900 px: células cortadas pela moldura") |
+| QA-W3-05a: remove o `outline` da faixa atual | `rf-tax-ruler.scss` | `cores-forcadas.spec.ts`, Chromium e Firefox (12), Storybook reconstruído | **morta** (4 falhas: "se distingue também pela forma (contorno com respiro)", nos dois temas e nos dois navegadores) |
+| QA-W3-05b: remove `forced-color-adjust: none` | `rf-tax-ruler.scss` | idem | **morta** (4 falhas) |
+
+Resumo: 11 de 12 mutantes mortos e 1 equivalente (QA-W3-01d). O `dist` e o `storybook-static` foram reconstruídos com o código
+restaurado depois das mutações; o que ficou rodando nas suites finais é o código restaurado.
+
+**Ressalva de teste fraco (menor, não reprova):** na história do Storybook, os dois casos nomeados com os números do bug
+("em 900 px nenhuma coluna é cortada" e "em 1280 px com um depósito de sete dígitos") **passam também contra o código
+anterior à correção**: na história, a tabela só corta em 641 px (e nas larguras próximas) e não em 900 ou 1280 px. Quem
+prende o bug no Storybook são os casos em laço de 641 a 1280 px e o da fonte padrão. Na tela real
+(`e2e/api/tabela-fonte-grande.spec.ts`), os cinco casos falham no código anterior, inclusive o de 900 px e o de 1280 px com
+sete dígitos. Sugestão: renomear ou ajustar os dois casos do Storybook para não dar a impressão de que reproduzem o bug de
+900 px.
+
+## Arquivos e resíduos
+
+| Regra | Evidência | Resultado |
+|---|---|---|
+| Sem byte nulo ou de controle em texto | varredura byte a byte dos 29 arquivos de texto alterados ou novos (fora `docs/capturas/`): 0 com byte 0, controle ou 127 (só tab, LF e CR) | OK |
+| `git diff HEAD --numstat` sem `-` | 24 linhas, nenhuma com `-` (nenhum arquivo rastreado virou binário) | OK |
+| Resíduo ignorado pelo Git | `git check-ignore`: `dist`, `storybook-static`, `coverage`, `.playwright-mcp`, `playwright-report` e `test-results` ignorados; `coverage/` removido por mim | OK |
+| `.playwright-mcp/` | só `console-2026-12-01T06-18-01-365Z.log`, de 01/12/2026, anterior a esta verificação; não usei o MCP `playwright` | sem resíduo meu |
+| Compose do Matheus | `fixedincome-db` e `fixedincome-api` no ar como no início; só `GET` em `localhost:8080`; nenhum `down` ou `stop` nele; `git -C ../renda-fixa-api status --short` vazio | OK |
+| Servidores | o `serve-static` da porta 4420 (usado no Lighthouse) foi encerrado; nenhuma escuta em 4420, 4208, 6107, 4310, 18080 e 18081; a aba do `chrome-devtools` que abri foi fechada | OK |
+
+## Verificação visual das correções
+
+Conferi que os arquivos existem (largura da captura 1280, 390, 900 e variantes de 360, 641 e 768 px) e abri três por
+amostragem: `w3-qa-fix-detalhe-cdb-900-fonte32.png` (depósitos em cartões, rótulo e valor legíveis, nada cortado),
+`w3-final-regua-forced-colors-claro-chromium.png` (três faixas cheias em preto, a atual em roxo com contorno afastado e a
+futura tracejada, texto "você está aqui") e `revisao-ux-w3-qa-fix-id-invalido-1280.png` ("Investimento não encontrado",
+"Não encontramos este investimento.", botão "Ir para o início"). Não refiz as capturas.
+
+| Grupo | Arquivos | O que cobre |
+|---|---|---|
+| `w3-qa-fix-detalhe-*` | 10 | Detalhe, CDB e CDB de sete dígitos, com a fonte do navegador em 16 px (`fonte16`) e 32 px (`fonte32`): CDB em 1280, 900 e 390 px; sete dígitos em 1280 e 390 px |
+| `w3-qa-fix-sb-*` | 10 | Storybook: `sb-tabela` (1280 e 390 px, Chromium e Firefox), `sb-tabela-sete` (1280 px, Chromium e Firefox), `sb-regua` (1280 px, Chromium e Firefox, normal e `forced-colors`) |
+| `w3-final-regua-forced-colors-*` | 4 | Régua em cores forçadas, tema claro e escuro, Chromium e Firefox |
+| `revisao-ux-w3-qa-fix-depositos-cdb-*` | 13 | Depósitos do CDB em fonte 16 e 32 px: 1280, 900, 768, 641, 390 e 360 px (12) e 1280 px fonte 32 no Firefox |
+| `revisao-ux-w3-qa-fix-depositos-sete-*` | 4 | Sete dígitos em 1280 e 390 px, fonte 16 e 32 px |
+| `revisao-ux-w3-qa-fix-detalhe-*` | 4 | Detalhe em 1280 e 390 px, fonte 16 e 32 px |
+| `revisao-ux-w3-qa-fix-depositos-forced-colors-*` e `regua-forced-colors-*` | 3 e 4 | Depósitos (escuro 1280 e 390, claro 1280) e régua (escuro e claro, 1280 e 390 px) em cores forçadas |
+| `revisao-ux-w3-qa-fix-id-invalido-*`, `data-impossivel-1280`, `erro-vencimento-1280` | 2, 1 e 1 | "Investimento não encontrado" em 1280 e 390 px, `?data=` impossível retirada da URL e o erro do cartão do vencimento (R-04) |
+
+Total: 20 `w3-qa-fix-*`, 32 `revisao-ux-w3-qa-fix-*` e 4 `w3-final-*` (56 novos, todos PNG não rastreados).
+
+**Lighthouse (MCP `chrome-devtools`, modo navegação), `dist` servido por `serve-static` com proxy para a API do Matheus
+(só `GET`):** conferi a nota 100 de acessibilidade reportada pela revisão de UX.
+
+| Página | Dispositivo | Acessibilidade | Melhores práticas | SEO | Agentic Browsing |
+|---|---|---|---|---|---|
+| `/investimentos/<id do CDB QA-01>` | celular | **100** | 100 | 90 | 100 (CLS 0,051) |
+| `/investimentos/<id do CDB QA-01>` | desktop | **100** | 100 | 90 | 100 |
+| `/investimentos/abc` (id inválido) | celular | **100** | 100 | 90 | 100 |
+
+SEO 90 é só `meta-description` ausente (R-09, aceito, fica para a W6). Console sem mensagem na página de id inválido. Não
+auditei a Início nem as cores forçadas no Lighthouse nesta rodada; as cores forçadas ficam cobertas pelas 12 execuções do
+`cores-forcadas.spec.ts` e pelas capturas.
+
+## Pendências que seguem
+
+- **CI no GitHub:** os workflows (`ci.yml`, `e2e-latest.yml`) não rodaram no GitHub; `actionlint` e `zizmor` não foram rodados
+  (D-16).
+- **Teste fraco no Storybook** (ressalva acima): dois casos nomeados com 900 e 1280 px passam também sem a correção; o bug
+  está preso pelos casos em laço e pela tela real.
+- **Menores aceitos das revisões** (mantidos): sinal montado à mão em 3 lugares x `rfCurrency signed`; exclusão de arquivo
+  único em `tsconfig.app.json`; aviso do jsdom `Not implemented: navigation to another Document`; M1 (CLS de uma linha na
+  Início em celular com 7 dígitos), M2, M3 (alinhamento do cartão com fonte em 200%), M4 e M5 da rodada anterior; L-06 e
+  L-07 na `ESPECIFICACAO.md`; imagem da API do ponta a ponta com tag que não está no repositório local da API.
+- **Pontos abertos para o Matheus decidir** (não são defeitos desta verificação): (1) data digitada e não aplicada se perde
+  no "Voltar"; (2) M3, aviso quando a data do link não existe (hoje a query some sem explicação); (3) M4, rótulo e valor
+  afastados nos cartões em tablet.
+- **ROADMAP:** os três critérios da W3 seguem sem `[x]`, para o orquestrador marcar.
+- **Não verificável aqui:** leitor de tela e `forced-colors` por uso real (as cores forçadas foram emuladas pelo Playwright), e
+  fonte do sistema em 200% por uso real fora do perfil do Chromium e do Firefox que o fixture sobe.
+
+## Veredito (verificação após as correções do QA)
+
+**APROVADA.** Todos os comandos da bateria saem com 0: 555 testes do Vitest, 239 do Playwright sem stack, 71 com a API
+real, RNF-05 com mediana de 304 ms (limite de 2 s), bundle inicial em 96.863 B de 250.000 B, cobertura acima de 90% em
+`core`, `shared` e `features/**/data`. Cada correção tem teste que falha quando ela é desfeita (11 mutantes mortos, o
+sobrevivente da rodada anterior, P9-a, agora é pego, e o único que sobreviveu é equivalente). Falta, fora do alcance desta
+verificação, o CI verde no GitHub.

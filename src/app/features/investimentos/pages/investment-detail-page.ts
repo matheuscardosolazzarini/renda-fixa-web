@@ -12,12 +12,13 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { ApiError, toApiError } from '../../../core/http/api-error';
+import { ApiError, CONNECTION_ERROR_MESSAGE, toApiError } from '../../../core/http/api-error';
 import { HOME_LINK_LABEL } from '../../../core/layout/navigation-texts';
 import { describeInvestment } from '../../../core/portfolio/investment-description';
 import { isMatured, isTreasuryBeforeMaturity, maturityText } from '../../../core/portfolio/investment-status';
 import {
   estimatedNotice,
+  MATURITY_ERROR_MESSAGE,
   maturedNotice,
   projectedNotice,
   valuesAnnouncement,
@@ -110,11 +111,17 @@ export class InvestmentDetailPage {
   private readonly todayError = computed<ApiError | null>(() => this.toError(this.detail.today.error()));
   protected readonly maturityError = computed<ApiError | null>(() => this.toError(this.detail.maturity.error()));
 
+  /** A mensagem do cartão do vencimento: a de conexão vira a do cartão (R-04); a que a API mandou num 400 fica como veio. */
+  protected readonly maturityErrorMessage = computed(() => {
+    const message = this.maturityError()?.message ?? null;
+    return message === CONNECTION_ERROR_MESSAGE ? MATURITY_ERROR_MESSAGE : message;
+  });
+
   /** O erro da leitura do investimento ou da projeção de hoje (o que o "Tentar de novo" da tela repete). */
   protected readonly readError = computed(() => this.assetError() ?? this.todayError());
 
   protected readonly view = computed<View>(() => {
-    if (this.assetError()?.status === NOT_FOUND_STATUS) {
+    if (this.detail.invalidId() || this.assetError()?.status === NOT_FOUND_STATUS) {
       return 'notFound';
     }
     if (this.readError() !== null) {

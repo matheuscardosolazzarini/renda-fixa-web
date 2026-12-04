@@ -30,11 +30,13 @@ export interface SeedAsset {
 export const CDB_NAME = `${E2E_PREFIX}CDB 100% CDI`;
 export const LCI_NAME = `${E2E_PREFIX}LCI 90% CDI`;
 export const TESOURO_NAME = `${E2E_PREFIX}Tesouro IPCA+ 6%`;
+/** Um CDB com um depósito de sete dígitos (R$ 1.234.567,89): o pior caso de largura da tabela "Seus depósitos" (QA-W3-04). */
+export const SEVEN_DIGITS_NAME = `${E2E_PREFIX}CDB sete dígitos`;
 
 /**
  * O CDB tem dois depósitos: o antigo já está na última faixa de IR e o recente está no IOF em `FIXED_DATE` (29 dias),
  * o que faz a tela mostrar a linha e a dica do IOF. A LCI não tem Imposto de Renda. O Tesouro IPCA+ está antes do
- * vencimento (asterisco e nota, CA-17).
+ * vencimento (asterisco e nota, CA-17). O CDB de sete dígitos só existe para provar a largura da tabela (QA-W3-04).
  */
 export const SEED_ASSETS: readonly SeedAsset[] = [
   {
@@ -69,5 +71,15 @@ export const SEED_ASSETS: readonly SeedAsset[] = [
     issueDate: '2025-03-03',
     maturityDate: '2040-05-15',
     deposits: [{ investedAmount: 3000, applicationDate: '2025-04-01' }],
+  },
+  {
+    name: SEVEN_DIGITS_NAME,
+    issuer: 'Banco E2E',
+    assetType: 'Cdb',
+    indexType: 'Cdi',
+    rate: 100,
+    issueDate: '2025-01-02',
+    maturityDate: '2035-01-02',
+    deposits: [{ investedAmount: 1234567.89, applicationDate: '2025-02-03' }],
   },
 ];

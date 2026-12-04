@@ -21,6 +21,9 @@ export function projectedNotice(usedDate: string): string {
 export const MATURITY_PROJECTED_NOTICE =
   'Supomos que o CDI e a inflação mais recentes se mantêm até o vencimento. É uma estimativa, não uma garantia.';
 
+/** Erro de conexão só do cartão "No vencimento" (R-04): a mensagem da lista de investimentos não cabe numa tela de um só. */
+export const MATURITY_ERROR_MESSAGE = 'Não conseguimos calcular o valor no vencimento.';
+
 /** Investimento que venceu na data usada (RN-02): a API devolve os valores do vencimento. */
 export function maturedNotice(maturityDate: string): string {
   return `Venceu em ${dateOnly.transform(maturityDate)}. Os valores acima são os do vencimento.`;

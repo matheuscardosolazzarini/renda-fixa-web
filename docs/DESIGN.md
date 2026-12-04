@@ -147,8 +147,11 @@ Regras:
 | `--content-max` | 1120px, com 32px de margem lateral |
 | `--touch-min` | 44px |
 
-- Breakpoints: até 640px é celular (navegação embaixo, tabelas viram cards, número dominante em 40px); acima disso,
-  desktop com abas no topo.
+- Breakpoints: até 640px é celular (navegação embaixo, número dominante em 40px); acima disso, desktop com abas no topo.
+  A tabela de dados (`rf-table`) não segue esse limite: ela vira cards quando o `rf-table` tem 44rem ou menos de largura
+  (container query, que acompanha a fonte do navegador). Com a fonte padrão isso vale em janelas de até ~780px (celular e
+  tablet em retrato); com a fonte em 200%, sempre, no Detalhe (QA-W3-04). Os sete dígitos de um depósito são só a
+  justificativa do valor de 44rem (a coluna do valor precisa caber), não uma condição.
 - Sem sombra. A profundidade vem da superfície (`--color-surface`) e da borda.
 
 ## 7. Linguagem
@@ -250,10 +253,16 @@ de ponta a ponta e visuais rodam com esse modo ligado (seção 12), então nenhu
 
 Feitos na W3:
 
-- `rf-table`: tabela de dados que vira cards no celular. Cada `<td>` leva `data-label` com o nome da coluna, e o cartão
-  tem `role="table"`, `row`, `columnheader` e `cell` explícitos (o `display` muda a semântica no Chromium e no WebKit).
+- `rf-table`: tabela de dados que vira cards quando o `rf-table` tem 44rem ou menos de largura (container query): com a
+  fonte padrão, em janelas de até ~780px (celular e tablet em retrato); com a fonte em 200%, sempre no Detalhe. Sete
+  dígitos é só a justificativa do valor de 44rem, não condição. Cada `<td>` leva `data-label` com o nome da coluna, e
+  o cartão tem `role="table"`, `row`, `columnheader` e `cell` explícitos (o `display` muda a semântica no Chromium e no
+  WebKit); os papéis acompanham o layout que o CSS escolheu.
 - `rf-tax-ruler`: a régua da tabela regressiva de IR, com as quatro faixas da RN-03 no texto ("até 180 dias", "de 181 a
-  360 dias", "de 361 a 720 dias", "depois de 720 dias") e "você está aqui" na faixa da alíquota do depósito.
+  360 dias", "de 361 a 720 dias", "depois de 720 dias") e "você está aqui" na faixa da alíquota do depósito. Em cores
+  forçadas (`forced-colors`) as faixas passadas são cheias em `CanvasText`, a atual é cheia em `Highlight` e ganha um
+  contorno afastado da barra (diferença de forma, que não depende da cor do sistema: no tema claro `Highlight` e
+  `CanvasText` quase se confundem), e a futura tem só o contorno tracejado.
 - `rf-reference-date`: o seletor de data da Início e do Detalhe.
 
 Movido para a W5, com os gráficos mensais: gráfico de projeção do Detalhe (decisão 1 da spec da W3, 30/11/2026). Ainda

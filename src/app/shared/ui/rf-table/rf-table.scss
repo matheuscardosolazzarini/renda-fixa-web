@@ -15,15 +15,21 @@
   white-space: nowrap;
 }
 
+// O host é o container da container query (`bp.table-cards`): o layout de cartões depende da largura DELE. Uma container query
+// não alcança o próprio container, por isso a borda, o raio e o corte ficam na moldura (`.rf-table__frame`), que muda junto.
 .rf-table {
-  position: relative;
   display: block;
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-card);
+  container: rf-table / inline-size;
   color: var(--color-text);
   font-family: var(--font-family-body);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
+}
+
+.rf-table__frame {
+  position: relative;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
   overflow: hidden;
 
   table {
@@ -103,10 +109,10 @@
   color: var(--color-accent);
 }
 
-// Até 640px cada linha vira um cartão. O `display` das partes da tabela muda, e é por isso que o componente escreve os
-// papéis (`role`) na tabela projetada: sem eles o leitor de tela perderia a tabela.
-@include bp.mobile {
-  .rf-table {
+// Quando o espaço do componente não comporta a tabela, cada linha vira um cartão. O `display` das partes da tabela muda, e é
+// por isso que o componente escreve os papéis (`role`) na tabela projetada: sem eles o leitor de tela perderia a tabela.
+@include bp.table-cards {
+  .rf-table__frame {
     border: 0;
     border-radius: var(--radius-none);
     overflow: visible;

@@ -29,12 +29,20 @@ export default defineConfig({
   },
   projects: [
     // Não precisa da stack: Storybook, shell, movimento, fontes, teclado dos componentes, R1 e R2 e o servidor estático.
+    // Os specs `tabela-fonte-grande` usam o fixture `e2e/support/fonte-do-navegador.ts` com o canal `chromium` (Chromium
+    // completo, que lê a fonte do perfil): exige `npx playwright install chromium` sem `--only-shell`.
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: WITHOUT_API_STACK },
-    // T-124 e T-125 (a tabela em cartão) também no Firefox (RNF-02). Sem a stack: a tabela é lida no Storybook.
+    // T-124 e T-125 (a tabela em cartão) e as cores forçadas (QA-W3-05) também no Firefox (RNF-02).
+    // Sem a stack: lidos no Storybook. O `tabela-fonte-grande` usa o mesmo fixture (`fonte-do-navegador.ts`), que sobe o
+    // Firefox com a fonte nas preferências.
     {
       name: 'firefox-componentes',
       use: { ...devices['Desktop Firefox'] },
-      testMatch: '**/componentes/tabela.spec.ts',
+      testMatch: [
+        '**/componentes/tabela.spec.ts',
+        '**/componentes/tabela-fonte-grande.spec.ts',
+        '**/componentes/cores-forcadas.spec.ts',
+      ],
     },
     { name: 'api-pronta', use: { ...devices['Desktop Chrome'] }, testMatch: '**/api-pronta/**/*.spec.ts' },
     {
@@ -51,6 +59,8 @@ export default defineConfig({
       dependencies: ['api-vazia'],
       fullyParallel: false,
     },
+    // O `api/tabela-fonte-grande.spec.ts` usa o fixture `e2e/support/fonte-do-navegador.ts` com o canal `chromium` (Chromium
+    // completo; exige `npx playwright install chromium` sem `--only-shell`).
     {
       name: 'chromium-api',
       use: { ...devices['Desktop Chrome'] },

@@ -51,42 +51,74 @@ class TableHost {
 })
 class OwnRoleHost {}
 
-interface MediaStub {
-  setMatches(matches: boolean): void;
+@Component({
+  selector: 'rf-table-optional-host',
+  imports: [RfTable],
+  template: `
+    <rf-table>
+      @if (hasTable()) {
+        <table>
+          <tbody>
+            <tr>
+              <td data-label="Depósito">R$ 10.000,00</td>
+            </tr>
+          </tbody>
+        </table>
+      }
+    </rf-table>
+  `,
+})
+class OptionalTableHost {
+  readonly hasTable = signal(false);
+}
+
+interface LayoutStub {
+  /** Muda o layout da tabela (cartões ou tabela) e avisa os observadores de tamanho, como o navegador faria. */
+  setCards(cards: boolean): void;
   restore(): void;
 }
 
-const CARD_QUERY = '(max-width: 640px)';
-
-/** O jsdom não tem `matchMedia`: o teste diz se a janela está no layout de cartão e pode mudar de ideia. */
-function stubCardLayout(initial: boolean): MediaStub {
-  const original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
-  let matches = initial;
-  const listeners = new Set<() => void>();
-  Object.defineProperty(window, 'matchMedia', {
-    configurable: true,
-    writable: true,
-    value: (query: string) => ({
-      get matches() {
-        return query === CARD_QUERY && matches;
-      },
-      media: query,
-      addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
-      removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
-    }),
-  });
+/**
+ * O jsdom não faz layout nem container query. O teste diz em qual layout a tabela está pelo mesmo sinal que o componente
+ * lê no navegador, o `display` calculado da `<table>` (`block` nos cartões), e dispara o `ResizeObserver` falso.
+ */
+function stubLayout(initialCards: boolean): LayoutStub {
+  const original = Object.getOwnPropertyDescriptor(window, 'ResizeObserver');
+  const callbacks = new Set<() => void>();
+  class FakeResizeObserver {
+    constructor(callback: () => void) {
+      callbacks.add(callback);
+    }
+    observe(): void {
+      // O disparo é do teste.
+    }
+    unobserve(): void {
+      // Nada a soltar.
+    }
+    disconnect(): void {
+      // Nada a soltar.
+    }
+  }
+  Object.defineProperty(window, 'ResizeObserver', { configurable: true, writable: true, value: FakeResizeObserver });
+  const style = document.createElement('style');
+  document.head.append(style);
+  const setCards = (cards: boolean): void => {
+    style.textContent = cards ? 'rf-table table { display: block; }' : 'rf-table table { display: table; }';
+  };
+  setCards(initialCards);
   return {
-    setMatches(value) {
-      matches = value;
-      listeners.forEach((listener) => {
-        listener();
+    setCards(cards) {
+      setCards(cards);
+      callbacks.forEach((callback) => {
+        callback();
       });
     },
     restore() {
+      style.remove();
       if (original) {
-        Object.defineProperty(window, 'matchMedia', original);
+        Object.defineProperty(window, 'ResizeObserver', original);
       } else {
-        Reflect.deleteProperty(window, 'matchMedia');
+        Reflect.deleteProperty(window, 'ResizeObserver');
       }
     },
   };
@@ -130,16 +162,16 @@ describe('RfTable', () => {
     expect(frame?.classList.contains('rf-table--caption-visible')).toBe(true);
   });
 
-  describe('no layout de cartão (até 640 px)', () => {
-    let media: MediaStub;
+  describe('no layout de cartão (o espaço do rf-table não comporta a tabela)', () => {
+    let layout: LayoutStub;
 
     afterEach(() => {
-      media.restore();
+      layout.restore();
     });
 
     it('põe os papéis table, rowgroup, row, columnheader e cell explícitos na tabela projetada (T-124)', async () => {
       // Arrange
-      media = stubCardLayout(true);
+      layout = stubLayout(true);
 
       // Act
       const { root } = await render();
@@ -154,7 +186,7 @@ describe('RfTable', () => {
 
     it('dá os papéis também às linhas que chegam depois (T-124)', async () => {
       // Arrange
-      media = stubCardLayout(true);
+      layout = stubLayout(true);
       const { fixture, root } = await render();
 
       // Act
@@ -171,13 +203,13 @@ describe('RfTable', () => {
 
     it('tira os papéis quando a janela volta ao layout de tabela, e põe de novo ao voltar ao cartão (T-124)', async () => {
       // Arrange
-      media = stubCardLayout(true);
+      layout = stubLayout(true);
       const { root } = await render();
 
       // Act
-      media.setMatches(false);
+      layout.setCards(false);
       const afterDesktop = roleOf(root, 'table, thead, tbody, tr, th, td');
-      media.setMatches(true);
+      layout.setCards(true);
       const afterCard = roleOf(root, 'table');
 
       // Assert
@@ -187,14 +219,14 @@ describe('RfTable', () => {
 
     it('respeita o papel que o consumidor já tinha posto', async () => {
       // Arrange
-      media = stubCardLayout(true);
+      layout = stubLayout(true);
       const fixture = TestBed.createComponent(OwnRoleHost);
       await fixture.whenStable();
       const root = fixture.nativeElement as HTMLElement;
       const roleBefore = root.querySelector('td')?.getAttribute('role');
 
       // Act
-      media.setMatches(false);
+      layout.setCards(false);
 
       // Assert
       expect(roleBefore).toBe('gridcell');
@@ -203,22 +235,42 @@ describe('RfTable', () => {
     });
   });
 
-  it('no layout de tabela (acima de 640 px) a tabela nativa fica sem papel explícito (T-125)', async () => {
+  it('no layout de tabela a tabela nativa fica sem papel explícito (T-125)', async () => {
     // Arrange
-    const media = stubCardLayout(false);
+    const layout = stubLayout(false);
 
     // Act
     const { root } = await render();
 
     // Assert
     expect(roleOf(root, 'table, thead, tbody, tr, th, td').every((role) => role === null)).toBe(true);
-    media.restore();
+    layout.restore();
   });
 
-  it('numa janela sem matchMedia deixa a tabela nativa como está', async () => {
+  it('sem <table> projetada não lança e não escreve papel; quando a tabela chega, ela ganha os papéis do cartão', async () => {
     // Arrange
-    const original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
-    Reflect.deleteProperty(window, 'matchMedia');
+    const layout = stubLayout(true);
+    const fixture = TestBed.createComponent(OptionalTableHost);
+    const root = fixture.nativeElement as HTMLElement;
+
+    // Act
+    await fixture.whenStable();
+    const rolesWithoutTable = root.querySelectorAll('[role]').length;
+    fixture.componentInstance.hasTable.set(true);
+    await fixture.whenStable();
+    await Promise.resolve();
+
+    // Assert
+    expect(root.querySelector('rf-table')).not.toBeNull();
+    expect(rolesWithoutTable).toBe(0);
+    expect(roleOf(root, 'table')).toEqual(['table']);
+    layout.restore();
+  });
+
+  it('numa janela sem ResizeObserver deixa a tabela nativa como está', async () => {
+    // Arrange
+    const original = Object.getOwnPropertyDescriptor(window, 'ResizeObserver');
+    Reflect.deleteProperty(window, 'ResizeObserver');
 
     // Act
     const { root } = await render();
@@ -226,7 +278,7 @@ describe('RfTable', () => {
     // Assert
     expect(roleOf(root, 'table')).toEqual([null]);
     if (original) {
-      Object.defineProperty(window, 'matchMedia', original);
+      Object.defineProperty(window, 'ResizeObserver', original);
     }
   });
 });

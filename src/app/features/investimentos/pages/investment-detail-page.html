@@ -75,7 +75,7 @@
       <rf-detail-maturity
         [projection]="maturityProjection()"
         [maturityDate]="asset_.maturityDate"
-        [errorMessage]="maturityError()?.message ?? null"
+        [errorMessage]="maturityErrorMessage()"
         [approximate]="maturityApproximate()"
         (retry)="retryMaturity()"
       />

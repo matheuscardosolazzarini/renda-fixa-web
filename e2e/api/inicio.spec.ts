@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { brDate, getSummary, money } from '../support/api';
-import { CDB_NAME, FIXED_DATE, FUTURE_DATE, LCI_NAME, TESOURO_NAME } from '../support/e2e-data';
+import { CDB_NAME, FIXED_DATE, FUTURE_DATE, LCI_NAME, SEED_ASSETS, TESOURO_NAME } from '../support/e2e-data';
 import { collectConsoleProblems, findAsset, tabTo } from '../support/navegacao';
 import { APP_URL } from '../support/servers';
 
@@ -38,7 +38,7 @@ test.describe('Início com dados', () => {
     await expect(page.locator('rf-notice')).toHaveCount(0);
 
     // Assert: um cartão por investimento, com o nome e o valor da API
-    expect(summary.byAsset).toHaveLength(3);
+    expect(summary.byAsset).toHaveLength(SEED_ASSETS.length);
     const cards = page.getByRole('list').filter({ hasText: 'recebe' }).getByRole('listitem');
     await expect(cards).toHaveCount(summary.byAsset.length);
     for (const item of summary.byAsset) {

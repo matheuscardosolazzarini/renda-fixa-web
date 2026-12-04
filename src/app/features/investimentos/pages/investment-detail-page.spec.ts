@@ -522,6 +522,27 @@ describe('InvestmentDetailPage', () => {
       expect(spoken(maturityCard(root)?.querySelector('rf-amount'))).toBe(`cerca de ${money('1.673,40')}`);
     });
 
+    it('R-04 erro de conexão só na projeção do vencimento: o cartão diz que não conseguiu calcular o valor no vencimento', async () => {
+      // Arrange
+      const { harness, root } = await open(`/investimentos/${ASSET_ID}`);
+      assetRequest().flush(successEnvelope(exampleAsset()));
+      projectionRequest(null).flush(successEnvelope(exampleAssetProjectionWithTwoDeposits()));
+      await settle(harness);
+
+      // Act
+      const [maturity] = maturityRequests();
+      maturity.error(new ProgressEvent('error'));
+      await settle(harness);
+
+      // Assert: texto próprio do cartão, não o da lista de investimentos; o resto da tela continua
+      const card = maturityCard(root);
+      expect(text(card?.querySelector('[role="alert"]') ?? null)).toBe(
+        'Não conseguimos calcular o valor no vencimento.',
+      );
+      expect(text(card)).not.toContain('seus investimentos');
+      expect(spoken(heroAmount(root))).toBe(money('1.587,71'));
+    });
+
     it('enquanto o vencimento carrega, o cartão mostra o esqueleto e o resto da tela já aparece', async () => {
       // Arrange
       const { harness, root } = await open(`/investimentos/${ASSET_ID}`);
@@ -1069,6 +1090,41 @@ describe('InvestmentDetailPage', () => {
     });
   });
 
+  describe('id que não é um GUID (QA-W3-01)', () => {
+    it.each<[string, string]>([
+      ['abc', 'abc'],
+      ['0', '0'],
+      ['-1', '-1'],
+      ['espaço (%20)', '%20'],
+      ['500 caracteres', 'a'.repeat(500)],
+      ['byte nulo (%00)', '%00'],
+      ['GUID com um dígito a menos', '24e7dc84-5fd4-4f14-91de-7a2e4156cad'],
+    ])('trata o id %s como investimento não encontrado, sem chamar a API', async (_name, id) => {
+      // Arrange e Act
+      const { root } = await open(`/investimentos/${id}?data=2026-09-01`);
+
+      // Assert
+      httpMock.expectNone(() => true);
+      expect(text(root.querySelector('h1'))).toBe('Investimento não encontrado');
+      expect(text(root)).toContain('Não encontramos este investimento.');
+      expect(buttonNamed(root, 'Ir para o início')?.getAttribute('href')).toBe('/inicio?data=2026-09-01');
+      expect(buttonNamed(root, 'Tentar de novo')).toBeUndefined();
+      expect(TestBed.inject(Title).getTitle()).toBe('Investimento não encontrado — Rende');
+      expect(root.querySelector('[role="alert"]')).toBeNull();
+      expect(root.querySelector('input[type="date"]')).toBeNull();
+    });
+
+    it('aceita o GUID em maiúsculas e chama a API', async () => {
+      // Arrange e Act
+      await open(`/investimentos/${ASSET_ID.toUpperCase()}`);
+
+      // Assert: a API aceita as maiúsculas; o pedido sai com o id como veio
+      const upper = ASSET_ID.toUpperCase();
+      httpMock.expectOne((req) => req.url === `/api/Assets/${upper}`);
+      httpMock.expectOne((req) => req.url === `/api/Assets/${upper}/projection`);
+    });
+  });
+
   describe('erro de leitura (CA-05, T-145)', () => {
     const MESSAGE = 'Não há cotação do CDI para 02/11/2026. Escolha outra data.';
 
@@ -1291,6 +1347,27 @@ describe('InvestmentDetailPage', () => {
       expect(dateInput(root)).toBe(input);
       expect(document.activeElement).toBe(input);
       expect(buttonNamed(root, 'Ver os valores mais recentes')).toBeUndefined();
+    });
+
+    it('retira ?data=2025-02-29 (formato certo, dia que não existe) da URL com replaceUrl e pede a projeção sem data', async () => {
+      // Arrange
+      const navigate = vi.spyOn(router, 'navigate');
+
+      // Act
+      const { harness } = await open(`/investimentos/${ASSET_ID}?data=2025-02-29`);
+
+      // Assert
+      assetRequest().flush(successEnvelope(exampleAsset()));
+      projectionRequest(null).flush(successEnvelope(exampleAssetProjectionWithTwoDeposits()));
+      await settle(harness);
+      maturityRequests().forEach((request) => {
+        request.flush(successEnvelope(exampleMaturityProjection()));
+      });
+      expect(router.url).toBe(`/investimentos/${ASSET_ID}`);
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { data: null }, replaceUrl: true }),
+      );
     });
 
     it('retira ?data=30-10-2026 da URL com replaceUrl e pede a projeção sem data', async () => {

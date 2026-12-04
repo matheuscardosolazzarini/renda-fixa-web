@@ -262,3 +262,40 @@ test('investimento inexistente (404 da API): o <h1>, a frase, o título da aba e
   await expect(page.getByRole('link', { name: 'Ir para o início' })).toHaveAttribute('href', '/inicio');
   await expect(page).toHaveTitle('Investimento não encontrado — Rende');
 });
+
+// QA-W3-01: um id que não é GUID é "não encontrado" sem perguntar à API (que responderia 400 com texto técnico).
+for (const [name, id] of [
+  ['abc', 'abc'],
+  ['0', '0'],
+  ['-1', '-1'],
+  ['espaço', '%20'],
+  ['500 caracteres', 'a'.repeat(500)],
+  ['byte nulo', '%00'],
+] as const) {
+  test(`um id que não é GUID (${name}) mostra "Investimento não encontrado", sem Tentar de novo e sem chamar a API`, async ({
+    page,
+  }) => {
+    // Arrange
+    const apiCalls: string[] = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/api/')) {
+        apiCalls.push(request.url());
+      }
+    });
+
+    // Act
+    await page.goto(`${APP_URL}/investimentos/${id}?data=${FIXED_DATE}`);
+
+    // Assert
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Investimento não encontrado');
+    await expect(page.getByText('Não encontramos este investimento.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ir para o início' })).toHaveAttribute(
+      'href',
+      `/inicio?data=${FIXED_DATE}`,
+    );
+    await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page).toHaveTitle('Investimento não encontrado — Rende');
+    expect(apiCalls).toEqual([]);
+  });
+}
