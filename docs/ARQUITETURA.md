@@ -227,7 +227,10 @@ ambiente no contêiner.
 
 ### D-16 — Entrega igual à da API
 
-- CI em todo PR para a `main`, protegida por ruleset como na API.
+- CI em duas camadas (decisão de 03/12/2026). O job `rapido` (formatação, lint, Stylelint, tipos, contrato, Vitest com
+  cobertura, build, orçamento, contraste e recursos externos) roda em todo push de qualquer branch, para a branch de
+  trabalho ter retorno antes de existir o PR. O job `completo` ("Build e testes": Storybook e ponta a ponta, sem e com a
+  API) só roda no PR para a `main` e na `main`, que é protegida por ruleset como na API e exige esse check.
 - Release em cada merge: imagem Nginx no GHCR com a tag do SHA, smoke test com a stack completa no runner e `latest` só
   depois do smoke, só na `main`.
 - As mesmas práticas da F8 da API: actions fixadas por SHA, `persist-credentials: false`, permissões mínimas, `zizmor`

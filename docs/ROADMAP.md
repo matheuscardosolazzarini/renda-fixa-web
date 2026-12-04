@@ -120,7 +120,8 @@ de rota desconhecida (os dois últimos decididos em 16/11/2026, na aprovação d
 Evidência em `VALIDACAO-W3.md` (01/12/2026, APROVADA; verificação após as correções do QA em 03/12/2026, APROVADA) e
 `QA-W3.md`. Também fechados na W3: R1 (fontes em `rem`), R2 (foco no `<h1>`), Firefox com as jornadas (RNF-02), a
 metade dos números do CA-26, timeout com a mensagem de conexão e cobertura por pasta (W1). Os workflows novos
-(`ci.yml` e `e2e-latest.yml`) só rodam no GitHub depois do push; `actionlint` e `zizmor` ainda não foram rodados.
+(`ci.yml` e `e2e-latest.yml`) só rodam no GitHub depois do push; `actionlint` 1.7.12 e `zizmor` 1.33.1 (modo offline) limpos nos dois em 03/12/2026, depois da
+separação do CI em `rapido` e `completo` (D-16).
 
 **QA exploratório da W3 (03/12/2026, `docs/QA-W3.md`), decisões do Matheus:**
 

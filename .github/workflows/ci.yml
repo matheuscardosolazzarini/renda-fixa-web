@@ -1,8 +1,15 @@
 name: CI
 
+# Duas camadas (D-16, decisão de 03/12/2026):
+# - `rapido` roda em todo push de qualquer branch, no PR e na main: retorno em poucos minutos enquanto se trabalha.
+# - `completo` (o check exigido pelo ruleset da main, de nome "Build e testes") só roda no PR para a main e no push
+#   para a main: Storybook e ponta a ponta, inclusive contra a API com a importação do Banco Central (L-06), que
+#   pesam demais para cada push de trabalho.
+# Com o PR aberto, um push na branch roda o `rapido` duas vezes (push e pull_request) e o `completo` uma vez (no
+# pull_request, que testa o resultado do merge com a main).
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     branches: [main]
   # Permite que um workflow de release reaproveite estes mesmos passos como pré-condição da imagem.
@@ -13,20 +20,17 @@ on:
 permissions:
   contents: read
 
-# Um PR novo cancela a execução anterior do mesmo PR, economizando minutos do runner. Na main
-# não se cancela: cada merge precisa de uma execução concluída, e cancelar deixaria o commit sem CI.
+# Um push novo no mesmo PR ou na mesma branch de trabalho cancela a execução anterior, economizando minutos do runner.
+# Na main não se cancela: cada merge precisa de uma execução concluída, e cancelar deixaria o commit sem CI.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  build-and-test:
-    name: Build e testes
+  rapido:
+    name: Verificações rápidas
     runs-on: ubuntu-latest
-    # Teto de segurança. Subiu de 30 para 45 com o ponta a ponta contra a API: o pull das imagens do GHCR, a espera de
-    # até 3 minutos pela importação do Banco Central e o Firefox somam tempo. Um travamento ainda não consome o runner
-    # por horas.
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -84,6 +88,41 @@ jobs:
       - name: Recursos externos
         run: npm run check:no-external
 
+  completo:
+    # O nome continua o do job único de antes: é o check que o ruleset da main exige.
+    name: Build e testes
+    needs: rapido
+    # Só no PR para a main e na main (push ou chamada pelo release). Em push de branch de trabalho, fica de fora.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Teto de segurança: o pull das imagens do GHCR, a espera de até 3 minutos pela importação do Banco Central e o
+    # Firefox somam tempo. Um travamento ainda não consome o runner por horas.
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nenhum passo faz git push; sem isso o token ficaria gravado em .git/config.
+          persist-credentials: false
+
+      # Node vem do .nvmrc, a mesma versão usada na máquina do desenvolvedor. O cache do npm
+      # reaproveita downloads entre execuções, guiado pelo package-lock.json.
+      - name: Configurar Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # O `npm ci` instala exatamente o package-lock.json. O script `prepare` do Husky roda aqui
+      # e só configura o core.hooksPath, sem efeito no runner.
+      - name: Instalar dependências
+        run: npm ci
+
+      # O Playwright sobe o app e o Storybook a partir destes builds (playwright.config.ts). Cada job roda num runner
+      # novo, então o build do `rapido` não chega aqui.
+      - name: Build de produção
+        run: npm run build
+
       # Compila o Storybook estático. O Playwright sobe essa saída para checar as histórias no navegador.
       - name: Build do Storybook
         run: npm run build-storybook
@@ -93,8 +132,6 @@ jobs:
         run: npx playwright install --with-deps chromium firefox
 
       # Projetos que não precisam da API (Storybook, shell, movimento, teclado dos componentes e a tabela no Firefox).
-      # Só roda o Playwright sobre os builds já feitos (dist e storybook-static), sem refazê-los.
-      # O `e2e:full`, que também constrói, fica fora do CI.
       - name: Testes ponta a ponta sem API
         run: npm run test:e2e
 
@@ -106,7 +143,8 @@ jobs:
         run: npm run e2e:api
 
       # Rede de segurança: o script já derruba a stack, mas se o job for cancelado no meio do passo anterior, este
-      # passo garante o `down -v` do Compose da stack de teste (projeto `rende-e2e`, o mesmo do `e2e-latest.yml`). Não toca no Compose da renda-fixa-api.
+      # passo garante o `down -v` do Compose da stack de teste (projeto `rende-e2e`, o mesmo do `e2e-latest.yml`). Não
+      # toca no Compose da renda-fixa-api.
       - name: Derrubar a stack de teste
         if: always()
         run: docker compose -f e2e/compose.yml -p rende-e2e down -v --remove-orphans
