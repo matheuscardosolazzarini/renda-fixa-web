@@ -38,6 +38,7 @@ test.describe('Início com dados', () => {
     await expect(page.locator('rf-notice')).toHaveCount(0);
 
     // Assert: um cartão por investimento, com o nome e o valor da API
+    // J-01 já tem um investimento, mas seu depósito é posterior à FIXED_DATE, então o resumo só traz os ativos da W3.
     expect(summary.byAsset).toHaveLength(SEED_ASSETS.length);
     const cards = page.getByRole('list').filter({ hasText: 'recebe' }).getByRole('listitem');
     await expect(cards).toHaveCount(summary.byAsset.length);

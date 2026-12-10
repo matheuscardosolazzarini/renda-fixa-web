@@ -77,12 +77,14 @@ Fonte: `POST /api/assets`, depois `POST /api/positions`; na edição, `GET` e `P
 
 - Campos: como você quer chamar este investimento, onde está (emissor), tipo (CDB, LCI, LCA, Tesouro), como ele rende
   (taxa fixa, uma porcentagem do CDI, inflação mais uma taxa), a taxa, emissão e vencimento. No cadastro, o valor e a
-  data do primeiro depósito.
+  data do primeiro depósito, que é opcional: a caixa "Registrar também o primeiro depósito" vem marcada, e desmarcada
+  cadastra só o investimento (decisão do Matheus de 08/12/2026).
 - O rótulo da taxa muda com o indexador: "% ao ano", "% do CDI" ou "inflação + % ao ano".
 - Na edição, tipo e indexador aparecem e não mudam (`UpdateAssetRequest`).
 - Cadastro e primeiro depósito são duas chamadas. Se a segunda falhar, o investimento fica salvo e a tela diz isso, com
   atalho para a tela de depósito já preenchida (`DESIGN.md`, seção 8).
-- Exclusão com confirmação. A API recusa investimento com depósitos; a mensagem dela aparece.
+- Exclusão com confirmação, na tela de edição, depois do formulário (decisão do Matheus de 08/12/2026): a lista e o
+  Detalhe não têm botão de excluir. A API recusa investimento com depósitos; a mensagem dela aparece.
 
 ### Detalhe do investimento — `/investimentos/:id`
 
@@ -104,8 +106,10 @@ Fonte: `GET /api/assets/{id}/projection?referenceDate=` (RN-14) e `GET /api/asse
 Fonte: `GET/POST /api/positions` e `GET /api/assets`.
 
 - Lista com investimento, valor e data, do mais recente para o mais antigo, cruzando com `/api/assets` (L-02).
-- Registro: investimento (busca por nome), valor e data. Vindo do Detalhe, o investimento já vem escolhido. O 400 da
-  RN-05 (depósito antes da emissão) aparece no formulário, com a data e o que fazer.
+- Registro: investimento (`<select>` nativo, com a lista em ordem alfabética; decisão do Matheus de 08/12/2026, que troca
+  a busca por nome), valor e data. Vindo do Detalhe, o investimento já vem escolhido. A RN-05 (depósito fora da vigência
+  do investimento) aparece no campo da data, com a data e o que fazer; o front confere antes de chamar a API, e o 400 da
+  API aparece no mesmo lugar.
 
 ### CDI e inflação — `/cdi-e-inflacao`
 
@@ -222,6 +226,7 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 | UI-08 | A data de referência escolhida vale para Início, Investimentos e Detalhe e fica na URL (D-09). |
 | UI-09 | Campo nulo da API não vira texto inventado. "Cai para", "deixa de ser cobrado" e "cerca de" só aparecem quando o campo correspondente vem preenchido ou verdadeiro. |
 | UI-10 | Valor de dinheiro digitado aceita "1.234,56" e "1234,56" e vai à API como string decimal com ponto, sem passar por `number`. |
+| UI-11 | Escritas (decisões do Matheus de 08/12/2026, F14 da API). Enquanto a requisição está em andamento, o botão de envio fica bloqueado e um segundo envio não sai. Nenhum erro apaga o que foi digitado. 409 (duas escritas disputando o mesmo investimento, em `POST /api/positions`, `PUT` e `DELETE /api/assets/{id}`): mensagem pedindo para tentar de novo. 429 (limite de escritas, com `Retry-After`): mensagem pedindo para aguardar alguns instantes, sem contagem. 400 da RN-19 (teto da taxa): a mensagem da API aparece no campo da taxa. Sem resposta numa escrita: mensagem da própria operação, que não diz que os dados estão salvos. |
 
 ## Contrato consumido
 
@@ -240,6 +245,16 @@ Snapshot em `openapi/renda-fixa-api.json` (D-05), atualizado para o contrato da 
   - `isEstimated` existe só por posição, em `positions`. O consolidado tem `isProjected` na raiz. A projeção por título
     não tem nenhum dos dois na raiz: a tela detecta pelos itens (comentário do DTO).
   - `positions` vazio com data escolhida não é primeira visita (CA-02): a carteira estava vazia naquela data (RN-14).
+- F14 (merge `f79aaa5`, 08/12/2026), consumida na W4:
+  - 409 em `POST /api/positions`, `PUT /api/assets/{id}` e `DELETE /api/assets/{id}` quando duas escritas disputam o
+    mesmo título (RN-06 sob concorrência). Repetir resolve.
+  - 429 em toda escrita acima do limite por IP (padrão 30 por minuto, `RateLimiting:WritesPerMinute`), com
+    `Retry-After`. O ponta a ponta do front sobe a API com 1000 (`e2e/compose.yml`).
+  - RN-19: teto da taxa por indexador (`PreFixed` e `Ipca` até 100, `Cdi` até 500), 400 no cadastro e na edição.
+  - Tratamento na tela: UI-11.
+- Os decimais das requisições (`rate`, `investedAmount`) vão como string JSON (UI-10). A API aceita: usa os padrões Web
+  do ASP.NET Core, que leem número de string (conferido em 08/12/2026). O `schema.ts` os tipa como `number`; o tipo do
+  corpo na feature troca só esses campos.
 - `GET /health` responde texto `Healthy`, fora do envelope.
 
 ## Lacunas da API
@@ -254,7 +269,7 @@ Mudanças na API seguem o fluxo da própria API (spec, testes, PR), nunca a part
 | L-04 | O Swagger só existe em `Development` | **Aceita** (D-05): o snapshot é baixado da API do Compose |
 | L-05 | As barras mensais do CDI precisam da variação de cada mês, e somar ou compor as taxas diárias no front seria cálculo (D-07) | **Aberta.** Até decidir, cada barra usa uma chamada ao acumulado do mês (`/accumulated` com o primeiro e o último dia); o IPCA já é mensal na série. Decidir na W5 se vale um endpoint mensal na API |
 | L-06 | A API busca as cotações no SGS do Banco Central por um endereço fixo no código (`SgsIndexRateProvider`). O ponta a ponta do front depende do site real para ter dados | **Aceita na W3** (decisão de 30/11/2026): o teste espera a importação por até 3 minutos e falha dizendo o motivo. Plano B, se o CI ficar instável: a API passa a ler a URL do SGS da configuração (fluxo da API) e o ponta a ponta sobe um servidor falso com respostas gravadas |
-| L-07 | O 400 de cotação ausente traz, na `message`, o id da posição e a chave de configuração da API. Exemplo real: "Posição d281717c-e602-4bc8-a5c0-236080a8a156 (título 'QA-F12A CDI110 alterado'): Cotação de CDI ausente para 2026-11-27. A importação de cotações pode estar desligada (IndexRatesImport:Enabled) ou ainda não ter rodado." É texto técnico para uma pessoa leiga | **Aceita na W3** (aberta em 01/12/2026; decisão do Matheus em 01/12/2026, rodada 3). O texto técnico da API (ID da posição, a chave `IndexRatesImport:Enabled` e a data em ISO) aparece como está na tela. O front mostra a `message` como a D-06 manda e, pela UI-05, oferece "Escolher outra data", botão que fica como está. Quem corrige é a API, pelo fluxo dela (D-01): uma mensagem sem GUID nem chave de configuração (por exemplo, "Ainda não temos a cotação do CDI para 27/11/2026. Escolha outra data."). Nada a fazer no front **Ampliada em 03/12/2026 (QA exploratório da W3, R-03; decisão do Matheus):** o mesmo vale para as outras mensagens de 400 que o front mostra como estão (D-06): (a) as de identificador em inglês, como "O valor do campo 'referenceDate' é inválido." (data de formato certo e dia que não existe, caso que o front agora filtra antes, ver `parseReferenceDate`) e "O valor do campo 'id' é inválido." (id que não é GUID, que o front agora trata como "não encontrado" sem chamar a API); (b) as que citam o id da posição e datas ISO; (c) a de data fora do calendário, "Data 2051-06-01 fora do período coberto pelo calendário (2020-01-01 a 2050-12-31).", que cita a data de vencimento de **outro** investimento da carteira (no consolidado, uma data pedida como `2099-12-31` faz a API reclamar do vencimento de um investimento, não da data pedida). Quem corrige é a API (D-01): mensagens em português, sem identificador de campo, sem GUID e dizendo a data pedida. Nada a fazer no front além do que já filtra |
+| L-07 | O 400 de cotação ausente traz, na `message`, o id da posição e a chave de configuração da API. Exemplo real: "Posição d281717c-e602-4bc8-a5c0-236080a8a156 (título 'QA-F12A CDI110 alterado'): Cotação de CDI ausente para 2026-11-27. A importação de cotações pode estar desligada (IndexRatesImport:Enabled) ou ainda não ter rodado." É texto técnico para uma pessoa leiga | **Aceita na W3** (aberta em 01/12/2026; decisão do Matheus em 01/12/2026, rodada 3). O texto técnico da API (ID da posição, a chave `IndexRatesImport:Enabled` e a data em ISO) aparece como está na tela. O front mostra a `message` como a D-06 manda e, pela UI-05, oferece "Escolher outra data", botão que fica como está. Quem corrige é a API, pelo fluxo dela (D-01): uma mensagem sem GUID nem chave de configuração (por exemplo, "Ainda não temos a cotação do CDI para 27/11/2026. Escolha outra data."). Nada a fazer no front **Ampliada em 03/12/2026 (QA exploratório da W3, R-03; decisão do Matheus):** o mesmo vale para as outras mensagens de 400 que o front mostra como estão (D-06): (a) as de identificador em inglês, como "O valor do campo 'referenceDate' é inválido." (data de formato certo e dia que não existe, caso que o front agora filtra antes, ver `parseReferenceDate`) e "O valor do campo 'id' é inválido." (id que não é GUID, que o front agora trata como "não encontrado" sem chamar a API); (b) as que citam o id da posição e datas ISO; (c) a de data fora do calendário, "Data 2051-06-01 fora do período coberto pelo calendário (2020-01-01 a 2050-12-31).", que cita a data de vencimento de **outro** investimento da carteira (no consolidado, uma data pedida como `2099-12-31` faz a API reclamar do vencimento de um investimento, não da data pedida). Quem corrige é a API (D-01): mensagens em português, sem identificador de campo, sem GUID e dizendo a data pedida. Nada a fazer no front além do que já filtra. **Ampliada em 08/12/2026 (spec da W4; confirmada pelo Matheus em 08/12/2026, na aprovação da spec; correção na API registrada nas pendências herdadas da W4 do `ROADMAP.md`):** as mensagens de 400 das escritas também citam o campo em inglês ("Rate deve ser no máximo 500 para títulos indexados a Cdi.", "MaturityDate deve ser posterior a IssueDate.", "ApplicationDate deve estar entre a emissão e o vencimento do título.", "Não é possível alterar IssueDate ou MaturityDate de um título com aportes.") ou usam os termos do mercado ("Título possui aportes e não pode ser removido."). O front as mostra como estão, no campo quando dá para saber qual (UI-11), e valida antes o que a D-08 permite (taxa positiva, vencimento depois da emissão, depósito dentro da vigência) |
 
 Observações da API que o front trata:
 

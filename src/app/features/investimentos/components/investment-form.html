@@ -1,0 +1,157 @@
+<div class="investment-form__layout">
+  <div class="investment-form__main">
+    <ng-content select="[form-intro]" />
+
+    <form class="investment-form__fields" novalidate (submit)="onSubmit($event)">
+      <rf-field
+        label="Como você quer chamar este investimento"
+        hint="Um apelido que faça sentido para você, como Reserva ou Viagem."
+        [error]="error('name')"
+      >
+        <input
+          rfFieldControl
+          data-field="name"
+          type="text"
+          autocomplete="off"
+          [formField]="investmentForm.name"
+          (input)="clearExternalError('name')"
+        />
+      </rf-field>
+
+      @if (mode() === 'edit') {
+      <p class="investment-form__fixed-value"><strong>Tipo:</strong> {{ assetTypeLabel() }}</p>
+      } @else {
+      <rf-choice
+        #assetTypeChoice
+        [formField]="investmentForm.assetType"
+        legend="Tipo"
+        [options]="assetTypes"
+        [error]="error('assetType')"
+        (valueChange)="clearExternalError('assetType')"
+      />
+      }
+
+      <rf-field label="Banco ou emissor" [error]="error('issuer')">
+        <input
+          rfFieldControl
+          data-field="issuer"
+          type="text"
+          autocomplete="organization"
+          [formField]="investmentForm.issuer"
+          (input)="clearExternalError('issuer')"
+        />
+      </rf-field>
+
+      @if (mode() === 'edit') {
+      <div class="investment-form__fixed-index">
+        <p class="investment-form__fixed-value"><strong>Como ele rende:</strong> {{ indexTypeLabel() }}</p>
+        <p class="investment-form__hint">Não mudam depois do cadastro.</p>
+      </div>
+      } @else {
+      <rf-choice
+        #indexTypeChoice
+        [formField]="investmentForm.indexType"
+        legend="Como ele rende"
+        [options]="indexTypes"
+        [error]="error('indexType')"
+        (valueChange)="clearExternalError('indexType'); clearExternalError('rate')"
+      />
+      }
+
+      <rf-field
+        [label]="tax().label"
+        [prefix]="tax().prefix"
+        [suffix]="tax().suffix"
+        [unitLabel]="tax().unitLabel"
+        [hint]="tax().hint"
+        [error]="error('rate')"
+      >
+        <input
+          rfFieldControl
+          data-field="rate"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          [formField]="investmentForm.rate"
+          (input)="clearExternalError('rate')"
+        />
+      </rf-field>
+
+      <div class="investment-form__dates">
+        <rf-field label="Data da emissão" [error]="error('issueDate')">
+          <input
+            rfFieldControl
+            data-field="issueDate"
+            type="date"
+            autocomplete="off"
+            [formField]="investmentForm.issueDate"
+            (input)="clearExternalError('issueDate'); clearExternalError('maturityDate'); clearExternalError('applicationDate')"
+          />
+        </rf-field>
+        <rf-field label="Data do vencimento" [error]="error('maturityDate')">
+          <input
+            rfFieldControl
+            data-field="maturityDate"
+            type="date"
+            autocomplete="off"
+            [formField]="investmentForm.maturityDate"
+            (input)="clearExternalError('maturityDate'); clearExternalError('applicationDate')"
+          />
+        </rf-field>
+      </div>
+
+      @if (mode() === 'edit') {
+      <p class="investment-form__hint">Com depósitos registrados, as datas não podem mudar.</p>
+      } @if (mode() === 'create') {
+      <div class="investment-form__first-deposit">
+        <rf-checkbox label="Registrar também o primeiro depósito" [formField]="investmentForm.firstDeposit" />
+
+        @if (investmentForm.firstDeposit().value()) {
+        <div class="investment-form__deposit">
+          <rf-field label="Valor" prefix="R$" unitLabel=", em reais" [error]="error('investedAmount')">
+            <input
+              rfFieldControl
+              data-field="investedAmount"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0,00"
+              [formField]="investmentForm.investedAmount"
+              (input)="clearExternalError('investedAmount')"
+            />
+          </rf-field>
+
+          <rf-field label="Data do depósito" [error]="error('applicationDate')">
+            <input
+              rfFieldControl
+              data-field="applicationDate"
+              type="date"
+              autocomplete="off"
+              [formField]="investmentForm.applicationDate"
+              (input)="clearExternalError('applicationDate')"
+            />
+          </rf-field>
+        </div>
+        }
+      </div>
+      }
+
+      <div class="investment-form__actions">
+        <button rf-button type="submit" [loading]="loading()">
+          {{ mode() === 'edit' ? 'Salvar alterações' : 'Cadastrar investimento' }}
+        </button>
+        <a rf-button variant="link" [routerLink]="cancelLink()">Cancelar</a>
+      </div>
+    </form>
+  </div>
+
+  <aside class="investment-form__help" aria-labelledby="investment-form-help-title">
+    <h2 id="investment-form-help-title">Onde achar cada dado</h2>
+    <p>No app do banco, abra o investimento e procure por “detalhes” ou “nota de negociação”.</p>
+    <p><strong>Rentabilidade: </strong><span>“110% do CDI”, “IPCA + 6%” ou “12% a.a.”.</span></p>
+    <p><strong>Emissão e vencimento: </strong><span>as datas do título, não a do seu depósito.</span></p>
+    @if (mode() === 'create') {
+    <p>O tipo e como ele rende não mudam depois do cadastro. As datas também não, depois do primeiro depósito.</p>
+    }
+  </aside>
+</div>

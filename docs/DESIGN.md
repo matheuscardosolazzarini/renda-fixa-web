@@ -47,6 +47,7 @@ usam apenas os semânticos, então um modo claro futuro troca só o nível 2.
 | Token | Valor | Uso |
 |---|---|---|
 | `--palette-ink-950` | `#0B0E12` | fundo da página |
+| `--palette-ink-950-scrim` | `rgb(11 14 18 / 85%)` | fundo decorativo do diálogo |
 | `--palette-ink-900` | `#0F1318` | superfície (cards, campos) |
 | `--palette-ink-850` | `#11161C` | hover de linha e de card |
 | `--palette-ink-800` | `#151A20` | trilho de barra e esqueleto |
@@ -68,6 +69,7 @@ usam apenas os semânticos, então um modo claro futuro troca só o nível 2.
 | Token | Primitivo | Contraste sobre o fundo |
 |---|---|---|
 | `--color-bg` | ink-950 | — |
+| `--color-backdrop` | ink-950-scrim | decorativa |
 | `--color-surface` | ink-900 | — |
 | `--color-surface-hover` | ink-850 | — |
 | `--color-track` | ink-800 | — |
@@ -125,7 +127,9 @@ Os tamanhos da tabela são em px de referência, com a base de 16px do navegador
 fonte que a pessoa escolheu no navegador valer (WCAG 1.4.4). Com a fonte padrão nada muda na tela. Espaço, raio, borda e
 `--touch-min` continuam em px. Em fonte aumentada o número dominante usa `min()` com uma fração da largura da tela
 (`--font-size-display-fit` e `--font-size-hero-fit`), o título e o número quebram em vez de criar rolagem horizontal, e a
-barra inferior do celular aceita o rótulo em até três linhas. Decidido em 30/11/2026 (R1, pendência herdada da W2).
+barra inferior do celular aceita o rótulo em até três linhas. Decidido em 30/11/2026 (R1, pendência herdada da W2). O título de
+tela (`<h1>`) usa o mesmo recurso, `--font-size-h1-fit` (`min(h1, 11vw)`): com a fonte em 200% ele encolhe para a palavra mais longa
+caber inteira em 360 px, em vez de quebrar no meio dela; com a fonte padrão segue em 34px (QA-W4-07).
 
 Regras:
 
@@ -145,6 +149,9 @@ Regras:
 | `--radius-pill` | 20px (filtro) |
 | `--border-width` | 1px |
 | `--content-max` | 1120px, com 32px de margem lateral |
+| `--dialog-max-width` | 34rem |
+| `--dialog-max-height` | altura da tela menos `--space-4` em cima e embaixo; acima disso o diálogo rola por dentro (QA-W4-04) |
+| `--field-control-min` | 8 caracteres do próprio controle; abaixo disso, prefixo, controle e sufixo do `rf-field` quebram em linhas (QA-W4-01) |
 | `--touch-min` | 44px |
 
 - Breakpoints: até 640px é celular (navegação embaixo, número dominante em 40px); acima disso, desktop com abas no topo.
@@ -205,7 +212,16 @@ Toda tela que lê dados tem os quatro primeiros; os outros aparecem quando a API
 | Projetado (`isProjected`) | "cerca de" e aviso na Início e no "hoje" do Detalhe: "Para dd/mm/aaaa, supomos que o CDI e a inflação mais recentes se mantêm até lá. É uma estimativa, não uma garantia." No cartão do vencimento: "Supomos que o CDI e a inflação mais recentes se mantêm até o vencimento. É uma estimativa, não uma garantia." |
 | IOF nos primeiros 30 dias | linha do IOF visível e dica com a data de `iofFreeDate`. Só aparece quando o campo vem preenchido; sem dica para LCI, cuja carência passa dos 30 dias |
 | Próxima faixa de IR | "o imposto cai para X% em dd/mm/aaaa" só quando `nextTaxRate` vem preenchido. Nulo não tem texto: pode ser isento, já em 15%, faixa depois do vencimento ou título vencido, e a tela não tenta adivinhar qual |
-| Falha parcial no cadastro | cadastrar investimento e o primeiro depósito são duas chamadas. Se a segunda falhar, o investimento fica salvo e a tela diz isso: "O investimento foi salvo, mas o depósito não. Registre o depósito de novo." com botão para a tela de depósito já preenchida |
+| Envio em andamento | o botão de envio fica em `loading` (`aria-disabled`, rótulo mantido e "Carregando" para o leitor de tela). Um segundo envio, por clique ou por Enter, não sai. Os campos continuam editáveis e nada do que foi digitado se perde em nenhum erro |
+| Erro de escrita no formulário | aviso de erro no topo, com `role="alert"` e o foco nele, com o texto de `write-error-message.ts`. Quando a API aponta um campo (RN-19, datas, valor), a mensagem dela vai para o campo, com o foco nele |
+| Conflito (409) | "Outra alteração neste investimento chegou ao mesmo tempo. O que você digitou continua aqui: tente de novo." Na exclusão: "Outra alteração neste investimento chegou ao mesmo tempo. Ele não foi excluído: tente de novo." |
+| Limite de escritas (429) | "Muitas alterações em pouco tempo. Aguarde alguns instantes e tente de novo. O que você digitou continua aqui." Na exclusão: "Muitas alterações em pouco tempo. Aguarde alguns instantes e tente excluir de novo." Sem contagem de segundos |
+| Investimento não existe mais (404) | "Este investimento não existe mais. Ele pode ter sido excluído em outra aba." Na edição, o aviso traz o link "Ver Meus investimentos" |
+| Sem resposta numa escrita | texto da operação, que não diz que está salvo nem que não está, porque a escrita pode ter acontecido. Cadastrar: "Não tivemos resposta ao salvar o investimento. Confira em Meus investimentos se ele já aparece antes de tentar de novo." Editar: "Não tivemos resposta ao salvar as alterações. Confira o investimento antes de tentar de novo." Excluir: "Não tivemos resposta ao excluir. Confira em Meus investimentos se ele ainda aparece." Registrar depósito: "Não tivemos resposta ao registrar o depósito. Confira em Depósitos se ele já aparece antes de tentar de novo." |
+| Falha parcial no cadastro, depósito recusado | cadastrar investimento e o primeiro depósito são duas chamadas. Se a segunda for recusada (400, 404, 409, 429 ou 500), o investimento fica salvo, o formulário sai da tela (para não duplicar o investimento; a URL troca, sem navegar, para a do Detalhe do investimento salvo, e F5 ou Voltar não trazem o cadastro vazio de volta, QA-W4-03, 10/12/2026; no 404 a URL vira `/investimentos`) e o `<h1>` vira "Investimento salvo", com o foco. O aviso diz: "O investimento foi salvo, mas o depósito não. <motivo> Registre o depósito de novo.", com a causa antes da instrução (a mensagem da API no 400; nos outros, textos próprios sem a frase "O que você digitou continua aqui": 409 "Outra alteração neste investimento chegou ao mesmo tempo.", 429 "Muitas alterações em pouco tempo. Aguarde alguns instantes." e, nos demais, a mensagem genérica). Ação principal "Registrar o depósito", para a tela de depósito já preenchida (investimento, valor e data), e o link "Ver o investimento". No 404 o investimento foi excluído em outra aba: o aviso é só "O investimento foi salvo, mas foi excluído antes do registro do depósito." e a ação é o link "Meus investimentos" (nada de "Registrar o depósito" nem "Ver o investimento", que levariam a um investimento que não existe) |
+| Falha parcial no cadastro, sem resposta no depósito | mesmo `<h1>` "Investimento salvo". O aviso diz: "O investimento foi salvo. Não tivemos resposta sobre o depósito: confira no investimento se ele já aparece antes de registrar de novo." A ação principal é "Ver o investimento"; "Registrar o depósito" (já preenchido) fica como link secundário, para ninguém duplicar o depósito sem querer |
+| Confirmação de escrita | aviso de informação (`rf-notice`, `announce`) no alto da tela de destino, que some ao recarregar. "Investimento cadastrado." (sem depósito), "Investimento cadastrado com o primeiro depósito.", "Alterações salvas.", "Depósito registrado." e, depois de excluir, na lista, "O investimento <nome> foi excluído." |
+| Confirmação da exclusão | diálogo de confirmação (`rf-confirm-dialog`, seção 10.2): "Excluir <nome>?", "O investimento sai da sua lista. Não dá para desfazer. Só é possível excluir um investimento sem depósitos.", com "Excluir investimento" e "Cancelar". Se a API recusar, o aviso de erro fica logo abaixo do botão "Excluir investimento" e o investimento continua existindo |
 | Tesouro antes do vencimento | asterisco no "recebe hoje" (no bloco visual, `aria-hidden`; para o leitor de tela, " (veja a nota)") e a nota logo depois: "* Valor pela taxa contratada. Vendendo antes do vencimento, o preço do dia pode ser maior ou menor." Na Início, a nota aparece uma vez, depois da lista |
 
 ## 9. Movimento
@@ -265,8 +281,22 @@ Feitos na W3:
   `CanvasText` quase se confundem), e a futura tem só o contorno tracejado.
 - `rf-reference-date`: o seletor de data da Início e do Detalhe.
 
+Feitos na W4:
+
+- `rf-checkbox` (13º componente): `<input type="checkbox">` nativo com rótulo clicável, área de toque de `--touch-min`,
+  foco visível do §12, marca em `--color-accent` e borda em `--color-border-field`. Liga-se ao `form()` dos Signal Forms.
+  Usado no "Registrar também o primeiro depósito".
+- `rf-confirm-dialog` (12º componente), aberto pelo serviço `RfConfirm` sobre o `Dialog` do CDK. Tem
+  `role="alertdialog"`, `aria-modal`, título e mensagem ligados por `aria-labelledby` e `aria-describedby`. O foco inicial
+  vai ao botão de cancelar (a ação é destrutiva), fica preso no diálogo, e Esc e clique fora cancelam. Ao fechar, o foco
+  volta a quem abriu. Superfície `--color-surface`, borda `--color-border-strong`, raio `--radius-card`, largura máxima
+  `--dialog-max-width`, altura máxima `--dialog-max-height` com rolagem própria, sem sombra. O fundo atrás usa `--color-backdrop` (tabela 4.2), decorativo. Com movimento
+  reduzido, sem animação de entrada.
+- `rf-choice` em cartões ganha `error` (mensagem abaixo da legenda, `aria-invalid`, borda coral do §8) e o método
+  `focus()`, e se liga ao `form()`. `rf-notice` ganha `focusable`, para o foco ir ao aviso depois de um envio recusado.
+
 Movido para a W5, com os gráficos mensais: gráfico de projeção do Detalhe (decisão 1 da spec da W3, 30/11/2026). Ainda
-por fazer: diálogo de confirmação com CDK (W4) e gráfico mensal com tabela equivalente (W5).
+por fazer: gráfico mensal com tabela equivalente (W5).
 
 Os gráficos são SVG feitos à mão, não ECharts nem outra biblioteca. São poucos (barra de composição e barras mensais), o
 tema escuro e o movimento já estão nos tokens, e uma biblioteca de gráfico pesaria mais que o resto do app.
@@ -319,6 +349,32 @@ Intencionais: a verificação visual compara com os artboards, e estas diferenç
 | `Detalhe` | régua "até 6 meses / 1 ano / 2 anos" | dias da RN-03 | os meses eram aproximação |
 | `Detalhe` | "Em cerca de 3 meses…" e o parágrafo da régua | título com a data do `nextTaxRateDate` | seria conta de data |
 | `Vazio` | parágrafo e "Ver como funciona" | uma frase e um botão | §8 ("uma frase, um botão") |
+
+### Diferenças em relação ao canvas (W4)
+
+Intencionais, como as da W3.
+
+| Artboard | Canvas | Spec | Motivo |
+|---|---|---|---|
+| `Investimentos` | "Adicionar investimento" | "Cadastrar investimento" | glossário 7.2 |
+| `Investimentos` | "4 investimentos, R$ 51.913,12 se resgatar hoje" | "4 investimentos" | o número dominante é da Início (princípio 1); o rótulo dependeria da data |
+| `Investimentos` | pílula "Todos" | sem ela; nenhum filtro ligado é "todos" | o `rf-choice` `pills` da W2 é de ligar e desligar |
+| `Investimentos` | "03/2028" e "faltam 15 meses" | "dd/mm/aaaa" | §5 e conta de data |
+| `Investimentos` | "sem IR" | "sem Imposto de Renda" | glossário 7.1 (por extenso) |
+| `Investimentos` | sem seletor de data | `rf-reference-date` | UI-08 |
+| `CelularInvestimentos` | botão redondo só com "+" | botão com texto "Cadastrar investimento" | botão é verbo (§7.2) |
+| `CelularInvestimentos` | pílula "Saca quando quiser" | sai | liquidez (§11) |
+| `CelularInvestimentos` | "Contra a inflação", "Sem IR" | "Protege da inflação", "Sem Imposto de Renda" | `ESPECIFICACAO.md` e glossário |
+| `CelularInvestimentos` | "Colocou" | "Você colocou" | glossário |
+| `CelularInvestimentos` | cartão inteiro como link | só o nome como link | `rf-table` (W3) |
+| `Depositos` | filtro por investimento, coluna de IR, total em R$ | saem | sem dado na API ou seria soma no front (D-07) |
+| `NovoInvestimento` | "Tesouro Direto" | "Tesouro" | UI-03 |
+| `NovoInvestimento` | "Cadastrar" | "Cadastrar investimento" | botão é verbo com objeto (§7.2) |
+| `NovoInvestimento` | "pra você" | "para você" | tom do §7 |
+| `NovoInvestimento` | "o tipo, o indexador e as datas" depois de ter depósitos | tipo e rendimento nunca mudam; datas, depois do primeiro depósito | RN-06 e `UpdateAssetRequest` |
+| `NovoInvestimento` | checkbox nativo com `accent-color` | `rf-checkbox` | D-10 |
+| `RegistrarDeposito` | "Já depositado R$ 5.000,00" | sai | seria soma (D-07) |
+| `RegistrarDeposito` | aviso "Não deu para registrar" no topo e dica curta no campo | a frase da RN-05 no campo; a vigência na dica | o aviso do topo fica para os erros sem campo |
 
 ## 12. Acessibilidade
 

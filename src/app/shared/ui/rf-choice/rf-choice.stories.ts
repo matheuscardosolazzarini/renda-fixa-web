@@ -1,3 +1,5 @@
+import { Component, signal } from '@angular/core';
+import { FormField, form, required, schema } from '@angular/forms/signals';
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
 import { RfChoice, type ChoiceMode, type ChoiceOption } from './rf-choice';
 
@@ -7,6 +9,26 @@ interface ChoiceArgs {
   options: readonly ChoiceOption[];
   value: string | null;
   values: string[];
+}
+
+@Component({
+  selector: 'rf-choice-form-story',
+  imports: [FormField, RfChoice],
+  template: `<rf-choice [formField]="investmentForm.kind" legend="Tipo" [options]="options" />`,
+})
+class ChoiceFormStory {
+  readonly options = [
+    { value: 'cdb', label: 'CDB' },
+    { value: 'lci', label: 'LCI' },
+    { value: 'tesouro', label: 'Tesouro' },
+  ] as const;
+  readonly model = signal<{ kind: string | null }>({ kind: null });
+  readonly investmentForm = form(
+    this.model,
+    schema((path) => {
+      required(path.kind);
+    }),
+  );
 }
 
 const documentation = `
@@ -24,7 +46,7 @@ O valor volta em dois \`model()\`, um por modo: \`value\` nos cartões (\`null\`
 dos ligados).
 
 \`\`\`html
-<rf-choice mode="cards" legend="Tipo do investimento" [options]="kinds" [(value)]="kind" />
+<rf-choice mode="cards" legend="Tipo" [options]="kinds" [(value)]="kind" />
 <rf-choice mode="pills" legend="Mostrar só" [options]="filters" [(values)]="active" />
 \`\`\`
 
@@ -44,28 +66,27 @@ const stage = '.stage { inline-size: calc(var(--space-10) * 10); max-inline-size
 const KIND_OPTIONS: readonly ChoiceOption[] = [
   { value: 'cdb', label: 'CDB' },
   { value: 'lci', label: 'LCI' },
-  { value: 'tesouro', label: 'Tesouro Direto' },
+  { value: 'tesouro', label: 'Tesouro' },
 ];
 
 const KIND_OPTIONS_WITH_DESCRIPTION: readonly ChoiceOption[] = [
   { value: 'cdb', label: 'CDB', description: 'Você empresta ao banco e ele devolve com juros.' },
   { value: 'lci', label: 'LCI', description: 'Ligada ao crédito imobiliário. Sem Imposto de Renda.' },
-  { value: 'tesouro', label: 'Tesouro Direto', description: 'Você empresta ao governo federal.' },
+  { value: 'tesouro', label: 'Tesouro', description: 'Você empresta ao governo federal.' },
 ];
 
 const FILTER_OPTIONS: readonly ChoiceOption[] = [
   { value: 'sem-ir', label: 'Sem Imposto de Renda' },
   { value: 'inflacao', label: 'Protege da inflação' },
-  { value: 'cdi', label: 'Rende o CDI' },
 ];
 
 const meta: Meta<ChoiceArgs> = {
   title: 'Componentes/Escolha',
   component: RfChoice,
   tags: ['autodocs'],
-  decorators: [moduleMetadata({ imports: [RfChoice] })],
+  decorators: [moduleMetadata({ imports: [FormField, RfChoice, ChoiceFormStory] })],
   parameters: { docs: { description: { component: documentation } } },
-  args: { mode: 'cards', legend: 'Tipo do investimento', options: KIND_OPTIONS, value: 'cdb', values: [] },
+  args: { mode: 'cards', legend: 'Tipo', options: KIND_OPTIONS, value: 'cdb', values: [] },
   argTypes: {
     mode: {
       control: 'inline-radio',
@@ -118,4 +139,22 @@ export const Pilulas: Story = {
 export const PilulasComUmaLigada: Story = {
   name: 'Pílulas com uma ligada',
   args: { mode: 'pills', legend: 'Mostrar só', options: FILTER_OPTIONS, values: ['sem-ir'] },
+};
+
+export const ComErro: Story = {
+  name: 'Com erro',
+  args: { value: null },
+  render: (args) => ({
+    props: args,
+    template: `
+      <div class="stage">
+        <rf-choice [mode]="mode" [legend]="legend" [options]="options" [(value)]="value" error="Escolha uma op&#231;&#227;o." />
+      </div>`,
+    styles: [stage],
+  }),
+};
+
+export const LigadoAUmFormulario: Story = {
+  name: 'Ligado a um formulario',
+  render: () => ({ template: '<rf-choice-form-story />' }),
 };

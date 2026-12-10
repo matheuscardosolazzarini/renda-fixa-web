@@ -1,6 +1,18 @@
+@use '@angular/cdk' as cdk;
+
 // Ordem: tokens (nível 1 e 2), movimento (keyframes globais), depois a base global.
 @use 'tokens/primitives';
 @use 'tokens/semantic';
 @use 'motion';
 @use 'base';
 @include motion.keyframes;
+@include cdk.overlay;
+
+.rf-confirm-dialog-backdrop {
+  background: var(--color-backdrop);
+}
+
+.cdk-overlay-pane:has(rf-confirm-dialog) {
+  width: calc(100% - 2 * var(--space-4));
+  max-width: var(--dialog-max-width);
+}

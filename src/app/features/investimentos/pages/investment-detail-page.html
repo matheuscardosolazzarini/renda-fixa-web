@@ -1,4 +1,7 @@
 <div class="rf-detail">
+  @if (confirmation) {
+  <rf-notice tone="info" [announce]="true">{{ confirmation }}</rf-notice>
+  }
   <a rf-button variant="link" class="rf-detail__back" routerLink="/inicio" [queryParams]="homeQuery()">← Início</a>
 
   <div class="rf-detail__head">
@@ -16,7 +19,7 @@
     <div class="rf-detail__actions">
       @if (asset()) {
       <a rf-button variant="secondary" [routerLink]="['/investimentos', id(), 'editar']">Editar</a>
-      <a rf-button routerLink="/depositos/novo">Registrar depósito</a>
+      <a rf-button routerLink="/depositos/novo" [queryParams]="{ investimento: id() }">Registrar depósito</a>
       } @else {
       <rf-skeleton class="rf-detail__action-skeleton rf-detail__action-skeleton--short" shape="line" />
       <rf-skeleton class="rf-detail__action-skeleton" shape="line" />
@@ -56,7 +59,7 @@
     } @case ('empty') { @if (referenceDate() === null) {
     <div class="rf-detail__not-found">
       <p class="rf-detail__empty">Nenhum depósito ainda.</p>
-      <a rf-button routerLink="/depositos/novo">Registrar depósito</a>
+      <a rf-button routerLink="/depositos/novo" [queryParams]="{ investimento: id() }">Registrar depósito</a>
     </div>
     } @else {
     <p class="rf-detail__empty">Nenhum depósito deste investimento até {{ referenceDate() | rfDateOnly }}.</p>

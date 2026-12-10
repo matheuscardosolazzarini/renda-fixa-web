@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 import { createAsset, createPosition, getAssetProjection, getAssets, getSummary } from '../support/api';
 import { E2E_PREFIX, FIXED_DATE, SEED_ASSETS } from '../support/e2e-data';
 
-// Projeto `api-dados` (P11): cadastra pela API, pelo servidor do app, os dados `E2E-` que os testes seguintes leem. Roda
-// depois do `api-vazia` e uma vez por stack; a stack é descartada no fim (`down -v`), então os dados nunca se acumulam.
+// Projeto `api-dados` (P11): cadastra pela API, pelo servidor do app, os dados `E2E-` da W3 que os testes seguintes leem.
+// Roda depois do J-01 e uma vez por stack; a stack é descartada no fim (`down -v`), então os dados nunca se acumulam.
 
 test.describe.configure({ mode: 'serial' });
 
@@ -12,7 +12,11 @@ test('cadastra um CDB, uma LCI, um Tesouro IPCA+ e um CDB de sete dígitos com o
 }) => {
   // Arrange
   const before = await getAssets(request);
-  expect(before, 'Já existem investimentos nesta stack: use `npm run e2e:api`, que recomeça do zero.').toEqual([]);
+  const beforeNames = new Set(before.map((asset) => asset.name));
+  expect(
+    SEED_ASSETS.filter((seed) => beforeNames.has(seed.name)).map((seed) => seed.name),
+    'Já existem investimentos E2E- da W3 nesta stack: use `npm run e2e:api`, que recomeça do zero.',
+  ).toEqual([]);
 
   // Act
   for (const seed of SEED_ASSETS) {
@@ -23,15 +27,20 @@ test('cadastra um CDB, uma LCI, um Tesouro IPCA+ e um CDB de sete dígitos com o
     }
   }
 
-  // Assert: a API devolve todos os cadastrados, todos com o prefixo, e a carteira da data fixa tem um depósito por linha cadastrada
+  // Assert: J-01 já cadastrou outro E2E-. Comparamos só os itens da W3 e os depósitos deles na data fixa.
   const assets = await getAssets(request);
-  expect(assets.map((asset) => asset.name).sort()).toEqual(SEED_ASSETS.map((seed) => seed.name).sort());
-  expect(assets.every((asset) => asset.name.startsWith(E2E_PREFIX))).toBe(true);
+  const seedNames = new Set(SEED_ASSETS.map((seed) => seed.name));
+  const seedAssets = assets.filter((asset) => seedNames.has(asset.name));
+  expect(seedAssets.map((asset) => asset.name).sort()).toEqual(SEED_ASSETS.map((seed) => seed.name).sort());
+  expect(seedAssets.every((asset) => asset.name.startsWith(E2E_PREFIX))).toBe(true);
   const summary = await getSummary(request, FIXED_DATE);
-  expect(summary.positionCount).toBe(SEED_ASSETS.flatMap((seed) => seed.deposits).length);
+  const seedAssetIds = new Set(seedAssets.map((asset) => asset.id));
+  expect(summary.positions.filter((item) => seedAssetIds.has(item.asset.id))).toHaveLength(
+    SEED_ASSETS.flatMap((seed) => seed.deposits).length,
+  );
   expect(summary.isProjected).toBe(false);
   expect(summary.positions.every((item) => !item.projection.isEstimated && !item.projection.isProjected)).toBe(true);
-  for (const asset of assets) {
+  for (const asset of seedAssets) {
     const projection = await getAssetProjection(request, asset.id, FIXED_DATE);
     expect(projection.positionCount).toBe(SEED_ASSETS.find((seed) => seed.name === asset.name)?.deposits.length);
   }

@@ -1,0 +1,113 @@
+<div class="deposit-create-page">
+  <div class="deposit-create-page__layout" [attr.aria-busy]="loading() ? 'true' : 'false'">
+    <section class="deposit-create-page__content">
+      <a rf-button variant="link" class="deposit-create-page__back" [routerLink]="returnLink()">{{ returnLabel() }}</a>
+      <header class="deposit-create-page__header">
+        <h1 #heading class="deposit-create-page__title" tabindex="-1">Registrar depósito</h1>
+        <p>Use o valor e a data que aparecem no extrato.</p>
+      </header>
+
+      @if (errorMessage()) {
+      <rf-notice #errorNotice tone="error" focusable>{{ errorMessage() }}</rf-notice>
+      } @if (loading()) {
+      <section class="deposit-create-page__form-skeleton" aria-label="Carregando investimentos">
+        <rf-skeleton shape="line" />
+        <rf-skeleton class="deposit-create-page__skeleton-control" shape="block" />
+        <div class="deposit-create-page__deposit-skeleton">
+          <div>
+            <rf-skeleton shape="line" />
+            <rf-skeleton class="deposit-create-page__skeleton-control" shape="block" />
+          </div>
+          <div>
+            <rf-skeleton shape="line" />
+            <rf-skeleton class="deposit-create-page__skeleton-control" shape="block" />
+          </div>
+        </div>
+        <rf-skeleton class="deposit-create-page__skeleton-action" shape="line" />
+      </section>
+      } @else if (readError(); as problem) {
+      <rf-notice class="deposit-create-page__read-error" tone="error">
+        {{ problem.message }}
+        <button rfNoticeAction rf-button variant="secondary" type="button" (click)="retry()">Tentar de novo</button>
+      </rf-notice>
+      } @else if (empty()) {
+      <div class="deposit-create-page__empty">
+        <p>Cadastre um investimento antes de registrar um depósito.</p>
+        <a rf-button routerLink="/investimentos/novo">Cadastrar investimento</a>
+      </div>
+      } @else {
+      <form class="deposit-create-page__form" novalidate (submit)="onSubmit($event)">
+        <rf-field label="Investimento" [error]="error('assetId')">
+          <select
+            rfFieldControl
+            data-field="assetId"
+            [formField]="depositForm.assetId"
+            (change)="clearExternalError('applicationDate')"
+          >
+            <option value="">Escolha um investimento</option>
+            @for (asset of assets(); track asset.id) {
+            <option [value]="asset.id">{{ asset.name }} · {{ typeLabel(asset) }}</option>
+            }
+          </select>
+        </rf-field>
+
+        <div class="deposit-create-page__deposit-fields">
+          <rf-field label="Valor" prefix="R$" unitLabel=", em reais" [error]="error('investedAmount')">
+            <input
+              rfFieldControl
+              data-field="investedAmount"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0,00"
+              [formField]="depositForm.investedAmount"
+              (input)="clearExternalError('investedAmount')"
+            />
+          </rf-field>
+          <rf-field label="Data do depósito" [hint]="hintDate()" [error]="error('applicationDate')">
+            <input
+              rfFieldControl
+              data-field="applicationDate"
+              type="date"
+              autocomplete="off"
+              [formField]="depositForm.applicationDate"
+              (input)="clearExternalError('applicationDate')"
+            />
+          </rf-field>
+        </div>
+
+        <div class="deposit-create-page__actions">
+          <button rf-button type="submit" [loading]="saving()">Registrar depósito</button>
+          <a rf-button variant="link" class="deposit-create-page__cancel" [routerLink]="returnLink()">Cancelar</a>
+        </div>
+      </form>
+      }
+    </section>
+
+    @if (loading()) {
+    <aside class="deposit-create-page__aside" aria-hidden="true">
+      <rf-skeleton shape="line" />
+      <rf-skeleton class="deposit-create-page__skeleton-panel" shape="block" />
+    </aside>
+    } @else if (!readError() && !empty()) {
+    <aside class="deposit-create-page__aside">
+      <h2>Investimento escolhido</h2>
+      @if (selectedAsset(); as asset) {
+      <p class="deposit-create-page__asset-name">{{ asset.name }}</p>
+      <p class="deposit-create-page__description">{{ description(asset) }}</p>
+      <dl class="deposit-create-page__dates">
+        <div>
+          <dt>Emissão</dt>
+          <dd>{{ asset.issueDate | rfDateOnly }}</dd>
+        </div>
+        <div>
+          <dt>Vencimento</dt>
+          <dd>{{ asset.maturityDate | rfDateOnly }}</dd>
+        </div>
+      </dl>
+      }
+      <p class="deposit-create-page__aside-note">Depois de registrado, o depósito não pode ser apagado.</p>
+    </aside>
+    }
+  </div>
+</div>

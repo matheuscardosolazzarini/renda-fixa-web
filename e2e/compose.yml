@@ -4,7 +4,7 @@
 # NÃO é a do Compose da renda-fixa-api (que guarda os dados do Matheus no volume `fixedincome-db-data`): é outro projeto
 # (`rende-e2e`), com outro nome de contêiner e outra porta. Não suba esta stack apontando para aquele volume.
 #
-# A imagem da API é a do SHA do merge da F13 (renda-fixa-api, PR #21), publicada pelo release da API no GHCR. O CI do PR usa
+# A imagem da API é a do SHA do merge da F14 (renda-fixa-api, PR #23), publicada pelo release da API no GHCR. O CI do PR usa
 # o SHA fixo, para o teste ser reproduzível (decisão de 01/12/2026, D-13); o SHA é trocado a cada release da API. Um job
 # agendado (`.github/workflows/e2e-latest.yml`) roda o mesmo ponta a ponta com `RENDE_API_TAG=latest`, para pegar
 # divergência entre o snapshot do contrato e a API publicada. O pacote é público (pull anônimo); se deixar de ser, o CI
@@ -31,7 +31,7 @@ services:
 
   # A API não aplica migrations ao subir: a imagem de migração (a mesma do release) roda uma vez e sai.
   migrator:
-    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-4dcd63ac67b29168bacff30cd7080a2252e8af36}-migrator}
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-f79aaa58c3c2e2dd00a2cc90b4810627b2d18d36}-migrator}
     environment:
       ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
     depends_on:
@@ -40,11 +40,14 @@ services:
     restart: 'no'
 
   api:
-    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-4dcd63ac67b29168bacff30cd7080a2252e8af36}
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-f79aaa58c3c2e2dd00a2cc90b4810627b2d18d36}
     environment:
       ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
       # Importação de CDI e IPCA do Banco Central ligada (decisão 5 da spec). O teste `api-pronta` espera por ela.
       IndexRatesImport__Enabled: 'true'
+      # A partir da F14 a API limita escritas a 30 por minuto por IP (padrão). Os testes cadastram dezenas de títulos e
+      # aportes do mesmo IP em segundos (rnf-05, api-dados), então o limite sobe aqui. Imagens anteriores à F14 ignoram a chave.
+      RateLimiting__WritesPerMinute: '1000'
     depends_on:
       migrator:
         condition: service_completed_successfully

@@ -109,8 +109,14 @@
   }
 
   @include allowed {
-    transform-origin: if($axis == y, bottom, left);
-    animation-name: if($axis == y, rf-grow-y, rf-grow-x);
+    @if $axis == y {
+      transform-origin: bottom;
+      animation-name: rf-grow-y;
+    } @else {
+      transform-origin: left;
+      animation-name: rf-grow-x;
+    }
+
     animation-duration: var(--duration-data);
     animation-timing-function: var(--ease-out);
     animation-fill-mode: both;

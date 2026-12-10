@@ -1,0 +1,84 @@
+@use 'motion';
+
+:host {
+  display: block;
+  color: var(--color-text);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.rf-checkbox__label {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--touch-min);
+  max-inline-size: 100%;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.rf-checkbox__input {
+  box-sizing: border-box;
+  display: grid;
+  flex: none;
+  place-content: center;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  margin: 0;
+  appearance: none;
+  border: var(--border-width) solid var(--color-border-field);
+  border-radius: var(--radius-checkbox);
+  background-color: var(--color-surface);
+  color: var(--color-on-accent);
+  cursor: pointer;
+
+  @include motion.allowed {
+    transition-property: border-color, background-color;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+  }
+
+  &:checked {
+    border-color: var(--color-accent);
+    background-color: var(--color-accent);
+  }
+
+  &:checked::before {
+    inline-size: var(--space-2);
+    block-size: var(--space-3);
+    border: solid currentcolor;
+    border-width: 0 var(--focus-ring-width) var(--focus-ring-width) 0;
+    content: '';
+    transform: rotate(45deg) translateY(calc(var(--space-1) * -1));
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.rf-checkbox__text {
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .rf-checkbox__input {
+    border-color: CanvasText;
+    background-color: Canvas;
+    color: Canvas;
+    forced-color-adjust: none;
+
+    &:checked {
+      border-color: Highlight;
+      background-color: Highlight;
+      color: HighlightText;
+    }
+  }
+}

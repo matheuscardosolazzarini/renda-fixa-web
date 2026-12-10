@@ -35,6 +35,8 @@ export class RfNotice {
    * `polite`, depois do primeiro render. No erro o `role="alert"` já anuncia.
    */
   readonly announce = input(false, { transform: booleanAttribute });
+  /** Permite que um erro de formulário receba o foco depois de um envio recusado. */
+  readonly focusable = input(false, { transform: booleanAttribute });
 
   private readonly messageBox = viewChild.required<ElementRef<HTMLElement>>('messageBox');
   private readonly liveAnnouncer = inject(LiveAnnouncer);
@@ -45,5 +47,9 @@ export class RfNotice {
         void this.liveAnnouncer.announce(this.messageBox().nativeElement.textContent.trim(), 'polite');
       }
     });
+  }
+
+  focus(): void {
+    if (this.focusable()) this.messageBox().nativeElement.focus();
   }
 }

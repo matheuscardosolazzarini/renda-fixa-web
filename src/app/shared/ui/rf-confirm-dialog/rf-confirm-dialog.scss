@@ -1,0 +1,71 @@
+@use '../../../../styles/motion' as motion;
+@use '../../../../styles/breakpoints' as bp;
+
+:host {
+  display: block;
+  width: 100%;
+
+  // Com a fonte grande e um nome longo o diálogo passa da altura da tela: ele rola por dentro, para os botões
+  // continuarem alcançáveis (QA-W4-04, WCAG 1.4.10).
+  max-block-size: var(--dialog-max-height);
+  overflow-y: auto;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+
+  @include motion.allowed {
+    animation: rf-enter var(--duration-base) var(--ease-out) both;
+  }
+}
+
+.rf-confirm-dialog {
+  &__content {
+    display: grid;
+
+    // Uma palavra comprida (o nome do investimento, sem espaço) quebra dentro da largura; sem a coluna `minmax(0, 1fr)`
+    // a grade cresceria até a palavra caber e levaria os botões junto (QA-W4-04).
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    padding: var(--space-6);
+  }
+
+  &__title,
+  &__message {
+    overflow-wrap: anywhere;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-h2);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-h2);
+  }
+
+  &__message {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
+
+  &__actions {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: var(--space-3);
+
+    [rf-button] {
+      width: auto;
+    }
+
+    @include bp.mobile {
+      flex-direction: column;
+
+      [rf-button] {
+        width: 100%;
+      }
+    }
+  }
+}

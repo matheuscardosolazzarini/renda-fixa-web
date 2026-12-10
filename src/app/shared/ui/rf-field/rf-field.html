@@ -1,6 +1,4 @@
-<label class="rf-field__label" [attr.for]="controlId()"
-  >{{ label() }}@if (unitLabel()) {<span class="cdk-visually-hidden">{{ unitLabel() }}</span>}</label
->
+<label class="rf-field__label" [attr.for]="controlId()">{{ label() }}</label>
 <div class="rf-field__frame">
   @if (prefix()) {
   <span class="rf-field__prefix" aria-hidden="true">{{ prefix() }}</span>

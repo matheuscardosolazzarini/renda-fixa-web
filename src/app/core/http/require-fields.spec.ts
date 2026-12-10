@@ -1,4 +1,4 @@
-import { components } from '../../api/schema';
+import type { components } from '../../api/schema';
 import { ApiError } from './api-error';
 import { requireFields } from './require-fields';
 import { exampleAsset } from './testing/envelopes';

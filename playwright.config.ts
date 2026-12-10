@@ -2,9 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 import { API_ORIGIN, APP_PORT, STORYBOOK_PORT } from './e2e/support/servers';
 
 // Os projetos com API dependem uns dos outros (P11): `api-pronta` espera a importação do Banco Central, `api-vazia` roda
-// enquanto o banco ainda está vazio, `api-dados` cadastra os dados `E2E-` e só então rodam os testes com dados. Quem pede
-// `--project=chromium-api` ou `--project=firefox` recebe a cadeia inteira; `--project=chromium` não precisa da stack.
-// Subir e derrubar a stack é do `npm run e2e:api` (scripts/e2e-api.mjs).
+// enquanto o banco ainda está vazio, `j01` grava o primeiro investimento, `api-dados` cadastra os dados `E2E-`, e então
+// rodam as leituras no `chromium-api` e no `firefox`; por fim, `escritas` roda as gravações reais. Quem pede
+// `--project=chromium-api`, `--project=firefox` ou `--project=escritas` recebe a cadeia necessária; `--project=chromium`
+// não precisa da stack. Subir e derrubar a stack é do `npm run e2e:api` (scripts/e2e-api.mjs).
 const WITHOUT_API_STACK = [
   '**/api/**',
   '**/api-pronta/**',
@@ -12,6 +13,7 @@ const WITHOUT_API_STACK = [
   '**/api-dados/**',
   '**/jornadas/**',
   '**/rnf-05/**',
+  '**/escritas/**',
 ];
 
 export default defineConfig({
@@ -53,10 +55,17 @@ export default defineConfig({
       fullyParallel: false,
     },
     {
+      name: 'j01',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: '**/jornadas/do-zero-ao-primeiro-investimento.spec.ts',
+      dependencies: ['api-vazia'],
+      fullyParallel: false,
+    },
+    {
       name: 'api-dados',
       use: { ...devices['Desktop Chrome'] },
       testMatch: '**/api-dados/**/*.spec.ts',
-      dependencies: ['api-vazia'],
+      dependencies: ['j01'],
       fullyParallel: false,
     },
     // O `api/tabela-fonte-grande.spec.ts` usa o fixture `e2e/support/fonte-do-navegador.ts` com o canal `chromium` (Chromium
@@ -65,13 +74,25 @@ export default defineConfig({
       name: 'chromium-api',
       use: { ...devices['Desktop Chrome'] },
       testMatch: ['**/api/**/*.spec.ts', '**/jornadas/**/*.spec.ts'],
+      testIgnore: [
+        '**/jornadas/do-zero-ao-primeiro-investimento.spec.ts',
+        '**/jornadas/cadastrar-e-registrar.spec.ts',
+        '**/escritas/**',
+      ],
       dependencies: ['api-dados'],
     },
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      testMatch: '**/jornadas/**/*.spec.ts',
+      testMatch: ['**/jornadas/entender-um-investimento.spec.ts', '**/jornadas/cadastrar-e-registrar.spec.ts'],
       dependencies: ['api-dados'],
+    },
+    {
+      name: 'escritas',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: '**/escritas/**/*.spec.ts',
+      dependencies: ['chromium-api', 'firefox'],
+      fullyParallel: false,
     },
     // Fora do CI: mede a Início com 50 depósitos, numa stack própria (`npm run e2e:rnf05`).
     {

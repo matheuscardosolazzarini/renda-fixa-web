@@ -1,0 +1,196 @@
+<div class="rf-investments">
+  <div class="rf-investments__head">
+    <div class="rf-investments__heading">
+      <h1 #heading class="rf-investments__title" tabindex="-1">Meus investimentos</h1>
+      @if (loading()) {
+      <rf-skeleton class="rf-investments__count-placeholder" shape="line" />
+      } @else if (assets().length > 0 && assetsError() === null) {
+      <p class="rf-investments__count">{{ countText() }}</p>
+      }
+    </div>
+    @if (loading()) {
+    <rf-skeleton class="rf-investments__action-placeholder" shape="line" />
+    } @else if (assets().length > 0 && assetsError() === null) {
+    <a rf-button routerLink="/investimentos/novo">Cadastrar investimento</a>
+    }
+  </div>
+
+  @if (!empty()) {
+  <div class="rf-investments__date-area">
+    <rf-reference-date
+      class="rf-investments__date"
+      [value]="selectorValue()"
+      [showLatest]="referenceDate() !== null"
+      (apply)="apply($event)"
+      (latest)="showLatest()"
+    />
+    @if (texts(); as dateTexts) {
+    <p class="rf-investments__date-line">{{ dateTexts.dateLine }}</p>
+    } @else if (loading()) {
+    <rf-skeleton class="rf-investments__date-line-placeholder" shape="line" />
+    }
+  </div>
+  } @if (confirmation) {
+  <rf-notice tone="info" [announce]="true">{{ confirmation }}</rf-notice>
+  }
+
+  <div class="rf-investments__content" [attr.aria-busy]="loading() ? 'true' : 'false'">
+    @if (loading()) {
+    <section class="rf-investments__skeleton" aria-label="Carregando investimentos">
+      <span class="cdk-visually-hidden">Carregando seus investimentos</span>
+      <rf-skeleton class="rf-investments__skeleton-filters" shape="block" />
+      <div class="rf-investments__skeleton-head">
+        <rf-skeleton shape="line" />
+        <rf-skeleton shape="line" />
+      </div>
+      <rf-skeleton class="rf-investments__skeleton-row" shape="block" />
+      <rf-skeleton class="rf-investments__skeleton-row" shape="block" />
+      <rf-skeleton class="rf-investments__skeleton-row" shape="block" />
+    </section>
+    } @else if (empty()) {
+    <div class="rf-investments__empty">
+      <svg class="rf-investments__mark" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
+        <rect
+          class="rf-investments__mark-bar rf-investments__mark-bar--horizontal"
+          x="2.6"
+          y="10.4"
+          width="20.8"
+          height="5.2"
+          rx="1.3"
+        />
+        <rect
+          class="rf-investments__mark-bar rf-investments__mark-bar--vertical"
+          x="10.4"
+          y="2.6"
+          width="5.2"
+          height="20.8"
+          rx="1.3"
+        />
+      </svg>
+      <p>Comece pelo seu primeiro investimento</p>
+      <a rf-button routerLink="/investimentos/novo">Cadastrar investimento</a>
+    </div>
+    } @else if (assetsError(); as error) {
+    <rf-notice tone="error">
+      {{ error.message }}
+      <button rfNoticeAction rf-button variant="secondary" type="button" (click)="retry()">Tentar de novo</button>
+    </rf-notice>
+    } @else { @if (portfolioError(); as error) {
+    <rf-notice tone="error">
+      {{ error.message }}
+      <button rfNoticeAction rf-button variant="secondary" type="button" (click)="retry()">Tentar de novo</button>
+      @if (error.status === 400) {
+      <button rfNoticeAction rf-button variant="link" type="button" (click)="chooseAnotherDate()">
+        Escolher outra data
+      </button>
+      }
+    </rf-notice>
+    } @if (assets().length > 0) {
+    <rf-choice
+      class="rf-investments__filters"
+      mode="pills"
+      legend="Filtrar"
+      [options]="filterOptions"
+      [(values)]="filters"
+      (valuesChange)="announceFilters($event)"
+    />
+
+    @if (visibleRows().length === 0) {
+    <div class="rf-investments__no-results">
+      <p>Nenhum investimento com esse filtro.</p>
+      <button rf-button variant="link" type="button" (click)="clearFilters()">Limpar filtros</button>
+    </div>
+    } @else {
+    <rf-table>
+      <table>
+        <caption>
+          Meus investimentos
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Investimento</th>
+            <th scope="col">Vence em</th>
+            @if (hasPortfolioData()) {
+            <th scope="col" class="rf-table__number">{{ currencyLabel }}</th>
+            <th scope="col" class="rf-table__number">{{ valueColumn() }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of visibleRows(); track row.asset.id) {
+          <tr>
+            <td data-label="Investimento">
+              <a
+                class="rf-investments__name"
+                [routerLink]="['/investimentos', row.asset.id]"
+                [queryParams]="referenceDate() ? { data: referenceDate() } : null"
+                >{{ row.asset.name }}</a
+              >
+              <span class="rf-table__detail rf-investments__description">{{ row.description }}</span>
+            </td>
+            <td data-label="Vence em">
+              @if (row.matured) { Venceu em
+              <span class="rf-investments__nowrap">{{ row.maturity | rfDateOnly }}</span> } @else {
+              <span class="rf-investments__nowrap">{{ row.maturity | rfDateOnly }}</span> }
+            </td>
+            @if (hasPortfolioData()) {
+            <td data-label="Você colocou" class="rf-table__number rf-investments__amount">
+              @if (row.investment; as investment) {
+              <span class="rf-table__value rf-investments__nowrap"
+                >{{ investment.totalInvestedAmount | rfCurrency }}</span
+              >
+              } @else { @if (referenceDate(); as date) {
+              <span>Nenhum depósito até {{ date | rfDateOnly }}</span>
+              } @else {
+              <span>Nenhum depósito ainda</span>
+              } }
+            </td>
+            <td [attr.data-label]="valueColumn()" class="rf-table__number rf-investments__amount">
+              @if (row.investment; as investment) {
+              <span class="rf-investments__amount-line">
+                @if (row.approximate) { <span class="rf-investments__approx">cerca de </span> }
+                <span class="rf-table__value rf-investments__nowrap"
+                  >{{ investment.totalNetAmount | rfCurrency }}@if (row.treasuryNote) {<span aria-hidden="true">*</span
+                  ><span class="rf-investments__note-label cdk-visually-hidden"> (veja a nota)</span>}</span
+                >
+              </span>
+              @if (row.gain; as gain) {
+              <span class="rf-table__detail">
+                ficou para você @if (row.approximate) { <span>cerca de </span> }
+                <span
+                  class="rf-table__value rf-investments__gain-value rf-investments__nowrap"
+                  [class.rf-investments__gain--positive]="gain.tone === 'positive'"
+                  [class.rf-investments__gain--negative]="gain.tone === 'negative'"
+                >
+                  {{ gain.sign }}{{ gain.text }}
+                </span>
+              </span>
+              } } @else {
+              <a
+                rf-button
+                variant="link"
+                [routerLink]="['/depositos/novo']"
+                [queryParams]="{ investimento: row.asset.id }"
+                >Registrar depósito<span class="cdk-visually-hidden"> em {{ row.asset.name }}</span></a
+              >
+              }
+            </td>
+            }
+          </tr>
+          }
+        </tbody>
+      </table>
+    </rf-table>
+    @if (hasTreasuryNote() && hasPortfolioData()) {
+    <p class="rf-investments__treasury-note">{{ treasuryNote }}</p>
+    } @if (hasPortfolioData() && texts(); as dateTexts) {
+    <footer class="rf-investments__footnote">
+      <p>
+        “{{ dateTexts.column }}” já desconta o Imposto de Renda e o IOF que você pagaria se resgatasse {{ isToday() ?
+        'agora' : 'nessa data' }}.
+      </p>
+      <p>LCI e LCA não pagam Imposto de Renda.</p>
+    </footer>
+    } } } }
+  </div>
+</div>

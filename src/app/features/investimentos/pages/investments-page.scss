@@ -1,0 +1,239 @@
+@use 'breakpoints' as bp;
+@use 'motion';
+
+:host {
+  display: block;
+}
+
+.rf-investments {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.rf-investments__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.rf-investments__heading {
+  min-inline-size: 0;
+}
+
+// No celular o botão fica sempre embaixo do título. Lado a lado, ele cabe ou não conforme a fonte já carregou, e a
+// troca da fonte de reserva pela do app empurrava a lista para baixo (CLS).
+// As regras do celular ficam num bloco só (o orçamento de 4 kB do estilo do componente conta cada @media).
+@include bp.mobile {
+  // O título ocupa a linha inteira: o botão vai sempre para baixo, com qualquer fonte (CLS).
+  .rf-investments__heading {
+    flex-basis: 100%;
+  }
+
+  .rf-investments__skeleton-filters {
+    min-block-size: calc(var(--space-10) * 2.3);
+  }
+
+  .rf-investments__empty {
+    padding-block: var(--space-8);
+  }
+}
+
+.rf-investments__title {
+  margin: 0;
+  font-size: var(--font-size-h1-fit);
+  line-height: var(--line-height-h1);
+  overflow-wrap: anywhere;
+}
+
+.rf-investments__count {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+}
+
+.rf-investments__date-area {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.rf-investments__count-placeholder {
+  min-block-size: var(--line-box-body);
+  inline-size: calc(var(--space-10) * 2);
+  margin-block-start: var(--space-2);
+}
+
+.rf-investments__action-placeholder {
+  inline-size: calc(var(--space-10) * 4);
+  min-block-size: var(--touch-min);
+}
+
+// A altura da linha de texto de verdade (o esqueleto de linha é mais baixo e empurrava a tela 3 px, CLS).
+.rf-investments__date-line-placeholder {
+  inline-size: calc(var(--space-10) * 5);
+  min-block-size: var(--line-box-small);
+}
+
+.rf-investments__date {
+  inline-size: min(100%, calc(var(--space-10) * 7));
+}
+
+.rf-investments__date-line {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-investments__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+// Container da mesma query do rf-table: o esqueleto troca de formato (tabela ou cartões) junto com a tabela de verdade.
+// Os `rf-skeleton` daqui já são `display: block` (o próprio componente): só as medidas da tela ficam neste arquivo.
+.rf-investments__skeleton {
+  container: rf-table / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.rf-investments__skeleton-head {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+
+  rf-skeleton:first-child {
+    inline-size: calc(var(--space-10) * 2);
+  }
+
+  rf-skeleton:last-child {
+    inline-size: calc(var(--space-10) * 3);
+  }
+}
+
+// O lugar dos filtros (legenda e pílulas), que a tela real mostra antes da tabela: duas linhas no celular.
+.rf-investments__skeleton-filters {
+  min-block-size: calc(var(--space-10) * 1.1);
+  margin-block-end: var(--space-3);
+}
+
+.rf-investments__skeleton-row {
+  min-block-size: calc(var(--space-10) * 1.2);
+}
+
+// Cada cartão tem quatro linhas (investimento com a descrição, vencimento, o que colocou e o valor): a altura de
+// reserva segue o cartão real.
+@include bp.table-cards {
+  .rf-investments__skeleton-head {
+    display: none;
+  }
+
+  .rf-investments__skeleton-row {
+    min-block-size: calc(var(--space-10) * 4.6);
+    border-radius: var(--radius-card);
+  }
+}
+
+.rf-investments__filters {
+  display: block;
+}
+
+.rf-investments__empty,
+.rf-investments__no-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.rf-investments__mark {
+  flex: none;
+  inline-size: var(--space-10);
+  block-size: var(--space-10);
+}
+
+.rf-investments__mark-bar--horizontal {
+  fill: var(--color-chart-invested);
+}
+
+.rf-investments__mark-bar--vertical {
+  fill: var(--color-accent);
+}
+
+.rf-investments__empty {
+  @include motion.enter(0);
+
+  align-items: center;
+  max-inline-size: calc(var(--space-10) * 10);
+  margin-inline: auto;
+  padding-block: var(--space-10);
+  text-align: center;
+
+  p {
+    margin: 0;
+    font-size: var(--font-size-h2);
+    line-height: var(--line-height-h2);
+  }
+}
+
+.rf-investments__no-results p {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.rf-investments__name {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-medium);
+  text-decoration-thickness: var(--border-width);
+  text-underline-offset: var(--space-1);
+}
+
+.rf-investments__name,
+.rf-investments__description {
+  overflow-wrap: anywhere;
+}
+
+// A coluna de valores usa a fonte do corpo; só o número (e o sinal) vai em JetBrains Mono, e esse não quebra no meio.
+.rf-table td.rf-investments__amount {
+  font-family: var(--font-family-body);
+}
+
+.rf-investments__nowrap {
+  white-space: nowrap;
+}
+
+.rf-investments__gain--positive {
+  color: var(--color-positive);
+}
+
+.rf-investments__gain--negative {
+  color: var(--color-negative);
+}
+
+.rf-investments__treasury-note,
+.rf-investments__footnote {
+  margin: calc(var(--space-4) * -1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-investments__footnote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.rf-investments__footnote p {
+  margin: 0;
+}
+
+.rf-investments__title:focus:not(:focus-visible) {
+  outline: none;
+}

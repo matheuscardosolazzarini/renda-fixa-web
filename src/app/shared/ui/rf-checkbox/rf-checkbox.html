@@ -1,0 +1,10 @@
+<label class="rf-checkbox__label">
+  <input
+    class="rf-checkbox__input"
+    type="checkbox"
+    [checked]="checked()"
+    (change)="updateChecked($event)"
+    (blur)="touch.emit()"
+  />
+  <span class="rf-checkbox__text">{{ label() }}</span>
+</label>

@@ -32,6 +32,13 @@ class InfoHost {
 })
 class SilentHost {}
 
+@Component({
+  selector: 'rf-focusable-notice-host',
+  imports: [RfNotice],
+  template: `<rf-notice focusable tone="error">Falha ao salvar.</rf-notice>`,
+})
+class FocusableHost {}
+
 describe('RfNotice', () => {
   let announce: ReturnType<typeof vi.fn>;
 
@@ -116,5 +123,35 @@ describe('RfNotice', () => {
     expect(errorIcon?.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(infoIcon?.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(errorIcon?.innerHTML).not.toBe(infoIcon?.innerHTML);
+  });
+  it('focusable permite focar o invólucro da mensagem (T-184)', async () => {
+    // Arrange
+    const fixture = TestBed.createComponent(FocusableHost);
+    await fixture.whenStable();
+    const notice = fixture.debugElement.children[0].componentInstance as RfNotice;
+    const message = (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]');
+
+    // Act
+    notice.focus();
+
+    // Assert
+    expect(message?.getAttribute('tabindex')).toBe('-1');
+    expect(document.activeElement).toBe(message);
+  });
+
+  it('sem focusable, focus() não altera o foco nem adiciona tabindex', async () => {
+    // Arrange
+    const fixture = TestBed.createComponent(SilentHost);
+    await fixture.whenStable();
+    const notice = fixture.debugElement.children[0].componentInstance as RfNotice;
+    const message = (fixture.nativeElement as HTMLElement).querySelector('.rf-notice__message');
+    const previousFocus = document.activeElement;
+
+    // Act
+    notice.focus();
+
+    // Assert
+    expect(message?.hasAttribute('tabindex')).toBe(false);
+    expect(document.activeElement).toBe(previousFocus);
   });
 });

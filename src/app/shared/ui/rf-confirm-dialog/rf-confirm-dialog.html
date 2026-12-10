@@ -1,0 +1,12 @@
+<section class="rf-confirm-dialog__content">
+  <h2 class="rf-confirm-dialog__title" [id]="options.titleId">{{ options.title }}</h2>
+  <p class="rf-confirm-dialog__message" [id]="options.messageId">{{ options.message }}</p>
+  <div class="rf-confirm-dialog__actions">
+    <button rf-button type="button" variant="secondary" data-confirm-cancel (click)="cancel()">
+      {{ options.cancelLabel }}
+    </button>
+    <button rf-button type="button" variant="primary" data-confirm-accept (click)="confirm()">
+      {{ options.confirmLabel }}
+    </button>
+  </div>
+</section>

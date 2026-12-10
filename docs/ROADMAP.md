@@ -53,8 +53,9 @@ Evidência em `VALIDACAO-W1.md` (17/11/2026). Pendências que a W1 deixa para as
 
 Passos: rotas, pastas de feature e navegação da W1 renomeadas para a D-09 e a D-03 revistas; `DESIGN.md` vira tokens em
 três níveis, só no modo escuro; fontes servidas pelo app; os 8 componentes da seção
-10.1 do `DESIGN.md` em `shared/ui` com CDK (o Aria entra com o primeiro componente que o usar, na W4; decisão de
-27/11/2026); catálogo de movimento em CSS com `prefers-reduced-motion`; Storybook;
+10.1 do `DESIGN.md` em `shared/ui` com CDK (decisão de 27/11/2026: o Aria entra com o primeiro componente que o
+usar, na W4. **Deixou de valer em 08/12/2026**: a escolha do investimento na W4 é um `<select>` nativo, e nenhum
+componente da W4 usa o Aria); catálogo de movimento em CSS com `prefers-reduced-motion`; Storybook;
 configuração do Playwright em pt-BR, fuso de São Paulo, escuro e movimento reduzido; contrato de verificação visual no
 `CLAUDE.md` em uso.
 
@@ -143,18 +144,68 @@ separação do CI em `rapido` e `completo` (D-16).
 Passos: `/investimentos`, cadastro e edição com o primeiro depósito, `/depositos` e `/depositos/novo` com Signal Forms;
 campo de dinheiro da UI-10; falha parcial no cadastro; exclusão com confirmação; erros da API nos formulários.
 
-Pendência vinda da W3: o botão "Registrar depósito" do Detalhe (`/investimentos/:id`) hoje leva a `/depositos/novo` sem
-dizer o investimento. Na W4 ele precisa chegar com o investimento já escolhido no formulário (por exemplo,
-`/depositos/novo?investimento=<id>`).
+Pendência vinda da W3 (**resolvida na W4**): o botão "Registrar depósito" do Detalhe (`/investimentos/:id`) levava a
+`/depositos/novo` sem dizer o investimento. Agora ele chega com o investimento já escolhido no formulário
+(`/depositos/novo?investimento=<id>`; CA-19).
 
-Pendência vinda da W3 (mensagem de erro): a `CONNECTION_ERROR_MESSAGE` (`core/http/api-error.ts`, "Não conseguimos carregar
+Pendência vinda da W3 (mensagem de erro; **resolvida na W4**): a `CONNECTION_ERROR_MESSAGE` (`core/http/api-error.ts`, "Não conseguimos carregar
 seus investimentos. Seus dados continuam salvos.") vale hoje para qualquer chamada que não chega à API. Ela só serve às telas
 de leitura da carteira. Nas telas de escrita (W4: cadastro, depósito, exclusão) e na de CDI e inflação (W5) a mensagem
 precisa variar conforme a operação ("Não conseguimos salvar o depósito…", "Não conseguimos carregar o CDI e a
-inflação…"), sem dizer que os dados continuam salvos quando a escrita pode não ter acontecido.
+inflação…"), sem dizer que os dados continuam salvos quando a escrita pode não ter acontecido. Na W4, `ApiError.connection`
+e `writeErrorMessage` (`core/http/write-error-message.ts`) dão um texto de sem resposta para cada operação de escrita
+(D-06). A tela de CDI e inflação (W5) ainda precisa do texto dela.
 
-- [ ] CA-06 a CA-13 e CA-18 a CA-20 cobertos por testes
-- [ ] J-01 no Playwright, com `axe` sem violação
+- [x] CA-06 a CA-13 e CA-18 a CA-20 cobertos por testes: mapeados um a um na `VALIDACAO-W4.md`; 704 testes Vitest
+  (690 na verificação, mais 14 das correções do QA), cobertura por pasta acima de 80%
+- [x] J-01 no Playwright, com `axe` sem violação: `e2e/jornadas/do-zero-ao-primeiro-investimento.spec.ts` (projeto
+  `j01`, da lista vazia ao primeiro investimento com depósito) e `e2e/api/axe-escritas.spec.ts` nas telas de escrita
+
+Evidência em `VALIDACAO-W4.md` (10/12/2026, APROVADA; as duas ressalvas, teste intermitente e capturas, resolvidas no
+mesmo dia) e `QA-W4.md`. Reverificação depois das correções do QA (10/12/2026): reprovada só pela J-01, que dependia
+da hora do dia. Com o teste corrigido, APROVADA: Vitest 704, `test:e2e` 289 mais o e2e do F5 (QA-W4-03), `e2e:api`
+86, build sem aviso (inicial 101.433 B).
+
+**QA exploratório da W4 (10/12/2026, `docs/QA-W4.md`, versão enxuta de 20 cenários):**
+
+- **Corrigidos, com teste que falhou antes** (`e2e/qa-w4.spec.ts` e os specs das páginas):
+  - QA-W4-01 (Alta): campo da taxa com largura 0 a 200%. A moldura do `rf-field` quebra em linhas.
+  - QA-W4-02: foco caindo para o `<body>` na edição.
+  - QA-W4-03 (Média por decisão do Matheus): na falha parcial a URL vira a do Detalhe do título salvo, então F5 e
+    Voltar não oferecem mais o cadastro vazio.
+  - QA-W4-04: diálogo de exclusão com nome longo. O texto quebra e o diálogo rola por dentro com fonte grande.
+  - QA-W4-06: valores longos no cartão a 200%.
+  - QA-W4-07: h1 com `--font-size-h1-fit`.
+  - QA-W4-08: o erro da RN-06 aparece no campo de data que mudou.
+- **Para depois:** QA-W4-05 e os riscos R-01 a R-10 estão em "Pendências herdadas da W4", logo abaixo (decisão do
+  Matheus em 10/12/2026).
+
+Pendências herdadas da W4 (decididas pelo Matheus em 08/12/2026, na aprovação da spec, e em 10/12/2026, no QA):
+
+- **Mensagens de validação da API em português, sem nome de campo em inglês** (L-07 ampliada). Na W4 o front mostra as
+  mensagens de 400 das escritas como a API manda ("Rate deve ser no máximo 500 para títulos indexados a Cdi.",
+  "ApplicationDate deve estar entre a emissão e o vencimento do título.", "Título possui aportes e não pode ser
+  removido."). A `renda-fixa-api` precisa de mensagens para a pessoa, como "A taxa pode ser no máximo 500% do CDI.", a
+  tratar numa fase da API (D-01: fluxo da própria API, nunca a partir deste repositório).
+- **QA-W4-05** (Baixa): valores a partir de 2^53 (16 dígitos ou mais) perdem dígitos na leitura do JSON. Um depósito
+  de 9.999.999.999.999.999,99 aparece como R$ 10.000.000.000.000.000,00. O contrato manda `number`. A saída é a API
+  ter um valor máximo (junto da L-07), ou o front ler decimais com mais precisão que o `number`.
+- **Riscos do QA da W4** (`docs/QA-W4.md`, seção 4):
+  - **R-01**: nenhum 409 saiu pela interface. O 409 só apareceu chamando a API direto, e os textos do 409 foram vistos
+    com a resposta forçada.
+  - **R-02**: sair de um formulário preenchido (Cancelar, Voltar) não avisa que os dados serão descartados.
+  - **R-03**: sem idempotência. Quando o app diz "não tivemos resposta" e a API gravou, reenviar duplica. A chave de
+    idempotência depende da API.
+  - **R-04**: a mesma causa aparece com dois textos: o da API, em inglês, na falha parcial, e a frase do front, em
+    português, no registro do depósito. Resolve-se com a L-07.
+  - **R-05**: possível leitura dupla do aviso que recebe o foco (inserção e foco com 1 ms de diferença). Não foi
+    confirmada com leitor de tela, porque não havia NVDA.
+  - **R-06**: o botão em "Carregando" não é anunciado no clique.
+  - **R-07**: o filtro de Meus investimentos se perde no Voltar e no F5.
+  - **R-08**: **o 429 real e o cabeçalho `Retry-After` não foram testados.** O cenário S29 ficou fora da versão
+    enxuta e a stack com o limite padrão não foi subida. Só o texto do 429 foi visto, com a resposta forçada.
+  - **R-09**: um GUID em maiúsculas em `?investimento=` é ignorado.
+  - **R-10**: `?valor` aceita 5000 dígitos. A API recusa depois, com a mensagem no campo.
 
 ### W5 — Indexadores e gráficos
 

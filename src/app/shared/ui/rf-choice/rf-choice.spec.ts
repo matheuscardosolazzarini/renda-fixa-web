@@ -1,5 +1,6 @@
 import { ApplicationRef, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { FormField, form, required, schema } from '@angular/forms/signals';
 import { RfChoice, type ChoiceOption } from './rf-choice';
 
 const KIND_OPTIONS: readonly ChoiceOption[] = [
@@ -31,6 +32,22 @@ class CardsHost {
 class PillsHost {
   readonly options = FILTER_OPTIONS;
   readonly selected = signal<string[]>([]);
+}
+
+@Component({
+  selector: 'rf-choice-form-host',
+  imports: [FormField, RfChoice],
+  template: `<rf-choice [formField]="investmentForm.kind" legend="Tipo" [options]="options" />`,
+})
+class FormHost {
+  readonly options = KIND_OPTIONS;
+  readonly model = signal<{ kind: string | null }>({ kind: null });
+  readonly investmentForm = form(
+    this.model,
+    schema((path) => {
+      required(path.kind);
+    }),
+  );
 }
 
 describe('RfChoice', () => {
@@ -174,6 +191,82 @@ describe('RfChoice', () => {
       expect(both).toEqual(['sem-ir', 'inflacao']);
       expect(host.selected()).toEqual(['inflacao']);
       expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    });
+  });
+
+  describe('contrato de formulário', () => {
+    it('aponta o erro no fieldset e nos rádios; sem erro, omite os atributos (T-248)', async () => {
+      // Arrange
+      const fixture = TestBed.createComponent(RfChoice);
+      fixture.componentRef.setInput('legend', 'Tipo');
+      fixture.componentRef.setInput('options', KIND_OPTIONS);
+      fixture.componentRef.setInput('error', 'Escolha uma op\u00e7\u00e3o.');
+      await fixture.whenStable();
+      const root = fixture.nativeElement as HTMLElement;
+
+      // Act
+      const fieldset = root.querySelector('fieldset');
+      const radios = Array.from(root.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+      const error = root.querySelector(`#${fieldset?.getAttribute('aria-describedby') ?? 'missing'}`);
+
+      // Assert
+      expect(error?.textContent).toBe('Escolha uma op\u00e7\u00e3o.');
+      expect(fieldset?.hasAttribute('aria-describedby')).toBe(true);
+      expect(radios.every((radio) => radio.getAttribute('aria-invalid') === 'true')).toBe(true);
+
+      // Arrange
+      fixture.componentRef.setInput('error', null);
+      await fixture.whenStable();
+
+      // Act
+      const clearedFieldset = root.querySelector('fieldset');
+      const clearedRadios = Array.from(root.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+
+      // Assert
+      expect(clearedFieldset?.hasAttribute('aria-describedby')).toBe(false);
+      expect(clearedRadios.every((radio) => !radio.hasAttribute('aria-invalid'))).toBe(true);
+    });
+
+    it('focus() leva ao rádio marcado ou ao primeiro sem escolha (T-249)', async () => {
+      // Arrange
+      const fixture = TestBed.createComponent(CardsHost);
+      await fixture.whenStable();
+      const component = fixture.debugElement.children[0].componentInstance as RfChoice;
+      const radios = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('input'));
+
+      // Act
+      component.focus();
+
+      // Assert
+      expect(document.activeElement).toBe(radios[0]);
+
+      // Arrange
+      component.value.set('lci');
+      await fixture.whenStable();
+
+      // Act
+      component.focus();
+
+      // Assert
+      expect(document.activeElement).toBe(radios[1]);
+    });
+
+    it('sincroniza o valor e o touched do form() ao escolher e sair do grupo (T-250)', async () => {
+      // Arrange
+      const fixture = TestBed.createComponent(FormHost);
+      await fixture.whenStable();
+      const root = fixture.nativeElement as HTMLElement;
+      const radio = root.querySelector<HTMLInputElement>('input[value="lci"]');
+
+      // Act
+      radio?.click();
+      await settle();
+      radio?.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: document.body }));
+      await settle();
+
+      // Assert
+      expect(fixture.componentInstance.model().kind).toBe('lci');
+      expect(fixture.componentInstance.investmentForm.kind().touched()).toBe(true);
     });
   });
 });

@@ -1,0 +1,46 @@
+<div class="investment-create-page">
+  @if (partialFailure()) {
+  <header class="investment-create-page__header">
+    <h1 #heading class="investment-create-page__title">Investimento salvo</h1>
+  </header>
+  <rf-notice tone="error"
+    >{{ depositErrorMessage() }} @if (investmentGone()) {
+    <ng-container ngProjectAs="[rfNoticeAction]">
+      <a rfNoticeAction rf-button routerLink="/investimentos">Meus investimentos</a>
+    </ng-container>
+    } @else if (depositConnection()) {
+    <ng-container ngProjectAs="[rfNoticeAction]">
+      <a rfNoticeAction rf-button [routerLink]="['/investimentos', depositLinkQuery()['investimento']]"
+        >Ver o investimento</a
+      >
+      <a rfNoticeAction rf-button variant="link" routerLink="/depositos/novo" [queryParams]="depositLinkQuery()"
+        >Registrar o depósito</a
+      >
+    </ng-container>
+    } @else {
+    <ng-container ngProjectAs="[rfNoticeAction]">
+      <a rfNoticeAction rf-button routerLink="/depositos/novo" [queryParams]="depositLinkQuery()"
+        >Registrar o depósito</a
+      >
+      <a rfNoticeAction rf-button variant="link" [routerLink]="['/investimentos', depositLinkQuery()['investimento']]"
+        >Ver o investimento</a
+      >
+    </ng-container>
+    }
+  </rf-notice>
+  } @else { @if (errorMessage()) {
+  <rf-notice #errorNotice tone="error" focusable>{{ errorMessage() }}</rf-notice>
+  }
+  <rf-investment-form [loading]="saving()" (submitted)="create($event)">
+    <div class="investment-create-page__intro" form-intro>
+      <a class="investment-create-page__back" rf-button variant="link" routerLink="/investimentos">
+        ← Meus investimentos
+      </a>
+      <header class="investment-create-page__header">
+        <h1 class="investment-create-page__title">Cadastrar investimento</h1>
+        <p>Copie os dados do extrato do seu banco ou corretora.</p>
+      </header>
+    </div>
+  </rf-investment-form>
+  }
+</div>

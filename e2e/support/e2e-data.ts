@@ -7,6 +7,8 @@
 
 /** Uma terça-feira útil, com CDI e IPCA publicados. */
 export const FIXED_DATE = '2026-09-01';
+/** Depósito da W4, depois de `FIXED_DATE` e em dia útil com CDI, para não mudar as leituras da W3. */
+export const W4_DEPOSIT_DATE = '2026-11-03';
 /** Outra data no passado, para mudar a data no Detalhe (J-02). */
 export const OTHER_DATE = '2026-03-02';
 /** Antes do primeiro depósito do CDB (2025-02-03), depois da emissão: nenhum depósito na data. */
@@ -32,6 +34,8 @@ export const LCI_NAME = `${E2E_PREFIX}LCI 90% CDI`;
 export const TESOURO_NAME = `${E2E_PREFIX}Tesouro IPCA+ 6%`;
 /** Um CDB com um depósito de sete dígitos (R$ 1.234.567,89): o pior caso de largura da tabela "Seus depósitos" (QA-W3-04). */
 export const SEVEN_DIGITS_NAME = `${E2E_PREFIX}CDB sete dígitos`;
+export const J01_ASSET_NAME = `${E2E_PREFIX}J01 CDB 100% CDI`;
+export const FIREFOX_ASSET_NAME = `${E2E_PREFIX}Firefox LCA 95% CDI`;
 
 /**
  * O CDB tem dois depósitos: o antigo já está na última faixa de IR e o recente está no IOF em `FIXED_DATE` (29 dias),

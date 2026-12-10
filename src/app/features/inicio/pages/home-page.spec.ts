@@ -5,7 +5,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { components } from '../../../api/schema';
+import type { components } from '../../../api/schema';
 import { apiEnvelopeInterceptor } from '../../../core/http/api-envelope.interceptor';
 import { errorEnvelope, successEnvelope } from '../../../core/http/testing/envelopes';
 import {

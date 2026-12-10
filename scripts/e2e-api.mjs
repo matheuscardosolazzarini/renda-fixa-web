@@ -1,7 +1,7 @@
 // Ponta a ponta contra a API (P11, D-13): recomeça a stack do `e2e/compose.yml` do zero, roda os projetos do Playwright
 // que precisam dela e derruba tudo no fim, com ou sem falha.
 //
-// Uso: node scripts/e2e-api.mjs            (projetos `chromium-api` e `firefox`, com as dependências deles)
+// Uso: node scripts/e2e-api.mjs            (projetos `chromium-api`, `firefox` e `escritas`, com as dependências deles)
 //      node scripts/e2e-api.mjs --rnf05    (projeto `rnf-05`, numa stack própria; fora do CI)
 //      Argumentos depois de `--` vão para o `playwright test` (ex.: `-- --grep T-160`).
 //
@@ -60,7 +60,7 @@ const migratorTag = resolveMigratorTag(process.env);
 const composeEnv = migratorTag ? { ...process.env, RENDE_API_MIGRATOR_TAG: migratorTag } : process.env;
 
 const projectName = rnf05 ? 'rende-e2e-rnf05' : 'rende-e2e';
-const projects = rnf05 ? ['rnf-05'] : ['chromium-api', 'firefox'];
+const projects = rnf05 ? ['rnf-05'] : ['chromium-api', 'firefox', 'escritas'];
 
 function compose(...args) {
   return spawnSync('docker', ['compose', '-f', composeFile, '-p', projectName, ...args], {

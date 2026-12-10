@@ -11,5 +11,12 @@
   </svg>
   }
 </span>
-<div #messageBox class="rf-notice__message" [attr.role]="tone() === 'error' ? 'alert' : null"><ng-content /></div>
+<div
+  #messageBox
+  class="rf-notice__message"
+  [attr.role]="tone() === 'error' ? 'alert' : null"
+  [attr.tabindex]="focusable() ? -1 : null"
+>
+  <ng-content />
+</div>
 <div class="rf-notice__action"><ng-content select="[rfNoticeAction]" /></div>

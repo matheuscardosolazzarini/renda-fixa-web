@@ -178,3 +178,63 @@ export const SeteDigitos: Story = {
     styles: [stage],
   }),
 };
+
+/** A lista "Meus investimentos": quatro colunas, valores de sete dígitos que não quebram e rótulos longos ("Você colocou"). */
+const investmentRows = `
+  <thead>
+    <tr>
+      <th scope="col">Investimento</th>
+      <th scope="col">Vence em</th>
+      <th scope="col" class="rf-table__number">Você colocou</th>
+      <th scope="col" class="rf-table__number">Recebe hoje</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td data-label="Investimento">
+        <span>CDB sete dígitos</span>
+        <span class="rf-table__detail">CDB do Banco XYZ, 100% do CDI</span>
+      </td>
+      <td data-label="Vence em"><span class="nowrap">02/01/2035</span></td>
+      <td data-label="Você colocou" class="rf-table__number">
+        <span class="rf-table__value nowrap">R$ 1.234.567,89</span>
+      </td>
+      <td data-label="Recebe hoje" class="rf-table__number">
+        <span class="rf-table__value nowrap">R$ 1.357.024,73</span>
+        <span class="rf-table__detail">ficou para você <span class="rf-table__value nowrap">+R$ 122.456,84</span></span>
+      </td>
+    </tr>
+    <tr>
+      <td data-label="Investimento">
+        <span>LCI 90% CDI</span>
+        <span class="rf-table__detail">LCI do Banco ABC, 90% do CDI</span>
+      </td>
+      <td data-label="Vence em"><span class="nowrap">15/05/2030</span></td>
+      <td data-label="Você colocou" class="rf-table__number">
+        <span class="rf-table__value nowrap">R$ 2.000,00</span>
+      </td>
+      <td data-label="Recebe hoje" class="rf-table__number">
+        <span class="rf-table__value nowrap">R$ 2.124,61</span>
+        <span class="rf-table__detail">ficou para você <span class="rf-table__value nowrap">+R$ 124,61</span></span>
+      </td>
+    </tr>
+  </tbody>`;
+
+// Os valores não quebram no meio: o cartão empilha o rótulo acima do valor quando as duas colunas não cabem (celular
+// estreito ou fonte do navegador aumentada). A conferência está em `e2e/componentes/tabela-fonte-grande.spec.ts`.
+export const MeusInvestimentos: Story = {
+  name: 'Meus investimentos',
+  render: (args) => ({
+    props: args,
+    template: `
+      <div class="stage">
+        <rf-table [captionVisible]="captionVisible">
+          <table>
+            <caption>Meus investimentos</caption>
+            ${investmentRows}
+          </table>
+        </rf-table>
+      </div>`,
+    styles: [stage, '.nowrap { white-space: nowrap; }'],
+  }),
+};
