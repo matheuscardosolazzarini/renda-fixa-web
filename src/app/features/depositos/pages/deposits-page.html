@@ -1,0 +1,102 @@
+<div class="rf-deposits">
+  <div class="rf-deposits__head">
+    <div class="rf-deposits__heading">
+      <h1 #heading class="rf-deposits__title" tabindex="-1">Depósitos</h1>
+      @if (loading()) {
+      <rf-skeleton class="rf-deposits__count-placeholder" shape="line" />
+      } @else if (rows().length > 0 && error() === null) {
+      <p class="rf-deposits__count">{{ countText() }}</p>
+      }
+    </div>
+    @if (loading()) {
+    <rf-skeleton class="rf-deposits__action-placeholder" shape="line" />
+    } @else if (rows().length > 0 && error() === null) {
+    <a rf-button routerLink="/depositos/novo">Registrar depósito</a>
+    }
+  </div>
+
+  <div class="rf-deposits__content" [attr.aria-busy]="loading() ? 'true' : 'false'">
+    @if (loading()) {
+    <section class="rf-deposits__skeleton" aria-label="Carregando depósitos">
+      <span class="cdk-visually-hidden">Carregando depósitos</span>
+      <div class="rf-deposits__skeleton-table-head">
+        <rf-skeleton shape="line" />
+        <rf-skeleton shape="line" />
+        <rf-skeleton shape="line" />
+      </div>
+      <rf-skeleton class="rf-deposits__skeleton-row" shape="block" />
+      <rf-skeleton class="rf-deposits__skeleton-row" shape="block" />
+      <rf-skeleton class="rf-deposits__skeleton-row" shape="block" />
+    </section>
+    } @else if (error(); as readError) {
+    <rf-notice tone="error">
+      {{ readError.message }}
+      <button rfNoticeAction rf-button variant="secondary" type="button" (click)="retry()">Tentar de novo</button>
+    </rf-notice>
+    } @else if (empty()) {
+    <div class="rf-deposits__empty">
+      <svg class="rf-deposits__mark" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
+        <rect
+          class="rf-deposits__mark-bar rf-deposits__mark-bar--horizontal"
+          x="2.6"
+          y="10.4"
+          width="20.8"
+          height="5.2"
+          rx="1.3"
+        />
+        <rect
+          class="rf-deposits__mark-bar rf-deposits__mark-bar--vertical"
+          x="10.4"
+          y="2.6"
+          width="5.2"
+          height="20.8"
+          rx="1.3"
+        />
+      </svg>
+      @if (assets().length === 0) {
+      <p>Cadastre um investimento antes de registrar um depósito.</p>
+      <a rf-button routerLink="/investimentos/novo">Cadastrar investimento</a>
+      } @else {
+      <p>Nenhum depósito registrado ainda.</p>
+      <a rf-button routerLink="/depositos/novo">Registrar depósito</a>
+      }
+    </div>
+    } @else {
+    <rf-table>
+      <table>
+        <caption>
+          Depósitos
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Data</th>
+            <th scope="col">Investimento</th>
+            <th scope="col" class="rf-table__number">Valor</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.deposit.id) {
+          <tr>
+            <td data-label="Data">
+              <span class="rf-table__value rf-deposits__nowrap">{{ row.deposit.applicationDate | rfDateOnly }}</span>
+            </td>
+            <td data-label="Investimento">
+              <a class="rf-deposits__name" [routerLink]="['/investimentos', row.asset.id]">{{ row.asset.name }}</a>
+              @if (row.typeLabel) {
+              <span class="rf-table__detail">{{ row.typeLabel }}</span>
+              }
+            </td>
+            <td data-label="Valor" class="rf-table__number">
+              <span class="rf-table__value rf-deposits__nowrap">{{ row.deposit.investedAmount | rfCurrency }}</span>
+            </td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </rf-table>
+    <footer class="rf-deposits__footnote">
+      <p>Depois de registrado, um depósito não pode ser apagado: confira o valor e a data antes de salvar.</p>
+    </footer>
+    }
+  </div>
+</div>

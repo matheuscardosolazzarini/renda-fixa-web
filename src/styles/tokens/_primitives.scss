@@ -5,6 +5,7 @@
 :root {
   // Cor (tabela 4.1)
   --palette-ink-950: #0b0e12;
+  --palette-ink-950-scrim: rgb(11 14 18 / 85%);
   --palette-ink-900: #0f1318;
   --palette-ink-850: #11161c;
   --palette-ink-800: #151a20;
@@ -39,6 +40,8 @@
   --radius-none: 0;
   --border-width: 1px;
   --content-max: 1120px;
+  --dialog-max-width: 34rem;
+  --dialog-max-height: calc(100dvh - 2 * var(--space-4));
   --page-min-height: 100dvh;
   --touch-min: 44px;
 
@@ -85,12 +88,19 @@
   --nav-indicator-width: 2px;
   --icon-stroke-width: 1.7; // traço dos ícones de viewBox 24 (sem unidade: unidade do SVG)
   --line-box-body: calc(var(--font-size-body) * var(--line-height-body)); // uma linha do texto (24px)
+  --line-box-small: calc(var(--font-size-small) * var(--line-height-small)); // uma linha do texto pequeno (19,5px)
   // Número dominante: nunca mais largo que a tela, mesmo com a fonte do navegador em 200%. As frações (12,5vw e 14vw)
   // são as menores com que o tamanho de referência ainda cabe inteiro em 320px.
   --font-size-display-fit: min(var(--font-size-display), 12.5vw);
   --font-size-hero-fit: min(var(--font-size-hero), 14vw);
+
+  // Título de tela: com a fonte em 200% (68px) "investimento" não cabe em 360px e quebrava no meio. 11vw é a fração com que
+  // a palavra mais longa dos títulos ainda cabe inteira em 320px; com a fonte padrão o título segue em 34px (QA-W4-07).
+  --font-size-h1-fit: min(var(--font-size-h1), 11vw);
+  --field-control-min: 8ch; // largura mínima útil do controle de um campo, na fonte dele (cresce com ela)
   --legend-column-min: 168px; // coluna mínima da legenda da barra de composição
   --radius-swatch: 2px; // marcador da legenda
+  --radius-checkbox: 4px; // caixa de marcar
   --skeleton-block-height: 112px;
   --skeleton-card-height: 168px;
   --choice-card-min: 224px; // largura mínima do cartão de escolha

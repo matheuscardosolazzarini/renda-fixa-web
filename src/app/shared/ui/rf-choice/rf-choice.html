@@ -1,9 +1,21 @@
 @if (mode() === 'cards') {
-<fieldset class="rf-choice__group">
+<fieldset
+  #fieldset
+  class="rf-choice__group"
+  [attr.aria-describedby]="error() ? errorId : null"
+  (focusout)="markTouchedWhenLeavingGroup($event)"
+>
   <legend class="rf-choice__legend">{{ legend() }}</legend>
+  @if (error()) {
+  <p class="rf-choice__error" [id]="errorId">{{ error() }}</p>
+  }
   <div class="rf-choice__list">
     @for (option of options(); track option.value; let index = $index) {
-    <div class="rf-choice__card" [class.rf-choice__card--checked]="value() === option.value">
+    <div
+      class="rf-choice__card"
+      [class.rf-choice__card--checked]="value() === option.value"
+      [class.rf-choice__card--invalid]="error() !== null"
+    >
       <input
         class="rf-choice__radio cdk-visually-hidden"
         type="radio"
@@ -12,6 +24,7 @@
         [value]="option.value"
         [checked]="value() === option.value"
         [attr.aria-describedby]="option.description ? descriptionId(index) : null"
+        [attr.aria-invalid]="error() ? 'true' : null"
         (change)="select(option.value)"
       />
       <label class="rf-choice__label" [for]="inputId(index)">{{ option.label }}</label>

@@ -1,7 +1,8 @@
 import { ApiError, GENERIC_ERROR_MESSAGE } from '../../../core/http/api-error';
+import { readInvestmentAsset } from '../../../core/assets/asset.models';
 import { exampleAsset } from '../../../core/http/testing/envelopes';
 import { exampleAssetProjection } from './testing/projection-fixtures';
-import { readAssetProjection, readInvestmentAsset } from './investment.models';
+import { readAssetProjection } from './investment.models';
 
 describe('readAssetProjection', () => {
   it('aceita uma projeção por título com os campos obrigatórios', () => {

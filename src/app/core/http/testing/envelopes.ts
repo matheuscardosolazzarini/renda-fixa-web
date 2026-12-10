@@ -1,4 +1,4 @@
-import { components } from '../../../api/schema';
+import type { components } from '../../../api/schema';
 import { ApiEnvelope } from '../api-error';
 
 type AssetResponse = components['schemas']['AssetResponse'];

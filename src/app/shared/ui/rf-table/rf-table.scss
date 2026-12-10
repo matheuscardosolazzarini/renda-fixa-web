@@ -124,7 +124,9 @@
     }
 
     // O cabeçalho some da vista, porque cada valor traz o próprio rótulo, mas fica para o leitor de tela.
-    thead {
+    // As células também: o `th` continua `table-cell` e, sem isto, termina fora da janela e cria rolagem horizontal.
+    thead,
+    thead th {
       @include visually-hidden;
     }
 
@@ -134,7 +136,9 @@
       gap: var(--space-3);
     }
 
+    // Cada cartão é um contêiner: é a largura DELE que decide se rótulo e valor cabem lado a lado (veja o fim do bloco).
     tr {
+      container-type: inline-size;
       padding: var(--space-2) var(--space-4);
       border: var(--border-width) solid var(--color-border);
       border-radius: var(--radius-card);
@@ -143,7 +147,10 @@
     // Rótulo à esquerda (coluna 1, em todas as linhas da célula) e valor, com a segunda linha, à direita.
     td {
       display: grid;
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+
+      // A coluna do valor nunca fica menor que o valor sem quebra (`min-content`): é o rótulo que cede, para o cartão não
+      // criar rolagem horizontal com a fonte grande (WCAG 1.4.10).
+      grid-template-columns: minmax(0, 2fr) minmax(min-content, 3fr);
       column-gap: var(--space-4);
       padding: var(--space-2) 0;
       border-block-end: 0;
@@ -164,6 +171,32 @@
 
       > * {
         grid-column: 2;
+      }
+    }
+
+    // Quando o cartão não comporta as duas colunas (celular estreito, ou a fonte do navegador aumentada: o valor
+    // ficaria espremido e o rótulo iria a uma letra por linha), o rótulo vai para cima do valor e o valor usa a
+    // largura toda. A medida é em `em`, na fonte do próprio cartão: 17em é 272px com a fonte padrão e 544px com ela em 200%.
+    @container (max-width: 17em) {
+      td {
+        grid-template-columns: minmax(0, 1fr);
+        text-align: start;
+
+        &::before {
+          grid-column: 1;
+          grid-row: auto;
+          margin-block-end: var(--space-1);
+        }
+
+        > * {
+          grid-column: 1;
+        }
+
+        // Com o valor na largura toda do cartão, um número que ainda assim não cabe (nove ou mais dígitos com a fonte em
+        // 200%) quebra aqui, em vez de criar rolagem horizontal. Só quebra se não couber: o espaço do R$ é fixo (QA-W4-06).
+        .rf-table__value {
+          white-space: normal;
+        }
       }
     }
   }

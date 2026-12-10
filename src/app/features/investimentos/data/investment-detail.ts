@@ -1,7 +1,8 @@
 import { httpResource, HttpResourceRef } from '@angular/common/http';
 import { computed, Injectable, linkedSignal, Signal, signal } from '@angular/core';
 import { PortfolioInvestment } from '../../../core/portfolio/portfolio.models';
-import { AssetProjection, readAssetProjection, readInvestmentAsset } from './investment.models';
+import { readInvestmentAsset } from '../../../core/assets/asset.models';
+import { AssetProjection, readAssetProjection } from './investment.models';
 
 /** O que a página pede: qual investimento e qual data (`null` = o padrão da API). */
 export interface DetailQuery {
@@ -11,6 +12,11 @@ export interface DetailQuery {
 
 /** O identificador do investimento é um GUID (8-4-4-4-12, maiúsculas ou minúsculas), como a API o devolve. */
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A API identifica investimentos por GUID; rotas inválidas não devem gerar uma leitura. */
+export function isInvestmentId(value: string): boolean {
+  return GUID.test(value);
+}
 
 interface Held {
   id: string | null;
@@ -42,13 +48,13 @@ export class InvestmentDetail {
   private readonly rawId = computed(() => this.query()?.id ?? null);
   private readonly id = computed(() => {
     const id = this.rawId();
-    return id !== null && GUID.test(id) ? id : null;
+    return id !== null && isInvestmentId(id) ? id : null;
   });
 
   /** A página recebeu um id que não é GUID: investimento que não existe, sem perguntar à API. */
   readonly invalidId: Signal<boolean> = computed(() => {
     const id = this.rawId();
-    return id !== null && !GUID.test(id);
+    return id !== null && !isInvestmentId(id);
   });
   private readonly referenceDate = computed(() => this.query()?.referenceDate ?? null);
 

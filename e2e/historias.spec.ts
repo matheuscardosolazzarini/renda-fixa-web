@@ -19,7 +19,8 @@ test.describe('histórias do Storybook', () => {
     );
 
     // Assert
-    expect(components).toHaveLength(11);
+    // W4 acrescenta rf-checkbox e rf-confirm-dialog ao design system.
+    expect(components).toHaveLength(13);
     expect(withoutStory).toEqual([]);
   });
 

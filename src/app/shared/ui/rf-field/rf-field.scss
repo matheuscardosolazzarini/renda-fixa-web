@@ -21,8 +21,12 @@
 .rf-field__frame {
   box-sizing: border-box;
   display: flex;
+
+  // Com a fonte grande o prefixo, o controle e o sufixo não cabem numa linha só: quebram em linhas, em vez de
+  // espremer o controle até largura 0 ou estourar a moldura (QA-W4-01, WCAG 1.4.10).
+  flex-wrap: wrap;
   align-items: stretch;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
   min-block-size: var(--touch-min);
   padding-inline: var(--space-3);
   border: var(--border-width) solid var(--color-border-field);
@@ -50,8 +54,11 @@
 .rf-field__prefix,
 .rf-field__suffix {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   align-items: center;
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  overflow-wrap: anywhere;
   color: var(--color-text-muted);
   user-select: none;
 }
@@ -66,11 +73,12 @@
   }
 }
 
-// O controle projetado fica sem borda nem fundo: a moldura faz o papel deles.
+// O controle projetado fica sem borda nem fundo: a moldura faz o papel deles. A base de 8 caracteres (do próprio
+// controle, então cresce com a fonte) é a largura mínima útil: abaixo dela o controle vai para a linha de baixo.
 .rf-field__control {
-  flex: 1 1 0;
+  flex: 1 1 var(--field-control-min);
   min-inline-size: 0;
-  padding: 0;
+  padding: var(--space-1) 0;
   border: 0;
   background: transparent;
   color: inherit;

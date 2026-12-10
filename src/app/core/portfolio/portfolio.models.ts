@@ -1,4 +1,4 @@
-import { components } from '../../api/schema';
+import type { components } from '../../api/schema';
 import { ApiError, GENERIC_ERROR_MESSAGE } from '../http/api-error';
 import { requireFields } from '../http/require-fields';
 

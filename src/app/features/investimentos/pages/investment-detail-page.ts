@@ -1,4 +1,5 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,6 +39,7 @@ import { DetailRuler } from '../components/detail-ruler';
 import { DetailSkeleton } from '../components/detail-skeleton';
 import { DetailToday } from '../components/detail-today';
 import { DetailQuery, InvestmentDetail } from '../data/investment-detail';
+import { consumeConfirmation } from '../data/confirmation';
 import { sortDeposits } from '../data/deposit-texts';
 
 const DEFAULT_TITLE = 'Investimento';
@@ -86,6 +88,7 @@ export class InvestmentDetailPage {
   private readonly dateSelector = viewChild(RfReferenceDate);
 
   protected readonly detail = inject(InvestmentDetail);
+  protected readonly confirmation = consumeConfirmation(this.router, inject(Location));
 
   /** O `:id` da rota, ligado pelo `withComponentInputBinding()`. */
   readonly id = input.required<string>();

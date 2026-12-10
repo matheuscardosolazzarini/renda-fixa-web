@@ -1,4 +1,4 @@
-import { components } from '../../../api/schema';
+import type { components } from '../../../api/schema';
 
 type PortfolioSummaryResponse = components['schemas']['PortfolioSummaryResponse'];
 type PositionProjectionResponse = components['schemas']['PositionProjectionResponse'];

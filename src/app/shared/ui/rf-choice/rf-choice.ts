@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, input, model, output, viewChild } from '@angular/core';
+import type { FormValueControl } from '@angular/forms/signals';
 
 export type ChoiceMode = 'cards' | 'pills';
 
@@ -25,7 +26,7 @@ let nextChoiceId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'rf-choice' },
 })
-export class RfChoice {
+export class RfChoice implements FormValueControl<string | null> {
   /** `cards` (escolha única, em cartões) ou `pills` (filtros em pílula). */
   readonly mode = input<ChoiceMode>('cards');
   /** Nome do grupo: a `<legend>` dos cartões e o rótulo (`aria-labelledby`) das pílulas. */
@@ -33,6 +34,12 @@ export class RfChoice {
   readonly options = input.required<readonly ChoiceOption[]>();
   /** Cartões: o `value` da opção escolhida. */
   readonly value = model<string | null>(null);
+  /** Estado de toque recebido do Signal Forms. */
+  readonly touched = input(false);
+  /** Emitido quando o foco sai do grupo de cartões. */
+  readonly touch = output();
+  /** Erro para exibir abaixo da legenda do grupo. */
+  readonly error = input<string | null>(null);
   /** Pílulas: os `value` das opções ligadas, na ordem em que foram ligadas. */
   readonly values = model<string[]>([]);
 
@@ -40,6 +47,8 @@ export class RfChoice {
   /** Mesmo `name` em todos os rádios do grupo. */
   protected readonly groupName = this.uid;
   protected readonly legendId = `${this.uid}-legend`;
+  protected readonly errorId = `${this.uid}-error`;
+  private readonly fieldset = viewChild<ElementRef<HTMLFieldSetElement>>('fieldset');
 
   protected inputId(index: number): string {
     return `${this.uid}-option-${String(index)}`;
@@ -61,5 +70,19 @@ export class RfChoice {
     this.values.update((current) =>
       current.includes(optionValue) ? current.filter((item) => item !== optionValue) : [...current, optionValue],
     );
+  }
+
+  /** Foca a opção marcada ou, sem escolha, a primeira opção do grupo. */
+  focus(): void {
+    const fieldset = this.fieldset()?.nativeElement;
+    const radios = fieldset?.querySelectorAll<HTMLInputElement>('input[type="radio"]');
+    if (!radios?.length) return;
+    (Array.from(radios).find((radio) => radio.checked) ?? radios[0]).focus();
+  }
+
+  protected markTouchedWhenLeavingGroup(event: FocusEvent): void {
+    const next = event.relatedTarget;
+    const fieldset = this.fieldset()?.nativeElement;
+    if (fieldset && (!(next instanceof Node) || !fieldset.contains(next))) this.touch.emit();
   }
 }

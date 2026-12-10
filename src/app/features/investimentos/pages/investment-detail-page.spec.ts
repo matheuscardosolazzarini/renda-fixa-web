@@ -6,7 +6,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { components } from '../../../api/schema';
+import type { components } from '../../../api/schema';
 import { apiEnvelopeInterceptor } from '../../../core/http/api-envelope.interceptor';
 import { errorEnvelope, exampleAsset, successEnvelope } from '../../../core/http/testing/envelopes';
 import { TODAY } from '../../../core/time/today-in-sao-paulo';
@@ -336,13 +336,15 @@ describe('InvestmentDetailPage', () => {
       expect(text(root.querySelector('.rf-detail__meta'))).toBe('CDB · 100% do CDI · vence em 01/06/2027 · 1 depósito');
     });
 
-    it('oferece "Editar" e "Registrar depósito"', async () => {
+    it('T-234 oferece "Editar" e "Registrar depósito" com o ?investimento=<id>', async () => {
       // Arrange e Act
       const { root } = await openLoaded(`/investimentos/${ASSET_ID}`);
 
       // Assert
       expect(buttonNamed(root, 'Editar')?.getAttribute('href')).toBe(`/investimentos/${ASSET_ID}/editar`);
-      expect(buttonNamed(root, 'Registrar depósito')?.getAttribute('href')).toBe('/depositos/novo');
+      expect(buttonNamed(root, 'Registrar depósito')?.getAttribute('href')).toBe(
+        `/depositos/novo?investimento=${ASSET_ID}`,
+      );
     });
 
     it('T-155 "← Início" leva o ?data= atual', async () => {
@@ -944,6 +946,9 @@ describe('InvestmentDetailPage', () => {
       // Assert
       expect(text(root)).toContain('Nenhum depósito ainda.');
       expect(buttonNamed(root, 'Registrar depósito')).toBeDefined();
+      expect(buttonNamed(root, 'Registrar depósito')?.getAttribute('href')).toBe(
+        `/depositos/novo?investimento=${ASSET_ID}`,
+      );
       expect(root.querySelector('rf-amount')).toBeNull();
       expect(root.querySelector('rf-composition-bar')).toBeNull();
       expect(root.querySelector('rf-table')).toBeNull();
@@ -1390,5 +1395,56 @@ describe('InvestmentDetailPage', () => {
         expect.objectContaining({ queryParams: { data: null }, replaceUrl: true }),
       );
     });
+  });
+
+  it('anuncia a confirmação de gravação e não a mostra ao voltar sem state', async () => {
+    // Arrange
+    const harness = await RouterTestingHarness.create();
+    const announce = vi.spyOn(TestBed.inject(LiveAnnouncer), 'announce');
+
+    // Act
+    await router.navigateByUrl(`/investimentos/${ASSET_ID}`, { state: { confirmation: 'Investimento cadastrado.' } });
+    await settle(harness);
+    assetRequest().flush(successEnvelope(exampleAsset()));
+    projectionRequest(null).flush(successEnvelope(exampleAssetProjectionWithTwoDeposits()));
+    await settle(harness);
+    maturityRequests().forEach((request) => {
+      request.flush(successEnvelope(exampleMaturityProjection()));
+    });
+    await settle(harness);
+    const confirmation = Array.from((harness.routeNativeElement as HTMLElement).querySelectorAll('rf-notice')).find(
+      (notice) => text(notice).includes('Investimento cadastrado.'),
+    );
+
+    // Assert
+    expect(text(confirmation ?? null)).toBe('Investimento cadastrado.');
+    expect(announce).toHaveBeenCalledWith('Investimento cadastrado.', 'polite');
+
+    // Act
+    await router.navigateByUrl('/inicio');
+    await router.navigateByUrl(`/investimentos/${ASSET_ID}`);
+    await settle(harness);
+
+    // Assert
+    const returnedRoot = harness.routeNativeElement as HTMLElement;
+    expect(
+      Array.from(returnedRoot.querySelectorAll('rf-notice')).some((notice) =>
+        text(notice).includes('Investimento cadastrado.'),
+      ),
+    ).toBe(false);
+    httpMock.expectOne(ASSET_URL).flush(successEnvelope(exampleAsset()));
+    httpMock
+      .expectOne((req) => req.url === PROJECTION_URL && !req.params.has('referenceDate'))
+      .flush(successEnvelope(exampleAssetProjectionWithTwoDeposits()));
+    await settle(harness);
+    maturityRequests().forEach((request) => {
+      request.flush(successEnvelope(exampleMaturityProjection()));
+    });
+    await settle(harness);
+    expect(
+      Array.from((harness.routeNativeElement as HTMLElement).querySelectorAll('rf-notice')).some((notice) =>
+        text(notice).includes('Investimento cadastrado.'),
+      ),
+    ).toBe(false);
   });
 });

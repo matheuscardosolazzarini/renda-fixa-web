@@ -28,6 +28,13 @@
   line-height: var(--line-height-small);
 }
 
+.rf-choice__error {
+  margin: calc(var(--space-3) * -1) 0 var(--space-3);
+  color: var(--color-negative);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
 .rf-choice__list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(var(--choice-card-min), 1fr));
@@ -75,6 +82,10 @@
 .rf-choice__card--checked {
   border-color: var(--color-accent);
   background-color: var(--color-surface-hover);
+}
+
+.rf-choice__card--invalid {
+  border-color: var(--color-negative);
 }
 
 .rf-choice__label {

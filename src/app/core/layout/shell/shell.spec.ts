@@ -34,6 +34,7 @@ describe('Shell', () => {
             children: [
               { path: 'inicio', component: FakePage },
               { path: 'investimentos', component: FakePage },
+              { path: 'depositos/novo', component: FakePage },
             ],
           },
         ]),
@@ -255,5 +256,24 @@ describe('Shell', () => {
       expect(hrefs(root)['Início']).toBe('/inicio');
       expect(brandHref(root)).toBe('/inicio');
     });
+  });
+
+  it('T-259 não leva ?dataDoDeposito= às abas Início e Meus investimentos', async () => {
+    // Arrange
+    provideFakeRoutes();
+
+    // Act
+    const harness = await RouterTestingHarness.create('/depositos/novo?dataDoDeposito=2026-11-03');
+    const root = harness.routeNativeElement as HTMLElement;
+
+    // Assert
+    expect(links(root).map((link) => [fullLabel(link), link.getAttribute('href')])).toContainEqual([
+      'Início',
+      '/inicio',
+    ]);
+    expect(links(root).map((link) => [fullLabel(link), link.getAttribute('href')])).toContainEqual([
+      'Meus investimentos',
+      '/investimentos',
+    ]);
   });
 });

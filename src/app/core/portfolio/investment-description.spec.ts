@@ -1,4 +1,4 @@
-import { describeInvestment } from './investment-description';
+import { describeInvestment, investmentTypeLabel } from './investment-description';
 
 describe('describeInvestment', () => {
   it('descreve um CDB pós-fixado em CDI com a porcentagem do CDI (T-122)', () => {
@@ -79,5 +79,21 @@ describe('describeInvestment', () => {
     // Assert
     expect(withUnknownType).toBe('100% do CDI');
     expect(withNothing).toBe('');
+  });
+});
+
+describe('investmentTypeLabel', () => {
+  it('retorna o rótulo do tipo conhecido e não inventa texto para tipo desconhecido (UI-03, UI-09)', () => {
+    // Arrange
+    const known = 'Cdb';
+    const unknown = 'Debenture';
+
+    // Act
+    const knownLabel = investmentTypeLabel(known);
+    const unknownLabel = investmentTypeLabel(unknown);
+
+    // Assert
+    expect(knownLabel).toBe('CDB');
+    expect(unknownLabel).toBe('');
   });
 });

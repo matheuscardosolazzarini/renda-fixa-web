@@ -1,12 +1,6 @@
-import { components } from '../../../api/schema';
+import type { components } from '../../../api/schema';
 import { requireFields } from '../../../core/http/require-fields';
-import {
-  PORTFOLIO_INVESTMENT_REQUIRED_FIELDS,
-  PortfolioInvestment,
-  PositionProjection,
-  requirePositionProjections,
-  WithRequired,
-} from '../../../core/portfolio/portfolio.models';
+import { PositionProjection, requirePositionProjections, WithRequired } from '../../../core/portfolio/portfolio.models';
 
 type ApiAssetProjection = components['schemas']['AssetProjectionResponse'];
 
@@ -38,12 +32,4 @@ export function readAssetProjection(value: unknown): AssetProjection {
   const projection = requireFields<AssetProjection>(value, ASSET_PROJECTION_REQUIRED_FIELDS);
   requirePositionProjections(projection.positions);
   return projection;
-}
-
-/**
- * Lê o investimento (`GET /api/Assets/{id}`) já desembrulhado do envelope. Falta de campo obrigatório vira
- * `ApiError` genérico. Os campos são os mesmos que a Início lê do título.
- */
-export function readInvestmentAsset(value: unknown): PortfolioInvestment {
-  return requireFields<PortfolioInvestment>(value, PORTFOLIO_INVESTMENT_REQUIRED_FIELDS);
 }

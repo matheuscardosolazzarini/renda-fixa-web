@@ -1,11 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TimeoutError } from 'rxjs';
-import { components } from '../../api/schema';
+import type { components } from '../../api/schema';
 
 export type ApiEnvelope = components['schemas']['ObjectApiResponse'];
 
-// Texto das telas de leitura da carteira (W3). Vale para qualquer chamada sem resposta: as telas de escrita (W4) e a de CDI e
-// inflação (W5) precisam de mensagem própria por operação (ROADMAP, W4).
+// Texto das telas de leitura da carteira (W3). Escritas usam writeErrorMessage.
 export const CONNECTION_ERROR_MESSAGE = 'Não conseguimos carregar seus investimentos. Seus dados continuam salvos.';
 export const GENERIC_ERROR_MESSAGE = 'Ocorreu um erro inesperado. Tente de novo.';
 
@@ -17,6 +16,7 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly connection = false,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -36,7 +36,7 @@ export function toApiError(error: unknown): ApiError {
     return error;
   }
   if (error instanceof TimeoutError) {
-    return new ApiError(0, CONNECTION_ERROR_MESSAGE);
+    return new ApiError(0, CONNECTION_ERROR_MESSAGE, true);
   }
   if (!(error instanceof HttpErrorResponse)) {
     return new ApiError(0, GENERIC_ERROR_MESSAGE);
@@ -46,10 +46,10 @@ export function toApiError(error: unknown): ApiError {
   const envelope = isApiEnvelope(error.error) ? error.error : undefined;
 
   if (status === 0) {
-    return new ApiError(0, CONNECTION_ERROR_MESSAGE);
+    return new ApiError(0, CONNECTION_ERROR_MESSAGE, true);
   }
   if (envelope === undefined && PROXY_UNAVAILABLE_STATUSES.includes(status)) {
-    return new ApiError(status, CONNECTION_ERROR_MESSAGE);
+    return new ApiError(status, CONNECTION_ERROR_MESSAGE, true);
   }
   if (status >= 400 && status < 500 && typeof envelope?.message === 'string' && envelope.message !== '') {
     return new ApiError(status, envelope.message);

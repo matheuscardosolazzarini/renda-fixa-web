@@ -39,10 +39,11 @@ lado a lado em `renda-fixa/` e abrem juntas pelo `renda-fixa.code-workspace`. O 
 ```
 src/app/
   api/          tipos gerados do contrato (D-05). Não editar à mão.
-  core/         configuração, HTTP (envelope e erros), layout (shell, navegação) e o store da carteira (D-04)
+  core/         configuração, HTTP (envelope e erros), layout (shell, navegação), o store da carteira (D-04) e o
+                que duas features usam (`assets`, `deposits`)
   shared/
     ui/         design system: componentes visuais próprios (D-10)
-    format/     pipes de moeda, percentual e data
+    format/     pipes de moeda, percentual e data, e os parsers do campo de dinheiro e da taxa
   features/
     apresentacao/   página inicial pública (/)
     inicio/         quanto você recebe hoje e a lista de investimentos (/inicio)
@@ -54,6 +55,20 @@ src/app/
 
 Nomes revistos em 27/11/2026 junto com as rotas da D-09. A W1 criou `carteira`, `titulos`, `aportes`, `projecao` e
 `indexadores`; a W2 renomeia pastas, rotas e navegação.
+
+Revisto em 09/12/2026 (W4): o que `features/investimentos` e `features/depositos` usam juntas fica em `core`, porque
+uma feature não importa a outra:
+
+- `core/assets`: `AssetsApi`, a lista de `GET /api/assets` como `httpResource` (D-04).
+- `core/deposits`: `deposit-rules.ts`, as regras do depósito (vigência pela string ISO, a frase da RN-05 e as mensagens
+  do valor).
+- `core/http/write-error-message.ts`: o texto de cada falha de escrita (D-06).
+- `core/portfolio`: a descrição do investimento e a regra do ganho (`gain.ts`), que a Início e Meus investimentos usam.
+
+Em `shared`: os parsers do campo de dinheiro e da taxa (`parseMoney`, `parseDecimal` e `formatDecimalInput`, em
+`shared/format/decimal-input.ts`, funções puras que nunca passam por `number`) e os componentes `rf-confirm-dialog`
+(diálogo de confirmação sobre o `Dialog` do CDK) e `rf-checkbox`, em `shared/ui`. Os serviços de escrita de cada
+feature (`investment-writer.ts`, `deposit-writer.ts`) e as tabelas de erro por campo ficam em `data/`.
 
 Dentro de cada feature: `pages/` (componentes de rota), `components/` (componentes da feature) e `data/` (serviços e
 modelos da feature). O store da carteira fica no `core` porque várias features o usam, e uma feature não importa outra.
@@ -77,12 +92,19 @@ Regras de dependência, verificadas pelo ESLint (`eslint-plugin-boundaries`), co
   consolidado, a lista de investimentos (`byAsset` cruzado com `positions` pelo `assetId`), o status e o erro. Os
   derivados (`usedDate`, `isEmpty`, `isProjected`, `isEstimated`, `estimatedNames`) são `computed`. Os métodos são
   `load(referenceDate)`, um `rxMethod` com `switchMap` (uma troca de data cancela a anterior), e `reload()`, que repete
-  com a data atual. Só a Início lê a carteira. O Detalhe não usa o store: lê o `?data=` da URL pelo
-  `withComponentInputBinding()` e busca a projeção com o `InvestmentDetail`, que fica no `providers` da própria página.
-  Assim, uma página não herda o estado da outra.
+  com a data atual. O Detalhe não usa o store: lê o `?data=` da URL pelo `withComponentInputBinding()` e busca a
+  projeção com o `InvestmentDetail`, que fica no `providers` da própria página. Assim, uma página não herda o estado
+  da outra.
+- **Como ficou na W4** (09/12/2026): o `PortfolioStore` passa a ser lido por duas páginas, a Início e Meus
+  investimentos. Cadastro, edição, exclusão e registro de depósito não leem o store: depois de gravar, chamam
+  `reload()`, e só quando o store já tem um consolidado. A lista de investimentos (`AssetsApi`, em `core/assets`) não é
+  do store: é um `@Injectable()` sem `providedIn`, posto no `providers` de cada página que a usa. O recurso nasce e
+  morre com a página, e cada visita lê a lista de novo.
 - **Resto:** `httpResource()` (estável desde a v22) nos serviços das features e signals no componente para estado local.
-- **Escrita:** `HttpClient`, nos métodos do store ou do serviço da feature.
-- **RxJS** onde ele é a ferramenta natural: retry com espera no interceptor de rede e `debounceTime` na busca de títulos.
+- **Escrita:** `HttpClient`, nos métodos do store ou do serviço da feature (`InvestmentWriter` e `DepositWriter`, no
+  `providers` da página). Nenhuma escrita é repetida pelo interceptor de rede.
+- **RxJS** onde ele é a ferramenta natural: retry com espera no interceptor de rede. A escolha do investimento no
+  registro de depósito é um `<select>` nativo, sem busca por nome (`ESPECIFICACAO.md`), então não há `debounceTime`.
 - NgRx Store clássico (actions, reducers, effects) fica de fora: o app não é orientado a eventos.
 
 ### D-05 — Contrato: tipos gerados de um snapshot do OpenAPI
@@ -95,6 +117,10 @@ Regras de dependência, verificadas pelo ESLint (`eslint-plugin-boundaries`), co
 - Atualizar o snapshot é passo explícito quando a API muda. O teste de ponta a ponta com a imagem `latest` da API, num job
   agendado semanal (D-13), pega divergência entre o snapshot e a API publicada. Revisto em 01/12/2026: o CI do PR usa a
   imagem fixada por SHA, e a `latest` fica só no job agendado.
+- Revisto em 09/12/2026 (W4): o snapshot passa a ser o da F14 da API (merge `f79aaa5`, 08/12/2026), com os 409 e 429
+  das escritas e o teto da taxa (RN-19). O SHA da imagem no `e2e/compose.yml` passa a ser
+  `f79aaa58c3c2e2dd00a2cc90b4810627b2d18d36`, na imagem da API e na `-migrator`. O ponta a ponta sobe a API com
+  `RateLimiting__WritesPerMinute: '1000'`, para o limite de escritas não atrapalhar os testes.
 
 ### D-06 — Envelope `ApiResponse` e erros
 
@@ -102,10 +128,18 @@ A API responde sempre `{ statusCode, success, message, data }`.
 
 - Uma função do `core` desembrulha `data` nas respostas de sucesso; nenhum componente lê o envelope.
 - A exclusão de título responde 204 sem corpo: é sucesso sem `data`, e o desembrulho precisa aceitar isso.
-- Erros viram um tipo `ApiError` com `status` e `message`. A `message` da API já vem em português e é mostrada ao usuário.
-- Sem resposta (rede, timeout): mensagem própria em português. 500: mensagem genérica, sem detalhe técnico.
-- Erro 400 de formulário aparece junto do formulário; erro de leitura aparece no lugar do conteúdo, com opção de tentar de
-  novo.
+- Erros viram um tipo `ApiError` com `status`, `message` e `connection`. A `message` da API já vem em português e é
+  mostrada ao usuário.
+- Sem resposta (rede, timeout, 502 a 504 sem envelope): mensagem própria em português e `ApiError.connection`
+  verdadeiro (revisto em 09/12/2026, W4), para a tela distinguir "sem resposta" sem comparar texto. Nas leituras vale a
+  `CONNECTION_ERROR_MESSAGE` ("Seus dados continuam salvos."). Nas escritas, `writeErrorMessage(error, operation)`, em
+  `core/http/write-error-message.ts`, devolve o texto da operação (`create-investment`, `edit-investment`,
+  `delete-investment` ou `create-deposit`), que não diz que os dados estão salvos nem que não estão, porque a escrita
+  pode ter acontecido. A mesma função traz os textos do 404, do 409 e do 429. 500: mensagem genérica, sem detalhe
+  técnico.
+- Erro 400 de formulário aparece junto do formulário: no campo, quando a `message` começa com um dos textos da tabela da
+  feature (`data/*-field-errors.ts`), e no aviso do topo nos outros casos. Erro de leitura aparece no lugar do conteúdo,
+  com opção de tentar de novo.
 
 ### D-07 — O front não calcula dinheiro e não converte datas com fuso
 

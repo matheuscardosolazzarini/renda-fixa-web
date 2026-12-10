@@ -126,6 +126,15 @@
   visibility: hidden;
 }
 
+// O mesmo vale enquanto a página carrega os dados (`aria-busy="true"`): o esqueleto nunca tem a altura exata do conteúdo,
+// e o rodapé, visível, subiria ou desceria quando ele chegasse (CLS). Escondido ele ocupa o mesmo lugar e não conta como
+// deslocamento. A `visibility` só muda no fim da transição: o rodapé não pisca numa recarga curta (trocar a data), e ao
+// terminar de carregar ele volta na hora (sem transição no estado normal).
+.rf-shell__main:has([aria-busy='true']) + .rf-shell__footer {
+  visibility: hidden;
+  transition: visibility var(--duration-base);
+}
+
 .rf-shell__footer {
   border-block-start: var(--border-width) solid var(--color-border);
 }

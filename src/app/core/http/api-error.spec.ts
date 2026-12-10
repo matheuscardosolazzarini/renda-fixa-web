@@ -27,7 +27,7 @@ describe('toApiError', () => {
     expect(result.message).toBe('Ocorreu um erro inesperado. Tente de novo.');
   });
 
-  it('entrega a mensagem de conexão para o TimeoutError do rxjs', async () => {
+  it('T-175 entrega a mensagem de conexão para o TimeoutError do rxjs', async () => {
     // Arrange
     vi.useFakeTimers();
     const pending = firstValueFrom(NEVER.pipe(timeout(1))).catch((error: unknown) => error);
@@ -40,7 +40,24 @@ describe('toApiError', () => {
 
     // Assert
     expect(result).toBeInstanceOf(ApiError);
-    expect(result).toMatchObject({ status: 0, message: CONNECTION_ERROR_MESSAGE });
+    expect(result).toMatchObject({ status: 0, message: CONNECTION_ERROR_MESSAGE, connection: true });
+  });
+
+  it('T-169 marca como conexão o status 0 e 503 sem envelope, mas não os outros erros HTTP', () => {
+    // Arrange
+    const errors = [
+      new HttpErrorResponse({ status: 0 }),
+      new HttpErrorResponse({ status: 503 }),
+      new HttpErrorResponse({ status: 400, error: errorEnvelope(400, 'Inválido.') }),
+      new HttpErrorResponse({ status: 409, error: errorEnvelope(409, 'Conflito.') }),
+      new HttpErrorResponse({ status: 500 }),
+    ];
+
+    // Act
+    const results = errors.map(toApiError);
+
+    // Assert
+    expect(results.map(({ connection }) => connection)).toEqual([true, true, false, false, false]);
   });
 
   it('mantém a mensagem da API sem alteração para um 4xx com envelope', () => {

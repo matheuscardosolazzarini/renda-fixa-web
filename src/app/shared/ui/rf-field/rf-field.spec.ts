@@ -61,7 +61,7 @@ describe('RfField', () => {
     return (input.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id.length > 0);
   }
 
-  it('liga o rótulo ao controle projetado por for e id, e acrescenta o unitLabel só para leitor (T-52)', async () => {
+  it('liga o rótulo ao controle por for e id e dá ao controle o nome acessível com o unitLabel, sem espaço antes da vírgula (T-52)', async () => {
     // Arrange
     const { host, root, input } = await create();
 
@@ -73,8 +73,23 @@ describe('RfField', () => {
     const label = root.querySelector('label');
     expect(input.id).not.toBe('');
     expect(label?.getAttribute('for')).toBe(input.id);
-    expect(label?.textContent.trim()).toBe('Valor do depósito, em reais');
-    expect(label?.querySelector('.cdk-visually-hidden')?.textContent).toBe(', em reais');
+    expect(label?.textContent.trim()).toBe('Valor do depósito');
+    expect(label?.querySelector('.cdk-visually-hidden')).toBeNull();
+    expect(input.getAttribute('aria-label')).toBe('Valor do depósito, em reais');
+  });
+
+  it('sem unitLabel não põe aria-label no controle, e o nome acessível vem só do rótulo (T-52)', async () => {
+    // Arrange
+    const { host, input } = await create();
+
+    // Act
+    host.unitLabel.set(', em reais');
+    await settle();
+    host.unitLabel.set(null);
+    await settle();
+
+    // Assert
+    expect(input.hasAttribute('aria-label')).toBe(false);
   });
 
   it('com dica, acrescenta o id dela ao aria-describedby, preservando o id que o controle já tinha (T-53)', async () => {

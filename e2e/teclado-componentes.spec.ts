@@ -99,7 +99,7 @@ test.describe('rf-choice no teclado', () => {
     await openStory(page, 'componentes-escolha--cartoes');
     const cdb = page.getByRole('radio', { name: 'CDB' });
     const lci = page.getByRole('radio', { name: 'LCI' });
-    const tesouro = page.getByRole('radio', { name: 'Tesouro Direto' });
+    const tesouro = page.getByRole('radio', { name: 'Tesouro' });
 
     // Act e Assert
     await page.keyboard.press('Tab');

@@ -1,4 +1,5 @@
 import { RfPercentPipe } from '../../shared/format/rf-percent.pipe';
+import type { InvestmentAsset } from '../assets/asset.models';
 import type { PortfolioInvestment } from './portfolio.models';
 
 const percent = new RfPercentPipe();
@@ -9,6 +10,11 @@ const TYPE_LABELS: Readonly<Record<string, string>> = {
   Lca: 'LCA',
   TreasuryBond: 'Tesouro',
 };
+
+/** Rótulo do tipo do título conforme UI-03, sem interpolar informação de taxa. */
+export function investmentTypeLabel(assetType: string | null): string {
+  return assetType === null ? '' : (TYPE_LABELS[assetType] ?? '');
+}
 
 /** LCI e LCA são isentas de Imposto de Renda (RN-04). */
 const TAX_EXEMPT_TYPES: ReadonlySet<string> = new Set(['Lci', 'Lca']);
@@ -33,8 +39,10 @@ function describeRate(indexType: string | null, rate: number): string | null {
  * ano", "LCI · 92% do CDI · sem Imposto de Renda". Só traduz o que a API mandou: tipo ou indexador que não conhece
  * ficam de fora, sem texto inventado (UI-09). A "sem Imposto de Renda" vem do tipo (LCI e LCA, RN-04), não de conta.
  */
-export function describeInvestment(asset: Pick<PortfolioInvestment, 'assetType' | 'indexType' | 'rate'>): string {
-  const type = asset.assetType === null ? undefined : TYPE_LABELS[asset.assetType];
+export function describeInvestment(
+  asset: Pick<PortfolioInvestment | InvestmentAsset, 'assetType' | 'indexType' | 'rate'>,
+): string {
+  const type = investmentTypeLabel(asset.assetType) || undefined;
   const exempt = asset.assetType !== null && TAX_EXEMPT_TYPES.has(asset.assetType);
   return [type, describeRate(asset.indexType, asset.rate), exempt ? 'sem Imposto de Renda' : null]
     .filter((part): part is string => part !== undefined && part !== null)

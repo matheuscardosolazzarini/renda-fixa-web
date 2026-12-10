@@ -1,4 +1,4 @@
-import { components } from '../../../../api/schema';
+import type { components } from '../../../../api/schema';
 import { examplePositionProjection } from '../../../../core/portfolio/testing/portfolio-fixtures';
 
 type AssetProjectionResponse = components['schemas']['AssetProjectionResponse'];

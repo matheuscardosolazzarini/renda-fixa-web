@@ -28,7 +28,7 @@ A API fica em `../renda-fixa-api`. Os agentes leem a API para conferir o contrat
 1. `$ARGUMENTS` é uma fase de `docs/ROADMAP.md`, e a etapa 0 do ROADMAP está marcada. A única exceção é o
    `DESIGN.md`: a W1 pode começar sem ele; da W2 em diante ele precisa existir.
 2. A fase anterior está com todos os critérios marcados.
-3. A árvore está atualizada com o remoto (`git fetch`, `git status -sb`) e sem alterações fora de `docs/` e `.claude/`.
+3. A árvore está atualizada com o remoto (`git fetch`, `git status -sb`) e sem alterações fora de `docs/`, `.claude/`, `AGENTS.md` e `.gitignore`. Alterações nesses lugares são a preparação da fase e entram no commit dela.
 4. Linha de base (a partir da W1): lint, testes e build verdes. Anote a contagem de testes e o tamanho do bundle.
 5. A API do Compose sobe (`docker compose up -d` em `../renda-fixa-api`) e `GET /health` responde 200, quando a fase
    usar a API.

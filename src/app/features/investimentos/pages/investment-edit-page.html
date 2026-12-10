@@ -1,0 +1,55 @@
+<div class="investment-edit-page" (focusin)="trackHeadingFocus($event)">
+  @if (view() !== 'data') {
+  <h1 #heading class="investment-edit-page__title">{{ title() }}</h1>
+  } @switch (view()) { @case ('notFound') {
+  <section class="investment-edit-page__message">
+    <a rf-button routerLink="/investimentos">Ver Meus investimentos</a>
+  </section>
+  } @case ('error') {
+  <section class="investment-edit-page__message">
+    <rf-notice tone="error">{{ readError()?.message }}</rf-notice>
+    <button rf-button type="button" (click)="retry()">Tentar de novo</button>
+  </section>
+  } @case ('loading') {
+  <section class="investment-edit-page__loading" aria-label="Carregando investimento" aria-busy="true">
+    <span class="cdk-visually-hidden">Carregando o investimento</span>
+    <rf-skeleton class="investment-edit-page__skeleton investment-edit-page__skeleton--back" shape="line" />
+    <rf-skeleton class="investment-edit-page__skeleton" shape="block" />
+    <rf-skeleton class="investment-edit-page__skeleton" shape="block" />
+    <rf-skeleton class="investment-edit-page__skeleton" shape="block" />
+    <rf-skeleton class="investment-edit-page__skeleton" shape="block" />
+    <rf-skeleton class="investment-edit-page__skeleton" shape="block" />
+  </section>
+  } @case ('data') { @let current = value(); @if (current) { @if (errorMessage()) {
+  <rf-notice #errorNotice tone="error" focusable>
+    {{ errorMessage() }} @if (errorStatus() === 404) {
+    <ng-container ngProjectAs="[rfNoticeAction]">
+      <a rfNoticeAction rf-button routerLink="/investimentos">Ver Meus investimentos</a>
+    </ng-container>
+    }
+  </rf-notice>
+  }
+  <rf-investment-form
+    mode="edit"
+    [initialValue]="initialValue()"
+    [loading]="saving()"
+    [cancelLink]="'/investimentos/' + current.id"
+    (submitted)="save($event)"
+  >
+    <div class="investment-edit-page__intro" form-intro>
+      <a class="investment-edit-page__back" rf-button variant="link" [routerLink]="['/investimentos', current.id]">
+        ← {{ current.name }}
+      </a>
+      <h1 #heading class="investment-edit-page__title">{{ title() }}</h1>
+    </div>
+  </rf-investment-form>
+  <section class="investment-edit-page__delete" aria-label="Excluir investimento">
+    <button rf-button variant="secondary" type="button" [loading]="deleting()" (click)="remove()">
+      Excluir investimento
+    </button>
+    @if (deleteErrorMessage()) {
+    <rf-notice tone="error">{{ deleteErrorMessage() }}</rf-notice>
+    }
+  </section>
+  } } }
+</div>

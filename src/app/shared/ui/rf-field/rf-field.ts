@@ -21,6 +21,9 @@ let nextFieldId = 0;
  *
  * Limite: um `aria-describedby` dinâmico (`[attr.aria-describedby]`) no mesmo elemento disputa o atributo com esta
  * diretiva. Quando o controle precisar de um id próprio e variável, use o `aria-describedby` estático.
+ *
+ * Com `unitLabel` no `rf-field`, o `aria-label` gerado ("<rótulo><unidade>") substitui um `aria-label` vindo do
+ * template. Sem `unitLabel`, o `aria-label` do template é mantido.
  */
 @Directive({
   selector: '[rfFieldControl]',
@@ -28,12 +31,14 @@ let nextFieldId = 0;
     class: 'rf-field__control',
     '[id]': 'id',
     '[attr.aria-describedby]': 'describedBy()',
+    '[attr.aria-label]': 'ariaLabel()',
     '[attr.aria-invalid]': "field?.invalid() ? 'true' : null",
   },
 })
 export class RfFieldControl {
   protected readonly field = inject(RfField, { optional: true });
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly existingAriaLabel = inject(new HostAttributeToken('aria-label'), { optional: true });
   private readonly existingDescribedBy = inject(new HostAttributeToken('aria-describedby'), { optional: true });
 
   /** O `id` do controle: o que veio no template ou um gerado. */
@@ -46,6 +51,13 @@ export class RfFieldControl {
       this.field?.invalid() ? this.field.errorId : null,
     ].filter((id): id is string => id !== null && id !== undefined && id !== '');
     return ids.length > 0 ? ids.join(' ') : null;
+  });
+
+  // O texto só para leitor de tela (unitLabel) vai no nome do controle e não dentro do <label>: um filho
+  // com position absolute vira bloco no cálculo do nome no Chromium e abre um espaço antes da vírgula.
+  protected readonly ariaLabel = computed(() => {
+    const unitLabel = this.field?.unitLabel() ?? '';
+    return unitLabel === '' ? this.existingAriaLabel : `${this.field?.label() ?? ''}${unitLabel}`;
   });
 
   focus(): void {
