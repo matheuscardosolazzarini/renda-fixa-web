@@ -1,0 +1,43 @@
+@use 'motion';
+
+:host {
+  display: block;
+}
+
+.rf-cdi-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.rf-cdi-page__head {
+  @include motion.enter(0);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rf-cdi-page__title {
+  margin: 0;
+  font-size: var(--font-size-h1-fit);
+  line-height: var(--line-height-h1);
+}
+
+// Foco programático (depois de "Tentar de novo") não mostra anel; o teclado continua com o de `:focus-visible`.
+.rf-cdi-page__title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.rf-cdi-page__intro {
+  max-inline-size: calc(var(--space-10) * 11);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+// Dois cartões de mesmo peso, que juntos são o elemento dominante da tela (`DESIGN.md` §2, princípio 1).
+.rf-cdi-page__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-10) * 5)), 1fr));
+  gap: var(--space-5);
+}

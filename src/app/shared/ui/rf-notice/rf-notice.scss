@@ -54,19 +54,30 @@
 .rf-notice__message {
   flex: 1 1 0;
   min-inline-size: 0;
+
+  // Texto sem espaço (um código, um GUID, uma mensagem longa da API) quebra em vez de empurrar a página (QA-W5-B06).
+  overflow-wrap: anywhere;
 }
 
 .rf-notice__action {
   display: flex;
-  flex: none;
+
+  // Pode encolher até a largura do aviso, e os botões quebram de linha dentro dele (QA-W5-B01): com `flex: none` as duas
+  // ações lado a lado saíam do cartão entre 671 e 881 px e com a fonte em 200%.
+  flex: 0 1 auto;
   flex-wrap: wrap;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   gap: var(--space-3);
 
   &:empty {
     display: none;
   }
 
-  // No celular a ação desce para uma linha própria, com a largura toda (alvo de toque).
+  // No celular a área da ação desce para uma linha própria, com a largura toda (`flex-basis: 100%`); os botões ficam na
+  // própria largura e quebram de linha se não couberem. O `> *` abaixo nunca chega aos botões projetados: com o
+  // encapsulamento emulado do Angular o seletor só acerta elementos do template do `rf-notice`, e os botões são do template
+  // de quem usa o aviso. Por isso não esticam; o alvo de toque vem do próprio `rf-button` (`--touch-min`).
   @include bp.mobile {
     flex-basis: 100%;
 

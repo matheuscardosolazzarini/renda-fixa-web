@@ -1,9 +1,13 @@
 import { Routes } from '@angular/router';
+import { NOT_FOUND_DATA } from './core/layout/not-found-data';
+import { PUBLIC_LAYOUT_DATA } from './core/layout/public-layout';
 
 export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
+    // A Apresentação é pública: cabeçalho com a marca e "Abrir o Rende" no lugar das abas, e rodapé com a recomendação.
+    data: PUBLIC_LAYOUT_DATA,
     loadChildren: () => import('./features/apresentacao/apresentacao.routes').then((m) => m.PRESENTATION_ROUTES),
   },
   {
@@ -30,6 +34,7 @@ export const routes: Routes = [
   // Qualquer outra URL: a página não encontrada, sem redirecionar (P10). Tem de ficar por último.
   {
     path: '**',
+    data: NOT_FOUND_DATA,
     loadComponent: () => import('./core/layout/not-found/not-found-page').then((m) => m.NotFoundPage),
     title: 'Página não encontrada — Rende',
   },

@@ -1,0 +1,10 @@
+<h2 class="rf-index-chart__title" [id]="titleId()">{{ title() }}</h2>
+@switch (view().status) { @case ('loading') {
+<rf-index-skeleton part="chart" [name]="loadingName()" />
+} @case ('data') {
+<rf-monthly-bars [bars]="bars()" [indicator]="names().name" [article]="names().article" [valueLabel]="valueLabel()" />
+} @case ('empty') {
+<p class="rf-index-chart__message">Sem barras para este período.</p>
+} @case ('error') {
+<p class="rf-index-chart__message">{{ errorText() }}</p>
+} }

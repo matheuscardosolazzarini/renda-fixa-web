@@ -5,6 +5,9 @@ import { NavigationEnd, Params, Router, RouterLink, RouterOutlet } from '@angula
 import { filter, map } from 'rxjs';
 import { parseReferenceDate } from '../../portfolio/reference-date';
 import { RfNav, type NavItem } from '../../../shared/ui/rf-nav/rf-nav';
+import { isNotFound } from '../not-found-data';
+import { PublicNav } from '../public-nav/public-nav';
+import { startsOnPublicLayout, usesPublicLayout } from '../public-layout';
 import { RouteFocus } from '../route-focus';
 
 /** Os quatro destinos principais, na ordem do canvas. */
@@ -18,10 +21,14 @@ const NAV_ITEMS: readonly NavItem[] = [
 /** Os destinos que levam a data escolhida (UI-08): a Início e Meus investimentos. Depósitos e CDI e inflação não. */
 const DATE_AWARE_LINKS: ReadonlySet<string> = new Set(['/inicio', '/investimentos']);
 
-/** Moldura do app: link para pular ao conteúdo, cabeçalho com a marca e a navegação, conteúdo e rodapé. */
+/**
+ * Moldura do app: link para pular ao conteúdo, cabeçalho com a marca e a navegação, conteúdo e rodapé. A rota que declara
+ * `PUBLIC_LAYOUT_DATA` (a Apresentação) troca as abas pelos links da página e "Abrir o Rende", e o rodapé ganha a frase de
+ * recomendação.
+ */
 @Component({
   selector: 'rf-shell',
-  imports: [RfNav, RouterLink, RouterOutlet],
+  imports: [PublicNav, RfNav, RouterLink, RouterOutlet],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,13 +36,26 @@ const DATE_AWARE_LINKS: ReadonlySet<string> = new Set(['/inicio', '/investimento
 export class Shell {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
-  private readonly currentUrl = toSignal(
+  // Um objeto novo a cada navegação concluída: ir de `/` para `/` (a primeira) também recalcula o cabeçalho.
+  private readonly navigation = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
-      map(() => this.router.url),
+      map(() => {
+        const root = this.router.routerState.snapshot.root;
+        return { url: this.router.url, publicLayout: usesPublicLayout(root), notFound: isNotFound(root) };
+      }),
     ),
-    { initialValue: this.router.url },
+    // Antes da primeira navegação terminar a rota ainda não casou: a raiz já nasce com o cabeçalho certo (sem pulo).
+    {
+      initialValue: {
+        url: this.router.url,
+        publicLayout: startsOnPublicLayout(this.router.config, this.router.parseUrl(this.location.path())),
+        notFound: false,
+      },
+    },
   );
+
+  private readonly currentUrl = computed(() => this.navigation().url);
 
   /**
    * O `?data=` da URL atual (UI-08), lido pelo Router e não pelo store: o shell não puxa o SignalStore para o bundle
@@ -46,6 +66,12 @@ export class Shell {
     const date = parseReferenceDate(typeof raw === 'string' ? raw : undefined);
     return date === null ? null : { data: date };
   });
+
+  /** A rota ativa pede o cabeçalho e o rodapé públicos (a Apresentação). Muda a cada navegação concluída. */
+  protected readonly publicLayout = computed(() => this.navigation().publicLayout);
+
+  /** A URL não casou com nenhuma página: nenhuma aba é a atual (QA-W5-B09). */
+  protected readonly notFound = computed(() => this.navigation().notFound);
 
   protected readonly navItems = computed<readonly NavItem[]>(() => {
     const queryParams = this.dateQuery();

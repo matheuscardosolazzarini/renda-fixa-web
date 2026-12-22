@@ -1,0 +1,67 @@
+<section class="rf-presentation__hero" aria-labelledby="presentation-title">
+  <div class="rf-presentation__inner rf-presentation__hero-inner">
+    <div class="rf-presentation__intro">
+      <h1 id="presentation-title" class="rf-presentation__title">Saiba quanto o seu dinheiro rende de verdade.</h1>
+      <p class="rf-presentation__lead">
+        Junte seus CDBs, LCIs, LCAs e títulos do Tesouro em um lugar só e veja quanto fica para você depois do Imposto
+        de Renda e do IOF.
+      </p>
+      <div class="rf-presentation__actions">
+        <a rf-button routerLink="/inicio">Começar agora</a>
+        <a rf-button variant="secondary" [href]="sectionHref('como')" (click)="goToSection($event, 'como')"
+          >Ver como funciona</a
+        >
+      </div>
+    </div>
+    <rf-presentation-example class="rf-presentation__example" [values]="example" />
+  </div>
+</section>
+
+<section class="rf-presentation__statement" aria-labelledby="statement-title">
+  <div class="rf-presentation__inner rf-presentation__reveal rf-presentation__statement-inner">
+    <div class="rf-presentation__statement-text">
+      <h2 id="statement-title" class="rf-presentation__heading rf-presentation__heading--tight">
+        O extrato mostra um valor. Você recebe outro.
+      </h2>
+      <p class="rf-presentation__text">
+        O banco costuma mostrar o saldo bruto. Na hora do resgate, saem o Imposto de Renda e, nos primeiros 30 dias, o
+        IOF. O Rende faz essa conta por você, investimento por investimento.
+      </p>
+    </div>
+    <rf-presentation-compare
+      class="rf-presentation__compare"
+      [statement]="example.statement"
+      [received]="example.received"
+    />
+  </div>
+</section>
+
+<section class="rf-presentation__benefits" aria-labelledby="benefits-title">
+  <div class="rf-presentation__inner rf-presentation__reveal">
+    <h2 id="benefits-title" class="rf-presentation__heading">Como o Rende ajuda você</h2>
+    <rf-presentation-benefits />
+  </div>
+</section>
+
+<section id="como" class="rf-presentation__how" tabindex="-1" aria-labelledby="how-title">
+  <div class="rf-presentation__inner rf-presentation__reveal">
+    <h2 id="how-title" class="rf-presentation__heading">Começar leva poucos minutos</h2>
+    <rf-presentation-steps />
+  </div>
+</section>
+
+<section id="duvidas" class="rf-presentation__questions" tabindex="-1" aria-labelledby="questions-title">
+  <div class="rf-presentation__inner rf-presentation__inner--narrow rf-presentation__reveal">
+    <h2 id="questions-title" class="rf-presentation__heading rf-presentation__heading--compact">Dúvidas comuns</h2>
+    <rf-presentation-questions />
+  </div>
+</section>
+
+<section class="rf-presentation__closing" aria-labelledby="closing-title">
+  <div class="rf-presentation__inner rf-presentation__reveal rf-presentation__closing-inner">
+    <h2 id="closing-title" class="rf-presentation__heading rf-presentation__heading--closing">
+      Descubra quanto fica para você.
+    </h2>
+    <a rf-button routerLink="/inicio">Começar agora</a>
+  </div>
+</section>

@@ -1,0 +1,54 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+
+  // Lado a lado os dois valores não cabem: um embaixo do outro, com a seta virada para baixo.
+  @include bp.mobile-by-font {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rf-presentation-compare__card {
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.rf-presentation-compare__card--result {
+  border-color: var(--color-border-strong);
+}
+
+.rf-presentation-compare__label {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-presentation-compare__value {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: calc(var(--font-size-body) * 1.2);
+  line-height: var(--line-height-h2);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+}
+
+.rf-presentation-compare__arrow {
+  inline-size: var(--space-7);
+  block-size: var(--space-7);
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: var(--icon-stroke-width);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+
+  @include bp.mobile-by-font {
+    justify-self: center;
+    transform: rotate(90deg);
+  }
+}

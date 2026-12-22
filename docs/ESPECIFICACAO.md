@@ -88,7 +88,8 @@ Fonte: `POST /api/assets`, depois `POST /api/positions`; na edição, `GET` e `P
 
 ### Detalhe do investimento — `/investimentos/:id`
 
-Fonte: `GET /api/assets/{id}/projection?referenceDate=` (RN-14) e `GET /api/assets/{id}`.
+Fonte: `GET /api/assets/{id}/projection?referenceDate=` (RN-14), também na data de cada ponto do gráfico de projeção
+(até 16 pontos, decisão 1 da spec da W5, de 15/12/2026), e `GET /api/assets/{id}`.
 
 - Número dominante: "se você resgatar hoje, recebe", com colocou, rendeu, Imposto de Renda e IOF.
 - "Se você esperar até o vencimento, recebe cerca de": a mesma chamada com a data de vencimento, marcada como projetada
@@ -113,18 +114,34 @@ Fonte: `GET/POST /api/positions` e `GET /api/assets`.
 
 ### CDI e inflação — `/cdi-e-inflacao`
 
-Fonte: `GET /api/indexes/{indexType}/accumulated?from=&to=` (RN-13) e `GET /api/indexes/{indexType}?from=&to=`.
+Fonte: `GET /api/indexes/{indexType}/accumulated?from=&to=` (RN-13) e `GET /api/indexes/{indexType}/monthly?from=&to=`
+(RN-20, F15, de 15/12/2026). A chamada `GET /api/indexes/{indexType}?from=&to=` sai da tela.
 
 - Os dois acumulados do período como elementos dominantes: "o CDI rendeu" e "a inflação foi de". Se `effectiveTo` vier
-  antes do fim pedido, a tela diz até que data o número vale.
+  antes do fim pedido, a tela diz até que data o número vale: no CDI, "O Banco Central ainda não publicou o CDI de todos
+  os dias até dd/mm/aaaa." (com o fim pedido); na inflação, "A inflação mais recente divulgada pelo IBGE é a de <mês>."
+  (alterado em 17/12/2026, decisão do Matheus na etapa 4: a frase do CDI deixou de dizer "Você pediu até…", porque nos
+  atalhos quem escolheu a data foi o app).
+- Os cartões dizem o período que a API usou, nunca o pedido, e não dizem "Nos últimos 12 meses" (decisão 4 da spec da
+  W5, de 15/12/2026, porque o IPCA conta meses de competência inteiros e, conforme o dia do mês, "12 meses" cobre 11 ou
+  12 meses publicados). CDI: "De dd/mm/aaaa a dd/mm/aaaa.", com `from` e `effectiveTo`. Inflação: "De <mês> a <mês>.",
+  com o mês do primeiro item do `/monthly` e o mês de `effectiveTo`. A pílula continua "12 meses".
 - Barras mensais com tabela equivalente (D-11). Os valores de cada mês vêm prontos da API (lacuna L-05).
-- Atalhos de período (12 meses, ano atual) e período personalizado.
+- Atalhos de período: "12 meses" (padrão) e "Este ano"; "Escolher datas" leva ao período personalizado. O período fica
+  na URL (decisão 3 da spec da W5, de 15/12/2026): sem query é "12 meses", `?periodo=este-ano` é "Este ano" e
+  `?de=&ate=` é o período escolhido. `?periodo` junto com `?de`/`?ate` é ambíguo e vale "12 meses", mesmo com os três
+  válidos (21/12/2026, QA-W5-B05). Com o período escolhido à mão, a tela diz ao lado de "Escolher datas" qual período
+  vale ("Você escolheu de dd/mm/aaaa a dd/mm/aaaa."), para os estados vazio e de erro não esconderem a escolha
+  (17/12/2026, revisão de UX da etapa 4). A linha só aparece com período escolhido à mão e mostra as datas pedidas,
+  não as que a API usou, que ficam no cartão; por isso o "Você escolheu" e não o "De … a …" do cartão.
 - Explicação curta do que é CDI e IPCA, em `<details>`.
 
 ### Sobre o projeto — `/sobre-o-projeto`
 
 Sem chamada à API. Stack, decisões, qualidade e o caminho até aqui, para quem avalia o portfólio. Os números (testes,
-mutation score, fases) vêm de um JSON gerado no build, com a data da geração na tela.
+mutation score do Domain, testes e componentes) vêm de um JSON gerado no build (decisão 7 da spec da W5, de 15/12/2026),
+e a tela diz "Números das fases concluídas até dd/mm/aaaa.", com a data da geração. "Fases concluídas" é a frase da
+tela, não parte dos números: o ROADMAP da API só marca o status das fases da v2, e o número sairia enganoso.
 
 ## Jornadas
 
@@ -193,7 +210,9 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 
 - **CA-21.** Dado o período escolhido, então os acumulados, as barras e a tabela mostram os mesmos valores, com datas em
   `dd/mm/aaaa` e números em pt-BR.
-- **CA-22.** Dado `effectiveTo` anterior ao fim pedido, então a tela diz até que data o acumulado vale.
+- **CA-22.** Dado `effectiveTo` anterior ao fim pedido, então a tela diz até que data o acumulado vale. No CDI a frase é
+  "O Banco Central ainda não publicou o CDI de todos os dias até dd/mm/aaaa." (alterado em 17/12/2026, decisão do
+  Matheus na etapa 4).
 - **CA-23.** Dado um período sem cotações, então a tela mostra o estado vazio, sem gráfico quebrado.
 
 ### Em todas as telas
@@ -216,7 +235,7 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 
 | Código | Regra |
 |---|---|
-| UI-01 | Valores financeiros e percentuais vêm prontos da API e são só formatados (D-07). Só geometria, nunca texto: a largura dos segmentos da barra de composição e a interpolação do número que sobe (os quadros intermediários são `aria-hidden`, e o último mostra o valor da API). |
+| UI-01 | Valores financeiros e percentuais vêm prontos da API e são só formatados (D-07). Só geometria, nunca texto: a largura dos segmentos da barra de composição e a interpolação do número que sobe (os quadros intermediários são `aria-hidden`, e o último mostra o valor da API). De 15/12/2026, pela decisão 9 da spec da W5, também geometria: a altura das barras mensais (o valor sobre o maior absoluto da lista) e a posição dos pontos da projeção do Detalhe (dias civis entre datas e o valor entre o menor e o maior). |
 | UI-02 | Datas `DateOnly` ficam string e são exibidas como `dd/mm/aaaa`, sem conversão de fuso (D-07). |
 | UI-03 | Enums aparecem na linguagem do glossário: `Cdb` "CDB", `Lci` "LCI", `Lca` "LCA", `TreasuryBond` "Tesouro"; `PreFixed` "taxa fixa", `Cdi` "uma porcentagem do CDI", `Ipca` "inflação mais uma taxa". |
 | UI-04 | Toda leitura tem estado de carregamento, de vazio e de erro (`DESIGN.md`, seção 8). O erro diz o que aconteceu e permite tentar de novo. |
@@ -252,6 +271,9 @@ Snapshot em `openapi/renda-fixa-api.json` (D-05), atualizado para o contrato da 
     `Retry-After`. O ponta a ponta do front sobe a API com 1000 (`e2e/compose.yml`).
   - RN-19: teto da taxa por indexador (`PreFixed` e `Ipca` até 100, `Cdi` até 500), 400 no cadastro e na edição.
   - Tratamento na tela: UI-11.
+- F15 (PR #24, de 15/12/2026), consumida na W5: `GET /api/indexes/{indexType}/monthly?from=&to=` (RN-20), com `months`
+  (a variação de cada mês). Os dois indicadores pedem o `/monthly` e o `/accumulated` do mesmo período, e o período sem
+  cotações mostra o estado vazio (CA-23).
 - Os decimais das requisições (`rate`, `investedAmount`) vão como string JSON (UI-10). A API aceita: usa os padrões Web
   do ASP.NET Core, que leem número de string (conferido em 08/12/2026). O `schema.ts` os tipa como `number`; o tipo do
   corpo na feature troca só esses campos.
@@ -267,7 +289,7 @@ Mudanças na API seguem o fluxo da própria API (spec, testes, PR), nunca a part
 | L-02 | Posição (`GET /api/positions`) não traz dados do título | **Aceita.** Na lista de depósitos, o front cruza `/api/positions` com `/api/assets` |
 | L-03 | Projeção e resumo não diziam a data usada quando ela é omitida | **Resolvida na API** (PR #18) |
 | L-04 | O Swagger só existe em `Development` | **Aceita** (D-05): o snapshot é baixado da API do Compose |
-| L-05 | As barras mensais do CDI precisam da variação de cada mês, e somar ou compor as taxas diárias no front seria cálculo (D-07) | **Aberta.** Até decidir, cada barra usa uma chamada ao acumulado do mês (`/accumulated` com o primeiro e o último dia); o IPCA já é mensal na série. Decidir na W5 se vale um endpoint mensal na API |
+| L-05 | As barras mensais do CDI precisam da variação de cada mês, e somar ou compor as taxas diárias no front seria cálculo (D-07) | **Resolvida na API** (F15, PR #24, `GET /api/indexes/{indexType}/monthly`, RN-20; decisão de 15/12/2026). A tela usa o `/monthly`; nenhuma composição de taxa no front. Antes da F15, cada barra usava uma chamada ao acumulado do mês |
 | L-06 | A API busca as cotações no SGS do Banco Central por um endereço fixo no código (`SgsIndexRateProvider`). O ponta a ponta do front depende do site real para ter dados | **Aceita na W3** (decisão de 30/11/2026): o teste espera a importação por até 3 minutos e falha dizendo o motivo. Plano B, se o CI ficar instável: a API passa a ler a URL do SGS da configuração (fluxo da API) e o ponta a ponta sobe um servidor falso com respostas gravadas |
 | L-07 | O 400 de cotação ausente traz, na `message`, o id da posição e a chave de configuração da API. Exemplo real: "Posição d281717c-e602-4bc8-a5c0-236080a8a156 (título 'QA-F12A CDI110 alterado'): Cotação de CDI ausente para 2026-11-27. A importação de cotações pode estar desligada (IndexRatesImport:Enabled) ou ainda não ter rodado." É texto técnico para uma pessoa leiga | **Aceita na W3** (aberta em 01/12/2026; decisão do Matheus em 01/12/2026, rodada 3). O texto técnico da API (ID da posição, a chave `IndexRatesImport:Enabled` e a data em ISO) aparece como está na tela. O front mostra a `message` como a D-06 manda e, pela UI-05, oferece "Escolher outra data", botão que fica como está. Quem corrige é a API, pelo fluxo dela (D-01): uma mensagem sem GUID nem chave de configuração (por exemplo, "Ainda não temos a cotação do CDI para 27/11/2026. Escolha outra data."). Nada a fazer no front **Ampliada em 03/12/2026 (QA exploratório da W3, R-03; decisão do Matheus):** o mesmo vale para as outras mensagens de 400 que o front mostra como estão (D-06): (a) as de identificador em inglês, como "O valor do campo 'referenceDate' é inválido." (data de formato certo e dia que não existe, caso que o front agora filtra antes, ver `parseReferenceDate`) e "O valor do campo 'id' é inválido." (id que não é GUID, que o front agora trata como "não encontrado" sem chamar a API); (b) as que citam o id da posição e datas ISO; (c) a de data fora do calendário, "Data 2051-06-01 fora do período coberto pelo calendário (2020-01-01 a 2050-12-31).", que cita a data de vencimento de **outro** investimento da carteira (no consolidado, uma data pedida como `2099-12-31` faz a API reclamar do vencimento de um investimento, não da data pedida). Quem corrige é a API (D-01): mensagens em português, sem identificador de campo, sem GUID e dizendo a data pedida. Nada a fazer no front além do que já filtra. **Ampliada em 08/12/2026 (spec da W4; confirmada pelo Matheus em 08/12/2026, na aprovação da spec; correção na API registrada nas pendências herdadas da W4 do `ROADMAP.md`):** as mensagens de 400 das escritas também citam o campo em inglês ("Rate deve ser no máximo 500 para títulos indexados a Cdi.", "MaturityDate deve ser posterior a IssueDate.", "ApplicationDate deve estar entre a emissão e o vencimento do título.", "Não é possível alterar IssueDate ou MaturityDate de um título com aportes.") ou usam os termos do mercado ("Título possui aportes e não pode ser removido."). O front as mostra como estão, no campo quando dá para saber qual (UI-11), e valida antes o que a D-08 permite (taxa positiva, vencimento depois da emissão, depósito dentro da vigência) |
 

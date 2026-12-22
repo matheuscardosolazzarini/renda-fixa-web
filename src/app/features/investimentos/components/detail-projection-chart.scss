@@ -1,0 +1,186 @@
+@use 'motion';
+
+// O gráfico é um SVG só de desenho (linhas e marcadores em %, sem `viewBox`, no tamanho da área); os rótulos são texto HTML
+// em `rem` pelos tokens, que cresce com a fonte do navegador, cada um em linha própria: nunca se sobrepõem de 360 a 1440 px.
+
+:host {
+  @include motion.enter(3);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.rf-detail-projection-chart__title {
+  margin: 0;
+}
+
+// O foco programático (depois de "Tentar de novo") não mostra anel; o teclado continua com o anel de `:focus-visible`.
+.rf-detail-projection-chart__title:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.rf-detail-projection-chart__loading .rf-detail-projection-chart__skeleton {
+  block-size: var(--chart-plot-height);
+}
+
+// A folga dos lados deixa os marcadores das pontas inteiros, sem cortar.
+.rf-detail-projection-chart__visual {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-inline: var(--chart-today-radius);
+}
+
+.rf-detail-projection-chart__maturity,
+.rf-detail-projection-chart__today-label,
+.rf-detail-projection-chart__axis,
+.rf-detail-projection-chart__legend,
+.rf-detail-projection-chart__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-detail-projection-chart__maturity {
+  text-align: end;
+}
+
+.rf-detail-projection-chart__amount {
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-detail-projection-chart__plot {
+  position: relative;
+  block-size: var(--chart-plot-height);
+  margin-block: var(--chart-today-radius);
+}
+
+.rf-detail-projection-chart__svg {
+  @include motion.reveal-x;
+
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+// Linha cheia entre pontos exatos e tracejada quando algum dos dois é projetado (a flag é da API).
+.rf-detail-projection-chart__segment {
+  stroke-width: var(--chart-line-width);
+  stroke-linecap: round;
+
+  &--solid {
+    stroke: var(--color-chart-yield);
+  }
+
+  &--dashed {
+    stroke: var(--color-text-muted);
+    stroke-dasharray: var(--chart-dash);
+  }
+}
+
+// Cada ponto da API. O depósito muda de forma (quadrado vazado), não só de cor, e sem acento.
+.rf-detail-projection-chart__dot {
+  r: var(--chart-dot-radius);
+  fill: var(--color-chart-yield);
+
+  &--projected {
+    fill: var(--color-text-muted);
+  }
+}
+
+.rf-detail-projection-chart__deposit {
+  inline-size: var(--chart-deposit-size);
+  block-size: var(--chart-deposit-size);
+  transform: translate(-50%, -50%);
+  transform-box: fill-box;
+  fill: var(--color-bg);
+  stroke: var(--color-text);
+  stroke-width: var(--chart-outline-width);
+}
+
+// O marcador "hoje" é o único em acento (DESIGN.md, 4.3), com o filete que desce até o rótulo.
+.rf-detail-projection-chart__today {
+  r: var(--chart-today-radius);
+  fill: var(--color-accent);
+  stroke: var(--color-bg);
+  stroke-width: var(--chart-outline-width);
+}
+
+.rf-detail-projection-chart__drop {
+  stroke: var(--color-border-field);
+  stroke-width: var(--border-width);
+}
+
+// O rótulo se ancora na posição do marcador: a fração `--x` da largura dele cai sob o marcador, e ele nunca passa das bordas.
+.rf-detail-projection-chart__today-label {
+  position: relative;
+  inset-inline-start: calc(var(--x) * 1%);
+  inline-size: max-content;
+  max-inline-size: 100%;
+  translate: calc(var(--x) * -1%) 0;
+}
+
+.rf-detail-projection-chart__axis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  justify-content: space-between;
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-detail-projection-chart__legend {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.rf-detail-projection-chart__legend-mark {
+  box-sizing: border-box;
+  inline-size: var(--chart-deposit-size);
+  block-size: var(--chart-deposit-size);
+  border: var(--chart-outline-width) solid var(--color-text);
+}
+
+// Cores forçadas: linha e pontos em `CanvasText`, o marcador de hoje em `Highlight` (cores de sistema valem no modo). A forma
+// (tracejado, quadrado) já distingue o projetado e o depósito sem depender de cor (WCAG 1.4.11).
+@media (forced-colors: active) {
+  .rf-detail-projection-chart__segment,
+  .rf-detail-projection-chart__drop {
+    stroke: CanvasText;
+  }
+
+  .rf-detail-projection-chart__dot {
+    fill: CanvasText;
+  }
+
+  .rf-detail-projection-chart__deposit {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .rf-detail-projection-chart__today {
+    fill: Highlight;
+    stroke: Canvas;
+  }
+}
+
+// "Ver em tabela": o resumo é o único foco do gráfico; abre a tabela equivalente.
+.rf-detail-projection-chart__details rf-table {
+  margin-block-start: var(--space-2);
+}
+
+.rf-detail-projection-chart__summary {
+  display: list-item;
+  inline-size: fit-content;
+  padding-block: calc((var(--touch-min) - var(--line-box-body)) / 2);
+  color: var(--color-accent);
+  list-style-position: inside;
+  cursor: pointer;
+}

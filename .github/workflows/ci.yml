@@ -31,6 +31,9 @@ jobs:
     name: Verificações rápidas
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Onde o `scripts/project-numbers.mjs` (e os pre-hooks do npm) leem os docs da API baixados abaixo.
+      RENDE_API_DOCS: ${{ github.workspace }}/.api-docs/docs
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,6 +53,32 @@ jobs:
       # e só configura o core.hooksPath, sem efeito no runner.
       - name: Instalar dependências
         run: npm ci
+
+      # Os números da Sobre o projeto (W5, P2) saem dos ROADMAPs dos dois repositórios. O SHA da API vem do
+      # e2e/compose.yml (um único lugar), e só o `docs/` dela é baixado, nesse SHA, para dentro do workspace. O JSON gerado
+      # entra no build; o `npm run numbers` roda de novo nos pre-hooks (`prebuild`, `prelint`, ...), lendo `RENDE_API_DOCS`.
+      - name: Ler o SHA da API
+        id: api-sha
+        run: |
+          sha="$(node scripts/api-sha.mjs)"
+          test -n "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Baixar os docs da API
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: matheuscardosolazzarini/renda-fixa-api
+          ref: ${{ steps.api-sha.outputs.sha }}
+          path: .api-docs
+          sparse-checkout: docs
+          persist-credentials: false
+
+      - name: Gerar os números da Sobre o projeto
+        run: npm run numbers
+
+      # Testes do gerador dos números (node --test, fora da contagem do Vitest).
+      - name: Testes dos scripts
+        run: npm run test:scripts
 
       # A ordem vai do passo mais barato ao mais caro: uma falha de formatação ou de lint aparece
       # em segundos, antes dos testes e do build.
@@ -98,6 +127,9 @@ jobs:
     # Teto de segurança: o pull das imagens do GHCR, a espera de até 3 minutos pela importação do Banco Central e o
     # Firefox somam tempo. Um travamento ainda não consome o runner por horas.
     timeout-minutes: 45
+    env:
+      # Onde o `scripts/project-numbers.mjs` (e os pre-hooks do npm) leem os docs da API baixados abaixo.
+      RENDE_API_DOCS: ${{ github.workspace }}/.api-docs/docs
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,6 +149,28 @@ jobs:
       # e só configura o core.hooksPath, sem efeito no runner.
       - name: Instalar dependências
         run: npm ci
+
+      # Os números da Sobre o projeto (W5, P2) saem dos ROADMAPs dos dois repositórios. O SHA da API vem do
+      # e2e/compose.yml (um único lugar), e só o `docs/` dela é baixado, nesse SHA, para dentro do workspace. O JSON gerado
+      # entra no build; o `npm run numbers` roda de novo nos pre-hooks (`prebuild`, `prelint`, ...), lendo `RENDE_API_DOCS`.
+      - name: Ler o SHA da API
+        id: api-sha
+        run: |
+          sha="$(node scripts/api-sha.mjs)"
+          test -n "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Baixar os docs da API
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: matheuscardosolazzarini/renda-fixa-api
+          ref: ${{ steps.api-sha.outputs.sha }}
+          path: .api-docs
+          sparse-checkout: docs
+          persist-credentials: false
+
+      - name: Gerar os números da Sobre o projeto
+        run: npm run numbers
 
       # O Playwright sobe o app e o Storybook a partir destes builds (playwright.config.ts). Cada job roda num runner
       # novo, então o build do `rapido` não chega aqui.

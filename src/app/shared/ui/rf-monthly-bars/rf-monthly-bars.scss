@@ -1,0 +1,266 @@
+@use 'motion';
+
+// O leiaute (colunas, barras horizontais ou colunas sem rótulo de valor) sai do `data-layout` que o componente escreve no
+// host, pela largura medida (ver rf-monthly-bars.ts). Rótulos são texto HTML em `rem` pelos tokens: crescem com a fonte do
+// navegador. O SVG não tem `viewBox`: só desenha barras e a linha de base, em %.
+
+:host {
+  position: relative;
+  display: block;
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+// As medidas escondidas: spans na mesma fonte dos rótulos, que o componente mede (largura do valor mais largo, do mês, do
+// ano e do espaço mínimo entre rótulos). Ficam recortadas no host e nunca criam rolagem, e `visibility: hidden` já tira o
+// clique. A medida de folga (`data-probe="gap"`) leva `inline-size: var(--space-2)` no `style` do próprio elemento, para
+// não gastar uma regra do orçamento de estilo do componente.
+.rf-monthly-bars__probe {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.rf-monthly-bars__probe-item {
+  position: absolute;
+
+  // O texto de medida vem do `data-text` (só pseudo-elemento: nada de texto na árvore).
+  &::before {
+    content: attr(data-text);
+  }
+}
+
+// Texto de rótulo: mês e ano apagados (5,56:1 sobre o fundo); o valor em JetBrains Mono, tabular.
+.rf-monthly-bars__label,
+.rf-monthly-bars__probe-item,
+.rf-monthly-bars__legend {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+  white-space: nowrap;
+}
+
+.rf-monthly-bars__value,
+.rf-monthly-bars__probe-item--value {
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.rf-monthly-bars__value--negative {
+  color: var(--color-negative);
+}
+
+.rf-monthly-bars__legend {
+  margin: 0 0 var(--space-3);
+  white-space: normal;
+}
+
+// Barras e linha de base. Cor por classe e por token, nunca em atributo do SVG.
+.rf-monthly-bars__svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+.rf-monthly-bars__baseline {
+  stroke: var(--color-border-field);
+}
+
+// A positiva cresce de baixo para cima e a negativa (deflação, `--color-chart-tax`; o sinal "-" vai no rótulo e na tabela)
+// de cima para baixo; nas barras horizontais, para o lado. O atraso entre barras é pequeno e some nas colunas sem rótulo.
+.rf-monthly-bars__bar {
+  --bar-color: var(--color-chart-yield);
+
+  fill: var(--bar-color);
+  transform-box: fill-box;
+
+  @include motion.grow-from-base(y, calc(var(--delay-step) * var(--i) / 4));
+
+  &--negative {
+    --bar-color: var(--color-chart-tax);
+  }
+
+  // O parcial muda de forma, não só de cor: sem preenchimento, só o contorno tracejado.
+  &--partial {
+    fill: none;
+    stroke: var(--bar-color);
+    stroke-dasharray: var(--chart-dash);
+    stroke-width: var(--chart-outline-width);
+  }
+}
+
+// A negativa cresce de cima. Nas barras horizontais, da esquerda (a negativa, da direita). Em ordem, para cada uma vencer a anterior.
+@include motion.allowed {
+  .rf-monthly-bars__bar--negative {
+    transform-origin: top;
+  }
+
+  :host([data-layout='rows']) .rf-monthly-bars__bar {
+    transform-origin: left;
+    animation-name: rf-grow-x;
+  }
+
+  :host([data-layout='rows']) .rf-monthly-bars__bar--negative {
+    transform-origin: right;
+  }
+}
+
+// Cores forçadas: barras e linha em `CanvasText`, e o parcial continua só com o contorno tracejado, que é forma e não
+// depende da cor do sistema (WCAG 1.4.11).
+@media (forced-colors: active) {
+  .rf-monthly-bars__bar {
+    fill: CanvasText;
+    forced-color-adjust: none;
+
+    &--partial {
+      fill: none;
+      stroke: CanvasText;
+    }
+  }
+
+  .rf-monthly-bars__baseline {
+    stroke: CanvasText;
+  }
+}
+
+// Colunas: o campo tem a altura útil do maior valor absoluto (com negativos cresce até o dobro, `--chart-span`), e as
+// faixas dos rótulos de valor ficam em cima e, só com negativos, embaixo.
+.rf-monthly-bars__plot {
+  &--above {
+    padding-block-start: var(--chart-label-strip);
+  }
+
+  &--below {
+    padding-block-end: var(--chart-label-strip);
+  }
+}
+
+.rf-monthly-bars__field {
+  position: relative;
+  block-size: calc(var(--chart-bar-room) * var(--chart-span, 1));
+}
+
+// Todas as listas do gráfico (`ol`) são só layout: sem margem, recuo nem marcador.
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rf-monthly-bars__values,
+.rf-monthly-bars__axis {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+
+// A barra não passa de `--chart-bar-max` de espessura: com poucos meses (um só) o gráfico estreita até caberem as colunas
+// nessa espessura e fica no centro. A barra ocupa 70% da coluna (`BAR_INSET` no componente), então a coluna é a espessura
+// dividida por 0,7. O campo e o eixo (só existem nas colunas) levam a mesma largura, para os rótulos ficarem sob as
+// barras.
+.rf-monthly-bars__plot,
+.rf-monthly-bars__axis {
+  max-inline-size: calc(var(--n) * var(--chart-bar-max) / 0.7);
+  margin-inline: auto;
+}
+
+.rf-monthly-bars__values {
+  position: absolute;
+  inset: 0;
+}
+
+.rf-monthly-bars__slot {
+  position: relative;
+  min-inline-size: 0;
+  text-align: center;
+}
+
+// O rótulo fica fora da barra, na faixa reservada, com um respiro dos dois lados.
+.rf-monthly-bars__value--above,
+.rf-monthly-bars__value--below {
+  position: absolute;
+  inset-inline: 0;
+  padding-block: var(--space-1);
+}
+
+// O ano numa linha própria, uma vez por ano: o rótulo sai da coluna do primeiro mês e segue para a direita.
+.rf-monthly-bars__axis {
+  margin-block-start: var(--space-2);
+
+  &--years {
+    margin-block-start: var(--space-1);
+  }
+
+  // O ano começa na coluna do primeiro mês; com uma coluna só (`data-single`) fica sob a barra, não à esquerda do gráfico
+  // estreito.
+  &--years:not([data-single]) .rf-monthly-bars__slot {
+    text-align: start;
+  }
+}
+
+// Barras horizontais: o mês, a barra e o valor, uma linha por mês, com a altura da linha de texto.
+.rf-monthly-bars__rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+}
+
+.rf-monthly-bars__row-labels,
+.rf-monthly-bars__row-values {
+  display: grid;
+  grid-auto-rows: var(--chart-row-height);
+}
+
+.rf-monthly-bars__row {
+  display: grid;
+  align-items: center;
+}
+
+.rf-monthly-bars__row-values {
+  text-align: end;
+}
+
+.rf-monthly-bars__svg--rows {
+  position: relative;
+  block-size: calc(var(--n) * var(--chart-row-height));
+}
+
+// Empilhado (sem largura útil para a barra ao lado do mês e do valor, como na fonte em 200% no celular): cada mês tem duas
+// linhas de mesma altura, o mês e o valor na de cima e a barra, na largura toda, na de baixo. O desenho cobre a lista toda
+// (`.rf-monthly-bars__svg`, absoluto) e a barra do mês cai na segunda das duas linhas, colada ao topo dela: a `--space-1`
+// do mês dela e a cerca de `--space-3` do mês seguinte (a folga da linha mais o respiro de cima do próximo).
+.rf-monthly-bars__stack {
+  position: relative;
+}
+
+// A linha de texto tem a altura de `--chart-row-height` (a linha do rótulo mais o respiro, `--space-1` em cima e embaixo, que
+// somados são `--space-2`), e a da barra, outra do mesmo tamanho, no respiro de baixo (padding, não margem: a margem da última
+// linha colapsaria para fora da lista e o desenho, que cobre a lista, ficaria uma linha mais curto).
+.rf-monthly-bars__stack-row {
+  display: flex;
+  justify-content: space-between;
+  padding-block: var(--space-1) calc(var(--space-1) + var(--chart-row-height));
+}
+
+// "Ver em tabela": o resumo é o único foco do gráfico; abre a tabela equivalente.
+.rf-monthly-bars__details {
+  margin-block-start: var(--space-4);
+
+  rf-table {
+    margin-block-start: var(--space-2);
+  }
+}
+
+.rf-monthly-bars__summary {
+  display: list-item;
+  inline-size: fit-content;
+  padding-block: calc((var(--touch-min) - var(--line-box-body)) / 2);
+  color: var(--color-accent);
+  list-style-position: inside;
+  cursor: pointer;
+}

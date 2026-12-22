@@ -69,6 +69,7 @@
   --line-height-micro: 1.4;
   --tracking-tight: -0.03em; // número dominante
   --tracking-brand: -0.01em; // nome da marca
+  --tracking-label: 0.12em; // rótulo em maiúsculas da Sobre o projeto
 
   // Movimento (seção 9)
   --duration-fast: 150ms;
@@ -117,6 +118,24 @@
   --nav-item-height: max(var(--touch-min), calc(var(--nav-icon-size) + var(--space-1) + var(--nav-label-height)));
   --nav-bar-height: calc(var(--border-width) + 2 * var(--space-2) + var(--nav-item-height));
   --chart-gap: 2px;
+
+  // Gráfico mensal: altura útil (a barra do maior valor absoluto ocupa isto), espessura máxima de uma barra nas colunas (em
+  // `rem`, para crescer com a fonte como os rótulos), linha das barras horizontais e faixa do rótulo de valor (as duas
+  // crescem com a fonte), contorno e tracejado do mês contado só em parte (sem unidade: do SVG).
+  --chart-bar-room: 160px;
+  --chart-bar-max: 3rem;
+  --chart-row-height: calc(var(--line-box-small) + var(--space-2));
+  --chart-label-strip: calc(var(--line-box-small) + var(--space-1));
+  --chart-outline-width: 1.5px;
+  --chart-dash: 4 3;
+
+  // Gráfico de projeção do Detalhe: altura da área do desenho, espessura da linha, raio dos pontos da API, raio do marcador
+  // "hoje" (que também é a folga lateral do desenho, para o marcador não ser cortado) e lado do quadrado do depósito.
+  --chart-plot-height: 200px;
+  --chart-line-width: 2px;
+  --chart-dot-radius: 3px;
+  --chart-today-radius: 6px;
+  --chart-deposit-size: 10px;
   --ruler-bar-height: 6px; // barra de cada faixa da régua de IR
   --table-cell-inline: var(--space-5); // recuo lateral das células da tabela de dados (20px)
   --z-nav: 10;

@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RfNav, type NavItem } from './rf-nav';
@@ -22,8 +22,17 @@ class NavHost {
   readonly items = ITEMS;
 }
 
+@Component({
+  selector: 'rf-nav-test-host-without-current',
+  imports: [RfNav],
+  template: `<rf-nav [items]="items" [markCurrent]="false" />`,
+})
+class NavHostWithoutCurrent {
+  readonly items = ITEMS;
+}
+
 describe('RfNav', () => {
-  async function render(activeUrl: string): Promise<HTMLElement> {
+  async function render(activeUrl: string, host: Type<unknown> = NavHost): Promise<HTMLElement> {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([
@@ -35,7 +44,7 @@ describe('RfNav', () => {
       ],
     });
     await TestBed.inject(Router).navigateByUrl(activeUrl);
-    const fixture = TestBed.createComponent(NavHost);
+    const fixture = TestBed.createComponent(host);
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
@@ -65,6 +74,16 @@ describe('RfNav', () => {
     const links = Array.from(root.querySelectorAll('nav a'));
     expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([null, 'page', null, null]);
     expect(links.map((link) => link.classList.contains('rf-nav__link--active'))).toEqual([false, true, false, false]);
+  });
+
+  it('com markCurrent falso não marca nenhum link como atual, nem com a classe de ativo (QA-W5-B09)', async () => {
+    // Arrange / Act
+    const root = await render('/cdi-e-inflacao', NavHostWithoutCurrent);
+
+    // Assert
+    const links = Array.from(root.querySelectorAll('nav a'));
+    expect(links.map((link) => link.getAttribute('aria-current'))).toEqual([null, null, null, null]);
+    expect(links.map((link) => link.classList.contains('rf-nav__link--active'))).toEqual([false, false, false, false]);
   });
 
   it('renderiza label e shortLabel em elementos separados, e só cria o curto quando o item o tem (T-59)', async () => {

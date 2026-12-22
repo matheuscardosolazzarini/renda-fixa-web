@@ -1,0 +1,72 @@
+<div class="rf-about">
+  <header class="rf-about__intro rf-about__block">
+    <p class="rf-about__label">Sobre o projeto</p>
+    <h1 class="rf-about__title">Como o Rende foi feito</h1>
+    <p class="rf-about__lead">
+      Projeto de portfólio de Matheus Cardoso Lazzarini: uma API em .NET 8 que calcula quanto a renda fixa rende depois
+      do imposto e um front em Angular 22. Tudo construído com Spec-Driven Development, uma fase por vez, com testes
+      antes do código.
+    </p>
+  </header>
+
+  <section class="rf-about__block" aria-label="Números do projeto">
+    <ul class="rf-about__cards">
+      <li class="rf-about__card">
+        <p class="rf-about__number">{{ numbers.apiTests | rfInteger }}</p>
+        <p class="rf-about__card-label">testes automatizados na API</p>
+      </li>
+      <li class="rf-about__card">
+        <p class="rf-about__number">{{ numbers.apiMutationScore }}%</p>
+        <p class="rf-about__card-label">de mutation score do Domain na API (Stryker.NET)</p>
+      </li>
+      <li class="rf-about__card">
+        <p class="rf-about__number">{{ numbers.webTests | rfInteger }}</p>
+        <p class="rf-about__card-label">testes automatizados no front</p>
+      </li>
+      <li class="rf-about__card">
+        <p class="rf-about__number">{{ numbers.designSystemComponents | rfInteger }}</p>
+        <p class="rf-about__card-label">componentes no design system</p>
+      </li>
+    </ul>
+    <p class="rf-about__note">Números das fases concluídas até {{ numbers.generatedAt | rfDateOnly }}.</p>
+  </section>
+
+  <section class="rf-about__block" aria-labelledby="about-architecture-title">
+    <h2 id="about-architecture-title" class="rf-about__heading">Arquitetura</h2>
+    <rf-about-architecture />
+  </section>
+
+  <section class="rf-about__block" aria-labelledby="about-decisions-title">
+    <h2 id="about-decisions-title" class="rf-about__heading rf-about__heading--tight">Decisões que valem contar</h2>
+    <p class="rf-about__subtitle">Cada uma está registrada na especificação, com o motivo.</p>
+    <rf-about-decisions />
+  </section>
+
+  <div class="rf-about__block rf-about__columns">
+    <section aria-labelledby="about-phases-title">
+      <h2 id="about-phases-title" class="rf-about__heading rf-about__heading--compact">Como cada fase é feita</h2>
+      <ol class="rf-about__list">
+        @for (step of steps; track step) {
+        <li>{{ step }}</li>
+        }
+      </ol>
+    </section>
+    <section aria-labelledby="about-delivery-title">
+      <h2 id="about-delivery-title" class="rf-about__heading rf-about__heading--compact">Entrega</h2>
+      <ul class="rf-about__list">
+        @for (item of delivery; track item) {
+        <li>{{ item }}</li>
+        }
+      </ul>
+    </section>
+  </div>
+
+  <section class="rf-about__block rf-about__links" aria-label="Repositórios no GitHub">
+    <p class="rf-about__links-text">O código está no GitHub, com as specs de cada fase em <code>docs/</code>.</p>
+    <div class="rf-about__actions">
+      <a rf-button [href]="apiRepository">Ver a API no GitHub</a>
+      <a rf-button variant="secondary" [href]="webRepository">Ver o front no GitHub</a>
+      <a rf-button variant="link" routerLink="/">Voltar para o Rende</a>
+    </div>
+  </section>
+</div>

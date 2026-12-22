@@ -63,6 +63,8 @@
     </div>
     } @else {
     <p class="rf-detail__empty">Nenhum depósito deste investimento até {{ referenceDate() | rfDateOnly }}.</p>
+    } @if (chartVisible()) {
+    <ng-container *ngTemplateOutlet="chartSection" />
     } } @case ('data') { @let current = projection(); @let dateTexts = texts(); @let asset_ = asset(); @if (current &&
     dateTexts && asset_) {
     <div class="rf-detail__cards">
@@ -84,9 +86,23 @@
       />
       }
     </div>
+    @if (chartVisible()) {
+    <ng-container *ngTemplateOutlet="chartSection" />
+    }
     <rf-detail-deposits [deposits]="deposits()" [column]="dateTexts.column" [note]="treasuryNote()" />
     @let oldest = oldestDeposit(); @if (oldest && oldest.taxRate > 0 && !matured()) {
     <rf-detail-ruler [oldest]="oldest" />
     } } } }
   </div>
 </div>
+
+<ng-template #chartSection>
+  <rf-detail-projection-chart
+    [chart]="chart()"
+    [today]="chartToday()"
+    [todayDate]="todayDate()"
+    [assetName]="asset()?.name ?? 'este investimento'"
+    [treasury]="treasuryNote()"
+    (retry)="retryChart()"
+  />
+</ng-template>

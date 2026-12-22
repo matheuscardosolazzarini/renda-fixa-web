@@ -19,3 +19,14 @@ $table-cards-max: 44rem;
     @content;
   }
 }
+
+// O mesmo limite do celular (640px com a fonte padrão), em `em`: numa `@media` o `em` é o tamanho de fonte do navegador,
+// então a janela "de celular" cresce com a fonte que a pessoa escolheu (com 200%, até 1280px). Para o que não cabe em
+// colunas quando o texto fica maior, como os dois valores da Apresentação, que não quebram no meio do número.
+$mobile-max-em: 40em;
+
+@mixin mobile-by-font {
+  @media (max-width: $mobile-max-em) {
+    @content;
+  }
+}

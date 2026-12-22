@@ -1,0 +1,9 @@
+<ol class="rf-presentation-steps__list">
+  @for (step of steps; track step.number) {
+  <li class="rf-presentation-steps__item">
+    <span class="rf-presentation-steps__number" aria-hidden="true">{{ step.number }}</span>
+    <h3 class="rf-presentation-steps__title">{{ step.title }}</h3>
+    <p class="rf-presentation-steps__text">{{ step.text }}</p>
+  </li>
+  }
+</ol>

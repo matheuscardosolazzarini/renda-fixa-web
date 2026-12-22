@@ -14,14 +14,20 @@ export interface Layout {
   readonly lastColumnText: string;
 }
 
-/** Mede a tabela como a pessoa a vê: o layout, as células que passam da moldura e os papéis escritos. */
-export async function measure(page: Page): Promise<Layout> {
+/** Na tela de verdade, a tabela "Seus depósitos" do Detalhe (o gráfico de projeção, antes dela, tem outra rf-table). */
+export const DEPOSITS_TABLE = 'rf-detail-deposits rf-table';
+
+/**
+ * Mede a tabela como a pessoa a vê: o layout, as células que passam da moldura e os papéis escritos. `selector` escolhe
+ * o rf-table; o padrão serve à história do Storybook, que tem uma só.
+ */
+export async function measure(page: Page, selector = 'rf-table'): Promise<Layout> {
   await settle(page);
-  return page.evaluate(() => {
-    const host = document.querySelector('rf-table');
+  return page.evaluate((hostSelector) => {
+    const host = document.querySelector(hostSelector);
     const table = host?.querySelector('table');
     if (!host || !table) {
-      throw new Error('O rf-table não existe.');
+      throw new Error(`O ${hostSelector} não existe.`);
     }
     const frame = host.getBoundingClientRect();
     const outside: string[] = [];
@@ -54,7 +60,7 @@ export async function measure(page: Page): Promise<Layout> {
       outside,
       lastColumnText: lastCell?.textContent.trim() ?? '',
     };
-  });
+  }, selector);
 }
 
 export function expectIntact(layout: Layout, where: string, fontPx: number = BROWSER_FONT_PX): void {

@@ -1,0 +1,149 @@
+@use 'breakpoints' as bp;
+@use 'motion';
+
+:host {
+  display: block;
+}
+
+.rf-about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+}
+
+// Cada bloco sobe e aparece na entrada da tela (só com movimento permitido).
+.rf-about__block {
+  @include motion.enter(0);
+}
+
+.rf-about__intro {
+  max-inline-size: calc(var(--space-10) * 13);
+}
+
+// A única maiúscula do app (`DESIGN.md` §5): o texto é escrito normalmente e só é mostrado em maiúsculas, para o leitor
+// de tela não soletrar.
+.rf-about__label {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-small);
+  letter-spacing: var(--tracking-label);
+  line-height: var(--line-height-small);
+  text-transform: uppercase;
+}
+
+.rf-about__title {
+  margin: 0 0 var(--space-4);
+  line-height: var(--line-height-h1);
+  letter-spacing: var(--tracking-brand);
+}
+
+.rf-about__lead {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: calc(var(--font-size-body) * 1.125);
+  line-height: var(--line-height-body);
+}
+
+.rf-about__heading {
+  margin: 0 0 var(--space-5);
+  line-height: var(--line-height-h2);
+}
+
+.rf-about__heading--tight {
+  margin-block-end: var(--space-2);
+}
+
+.rf-about__heading--compact {
+  margin-block-end: var(--space-4);
+}
+
+// Os quatro números: cartões de mesmo peso, na linha.
+.rf-about__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-10) * 4)), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rf-about__card {
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.rf-about__number {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-h1-fit);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-h1);
+  overflow-wrap: anywhere;
+}
+
+.rf-about__card-label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-about__note {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-about__subtitle {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-muted);
+  line-height: var(--line-height-body);
+}
+
+.rf-about__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-10) * 5.5)), 1fr));
+  gap: var(--space-6);
+}
+
+.rf-about__list {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  color: var(--color-text-muted);
+  line-height: var(--line-height-body);
+
+  li + li {
+    margin-block-start: var(--space-2);
+  }
+}
+
+.rf-about__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding-block-start: var(--space-7);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.rf-about__links-text {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.rf-about__links-text code {
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+}
+
+.rf-about__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}

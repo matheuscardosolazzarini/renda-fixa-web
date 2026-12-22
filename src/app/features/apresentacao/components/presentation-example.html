@@ -1,0 +1,9 @@
+<p class="rf-presentation-example__name">Reserva de emergência · CDB</p>
+<rf-amount [value]="values().received" label="Se você resgatar hoje, recebe" size="hero" />
+<rf-composition-bar
+  class="rf-presentation-example__bar"
+  [total]="values().statement"
+  [segments]="segments()"
+  label="Composição do valor do exemplo"
+/>
+<p class="rf-presentation-example__note">Exemplo com dados fictícios.</p>

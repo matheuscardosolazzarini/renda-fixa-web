@@ -1,0 +1,8 @@
+<span class="cdk-visually-hidden">Carregando {{ name() }}</span>
+@if (part() === 'card') {
+<rf-skeleton class="rf-index-skeleton__number" shape="block" />
+<rf-skeleton class="rf-index-skeleton__line" shape="line" />
+<rf-skeleton class="rf-index-skeleton__line rf-index-skeleton__line--short" shape="line" />
+} @else {
+<rf-skeleton class="rf-index-skeleton__chart" shape="block" />
+}

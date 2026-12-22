@@ -34,6 +34,21 @@ class PillsHost {
   readonly selected = signal<string[]>([]);
 }
 
+const PERIOD_OPTIONS: readonly ChoiceOption[] = [
+  { value: '12-meses', label: '12 meses' },
+  { value: 'este-ano', label: 'Este ano' },
+];
+
+@Component({
+  selector: 'rf-choice-single-pills-host',
+  imports: [RfChoice],
+  template: `<rf-choice mode="pills" selection="single" legend="Período" [options]="options" [(value)]="selected" />`,
+})
+class SinglePillsHost {
+  readonly options = PERIOD_OPTIONS;
+  readonly selected = signal<string | null>('12-meses');
+}
+
 @Component({
   selector: 'rf-choice-form-host',
   imports: [FormField, RfChoice],
@@ -191,6 +206,139 @@ describe('RfChoice', () => {
       expect(both).toEqual(['sem-ir', 'inflacao']);
       expect(host.selected()).toEqual(['inflacao']);
       expect(buttons.map((button) => button.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    });
+  });
+
+  describe('em pílulas de escolha única', () => {
+    async function createSingle(): Promise<{ host: SinglePillsHost; root: HTMLElement; radios: HTMLInputElement[] }> {
+      const fixture = TestBed.createComponent(SinglePillsHost);
+      await fixture.whenStable();
+      const root = fixture.nativeElement as HTMLElement;
+      return {
+        host: fixture.componentInstance,
+        root,
+        radios: Array.from(root.querySelectorAll<HTMLInputElement>('input[type="radio"]')),
+      };
+    }
+
+    it('T-267 usa fieldset com legend como nome do grupo e um rádio nativo por opção, com o mesmo name', async () => {
+      // Arrange / Act
+      const { root, radios } = await createSingle();
+
+      // Assert
+      expect(root.querySelector('fieldset > legend')?.textContent.trim()).toBe('Período');
+      expect(root.querySelector('button')).toBeNull();
+      expect(radios).toHaveLength(2);
+      expect(new Set(radios.map((radio) => radio.name)).size).toBe(1);
+      expect(radios[0].name).not.toBe('');
+      expect(radios.map((radio) => radio.value)).toEqual(['12-meses', 'este-ano']);
+      expect(radios.map((radio) => root.querySelector(`label[for="${radio.id}"]`)?.textContent.trim())).toEqual([
+        '12 meses',
+        'Este ano',
+      ]);
+    });
+
+    it('T-267 marca só a pílula do valor, com a classe de ligada e o ícone de marcado', async () => {
+      // Arrange / Act
+      const { root, radios } = await createSingle();
+
+      // Assert
+      const pills = Array.from(root.querySelectorAll('.rf-choice__pill'));
+      expect(radios.map((radio) => radio.checked)).toEqual([true, false]);
+      expect(pills.map((pill) => pill.classList.contains('rf-choice__pill--pressed'))).toEqual([true, false]);
+      expect(pills.map((pill) => pill.querySelector('.rf-choice__check') !== null)).toEqual([true, false]);
+      expect(root.querySelector('.rf-choice__check')?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('T-267 escolher outra pílula atualiza o model() value e move a marca', async () => {
+      // Arrange
+      const { host, radios } = await createSingle();
+
+      // Act
+      radios[1].click();
+      await settle();
+
+      // Assert
+      expect(host.selected()).toBe('este-ano');
+      expect(radios.map((radio) => radio.checked)).toEqual([false, true]);
+    });
+
+    it('T-267 clicar na pílula ligada não a desliga', async () => {
+      // Arrange
+      const { host, root, radios } = await createSingle();
+      const label = root.querySelector<HTMLLabelElement>(`label[for="${radios[0].id}"]`);
+
+      // Act
+      label?.click();
+      await settle();
+
+      // Assert
+      expect(host.selected()).toBe('12-meses');
+      expect(radios.map((radio) => radio.checked)).toEqual([true, false]);
+    });
+
+    it('T-267 sem nenhuma ligada quando o valor não está nas opções, e escolher uma depois funciona', async () => {
+      // Arrange
+      const { host, root, radios } = await createSingle();
+
+      // Act
+      host.selected.set('2025-01-01/2025-06-30');
+      await settle();
+
+      // Assert
+      expect(radios.map((radio) => radio.checked)).toEqual([false, false]);
+      expect(root.querySelectorAll('.rf-choice__pill--pressed')).toHaveLength(0);
+      expect(root.querySelectorAll('.rf-choice__check')).toHaveLength(0);
+
+      // Act
+      radios[0].click();
+      await settle();
+
+      // Assert
+      expect(host.selected()).toBe('12-meses');
+      expect(radios.map((radio) => radio.checked)).toEqual([true, false]);
+    });
+
+    it('T-267 sem valor nenhum (null) também fica sem nenhuma ligada', async () => {
+      // Arrange
+      const { host, radios } = await createSingle();
+
+      // Act
+      host.selected.set(null);
+      await settle();
+
+      // Assert
+      expect(radios.map((radio) => radio.checked)).toEqual([false, false]);
+    });
+
+    it('T-267 o rádio fica só escondido para o olho, dentro da ordem do Tab, para as setas funcionarem como rádio nativo', async () => {
+      // Arrange / Act
+      const { radios } = await createSingle();
+
+      // Assert
+      expect(radios).toHaveLength(2);
+      for (const radio of radios) {
+        expect(radio.type).toBe('radio');
+        expect(radio.classList.contains('cdk-visually-hidden')).toBe(true);
+        expect(radio.getAttribute('hidden')).toBeNull();
+        expect(radio.tabIndex).not.toBe(-1);
+      }
+    });
+
+    it('T-267 o modo de filtros continua com botões aria-pressed e vários ligados, sem fieldset', async () => {
+      // Arrange
+      const fixture = TestBed.createComponent(PillsHost);
+      await fixture.whenStable();
+      const root = fixture.nativeElement as HTMLElement;
+
+      // Act
+      const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button'));
+
+      // Assert
+      expect(buttons).toHaveLength(2);
+      expect(root.querySelector('fieldset')).toBeNull();
+      expect(root.querySelector('input[type="radio"]')).toBeNull();
+      expect(root.querySelector('[role="group"]')).not.toBeNull();
     });
   });
 

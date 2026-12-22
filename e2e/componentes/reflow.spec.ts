@@ -90,4 +90,19 @@ test.describe('texto sem espaço não cria rolagem horizontal em 320 px (WCAG 1.
     const { scrollWidth, clientWidth } = await overflow(page);
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
   });
+
+  test('mensagem longa e sem espaço do aviso de erro (QA-W5-B06)', async ({ page }) => {
+    // Arrange
+    const id = 'componentes-aviso--erro';
+    const message = 'M'.repeat(500);
+    await openStory(page, id);
+
+    // Act
+    await setStoryArgs(page, id, { message });
+    await expect(page.getByRole('alert')).toHaveText(message);
+
+    // Assert
+    const { scrollWidth, clientWidth } = await overflow(page);
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+  });
 });

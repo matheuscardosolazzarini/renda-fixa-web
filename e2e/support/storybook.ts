@@ -124,18 +124,21 @@ export async function openStory(page: Page, id: string): Promise<StoryProbe> {
   return { consoleErrors };
 }
 
-/** Dá dois quadros ao navegador para estilos e animações começarem, depois da carga. */
+/**
+ * Espera as fontes carregarem e dá dois quadros ao navegador para estilos e animações começarem, depois da carga. As
+ * fontes primeiro: a largura dos rótulos (e o leiaute que sai dela) só vale com a fonte final.
+ */
 export async function settle(page: Page): Promise<void> {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            resolve();
-          });
+          resolve();
         });
-      }),
-  );
+      });
+    });
+  });
 }
 
 /** O que `document.getAnimations()` devolve, uma linha por animação: `tipo nome estado`. */

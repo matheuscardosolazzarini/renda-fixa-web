@@ -51,7 +51,7 @@ export function toApiError(error: unknown): ApiError {
   if (envelope === undefined && PROXY_UNAVAILABLE_STATUSES.includes(status)) {
     return new ApiError(status, CONNECTION_ERROR_MESSAGE, true);
   }
-  if (status >= 400 && status < 500 && typeof envelope?.message === 'string' && envelope.message !== '') {
+  if (status >= 400 && status < 500 && typeof envelope?.message === 'string' && envelope.message.trim() !== '') {
     return new ApiError(status, envelope.message);
   }
   return new ApiError(status, GENERIC_ERROR_MESSAGE);

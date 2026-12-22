@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { appConfig } from './app.config';
 import { exampleAsset, successEnvelope } from './core/http/testing/envelopes';
@@ -44,5 +45,38 @@ describe('appConfig', () => {
 
     // Assert
     expect(formatted).toBe('1.003,15');
+  });
+
+  it.each(['/cdi-e-inflacao?y=%', '/sobre-o-projeto?y=%', '/sobre-o-projeto?y=%E0%A4%A'])(
+    'QA-W5-B03 abre a rota pedida, sem aviso no console, com um porcento malformado na query: %s',
+    async (url) => {
+      // Arrange
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const router = TestBed.inject(Router);
+      const path = url.split('?')[0];
+
+      // Act
+      await router.navigateByUrl(url);
+
+      // Assert
+      expect(router.url.split('?')[0]).toBe(path);
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    },
+  );
+
+  it('QA-W5-B03 um % malformado no caminho abre a página não encontrada, na rota que a pessoa digitou (a barra mostra `/cdi%25`)', async () => {
+    // Arrange
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const router = TestBed.inject(Router);
+
+    // Act
+    await router.navigateByUrl('/cdi%');
+
+    // Assert
+    expect(router.url).toBe('/cdi%25');
+    expect(router.routerState.snapshot.root.firstChild?.data['notFound']).toBe(true);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

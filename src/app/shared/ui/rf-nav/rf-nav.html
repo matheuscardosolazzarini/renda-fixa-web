@@ -7,8 +7,8 @@
         [class.rf-nav__link--has-short]="item.shortLabel !== undefined"
         [routerLink]="item.link"
         [queryParams]="item.queryParams"
-        routerLinkActive="rf-nav__link--active"
-        ariaCurrentWhenActive="page"
+        [routerLinkActive]="markCurrent() ? 'rf-nav__link--active' : ''"
+        [ariaCurrentWhenActive]="markCurrent() ? 'page' : undefined"
       >
         <svg
           class="rf-nav__icon"

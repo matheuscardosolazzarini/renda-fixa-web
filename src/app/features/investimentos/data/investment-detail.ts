@@ -3,6 +3,7 @@ import { computed, Injectable, linkedSignal, Signal, signal } from '@angular/cor
 import { PortfolioInvestment } from '../../../core/portfolio/portfolio.models';
 import { readInvestmentAsset } from '../../../core/assets/asset.models';
 import { AssetProjection, readAssetProjection } from './investment.models';
+import { ChartPlan, MAX_POINT_SLOTS, planChartDates, pointOf, ProjectionPoint } from './projection-points';
 
 /** O que a página pede: qual investimento e qual data (`null` = o padrão da API). */
 export interface DetailQuery {
@@ -17,6 +18,20 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function isInvestmentId(value: string): boolean {
   return GUID.test(value);
 }
+
+/**
+ * O que o gráfico da projeção mostra: nada (sem investimento, com erro no vencimento ou sem depósito), o esqueleto, o erro
+ * de alguma leitura, ou os pontos que a API calculou, do primeiro depósito ao vencimento.
+ */
+export type ChartState =
+  | { status: 'hidden' }
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; plan: ChartPlan; points: ProjectionPoint[] };
+
+const CHART_HIDDEN: ChartState = { status: 'hidden' };
+const CHART_LOADING: ChartState = { status: 'loading' };
+const CHART_ERROR: ChartState = { status: 'error' };
 
 interface Held {
   id: string | null;
@@ -35,6 +50,10 @@ interface Held {
  * - `today`: a projeção na data da URL, ou na padrão da API;
  * - `maturity`: a projeção no dia do vencimento, pedida assim que o `asset` chega. Não espera a de hoje nem depende da
  *   data da URL.
+ *
+ * - `points`: as leituras do gráfico da projeção, uma por data (decisão 1 da W5). São `MAX_POINT_SLOTS` vagas fixas, criadas
+ *   aqui no construtor: cada uma lê a data da posição dela no plano (`planChartDates`), e a vaga sem data não pede nada.
+ *   As datas saem da projeção do vencimento, não da data da URL, então trocar a data do Detalhe não refaz nenhuma vaga.
  *
  * `todayValue` e `maturityValue` guardam a última resposta boa enquanto a seguinte carrega, para a troca de data não
  * trocar os valores por um esqueleto. Quando o recurso falha, ou o investimento muda, o valor guardado é descartado.
@@ -105,6 +124,62 @@ export class InvestmentDetail {
   /** A projeção do vencimento; a anterior fica enquanto a nova carrega. `null` sem nenhuma. */
   readonly maturityValue: Signal<AssetProjection | null> = this.holdLast(this.maturity);
 
+  private readonly chartPlan = computed<ChartPlan | null>(() => {
+    const asset = this.assetValue();
+    const maturity = this.maturityValue();
+    if (asset === null || maturity === null) {
+      return null;
+    }
+    return planChartDates(
+      asset.maturityDate,
+      (maturity.positions ?? []).map((position) => ({
+        date: position.applicationDate,
+        amount: position.investedAmount,
+      })),
+    );
+  });
+
+  /** As leituras do gráfico, uma por vaga: a posição `i` lê a data `i` do plano. */
+  readonly points: HttpResourceRef<AssetProjection | undefined>[] = [];
+
+  /** O gráfico da projeção: escondido, carregando, com erro ou pronto. Não depende da data da URL (T-298). */
+  readonly chart: Signal<ChartState> = computed(() => {
+    if (this.assetValue() === null || this.maturity.status() === 'error') {
+      return CHART_HIDDEN;
+    }
+    const maturity = this.maturityValue();
+    if (maturity === null) {
+      return CHART_LOADING;
+    }
+    const plan = this.chartPlan();
+    if (plan === null) {
+      return CHART_HIDDEN;
+    }
+    const points: ProjectionPoint[] = [];
+    let pending = false;
+    for (let index = 0; index < plan.slots.length; index += 1) {
+      const slot = this.points[index];
+      if (slot.status() === 'error') {
+        return CHART_ERROR;
+      }
+      if (slot.hasValue()) {
+        points.push(pointOf(plan.slots[index], slot.value()));
+      } else {
+        pending = true;
+      }
+    }
+    if (pending) {
+      return CHART_LOADING;
+    }
+    return { status: 'ready', plan, points: [...points, pointOf(plan.maturity, maturity)] };
+  });
+
+  constructor() {
+    for (let index = 0; index < MAX_POINT_SLOTS; index += 1) {
+      this.points.push(this.createPointSlot(index));
+    }
+  }
+
   /** A página diz qual investimento e qual data ela mostra; os recursos reagem a cada mudança. */
   connect(query: Signal<DetailQuery>): void {
     this.source.set(query);
@@ -119,6 +194,36 @@ export class InvestmentDetail {
   /** "Tentar de novo" do cartão do vencimento: só a projeção dele. */
   reloadMaturity(): void {
     this.maturity.reload();
+  }
+
+  /** "Tentar de novo" do gráfico: repete só as leituras em erro; as que já chegaram ficam. */
+  reloadPoints(): void {
+    for (const point of this.points) {
+      if (point.status() === 'error') {
+        point.reload();
+      }
+    }
+  }
+
+  /**
+   * Uma vaga de leitura do gráfico: a posição `index` lê a data `index` do plano. As vagas não dependem da URL (nem do
+   * `?data=`): o plano só muda com o investimento e o vencimento (T-298). Por isso a data de "hoje" pode coincidir com a de
+   * uma vaga e o pedido se repetir: tirar essa vaga faria as vagas dependerem da data da URL e quebraria o T-298 (trocar
+   * a data não refaz as leituras do gráfico).
+   */
+  private createPointSlot(index: number): HttpResourceRef<AssetProjection | undefined> {
+    const date = computed(() => this.chartPlan()?.slots[index] ?? null);
+    return httpResource(
+      () => {
+        const id = this.id();
+        const referenceDate = date();
+        if (id === null || referenceDate === null) {
+          return undefined;
+        }
+        return { url: `/api/Assets/${encodeURIComponent(id)}/projection`, params: { referenceDate } };
+      },
+      { parse: readAssetProjection },
+    );
   }
 
   private holdLast(resource: HttpResourceRef<AssetProjection | undefined>): Signal<AssetProjection | null> {

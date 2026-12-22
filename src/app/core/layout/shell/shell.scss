@@ -174,3 +174,33 @@
     text-decoration: underline;
   }
 }
+
+// A Apresentação usa a largura toda: as seções têm fundo e borda de ponta a ponta e cuidam do próprio recuo.
+.rf-shell__main--public {
+  max-inline-size: none;
+  padding: 0;
+
+  @include bp.mobile {
+    padding: 0;
+  }
+}
+
+// No rodapé público, a nota e o link ficam lado a lado (no app o rodapé só tem o link). Sem a barra inferior do app não
+// há o que reservar no fim dele.
+.rf-shell__footer--public .rf-shell__footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  @include bp.mobile {
+    padding-block-end: var(--space-4);
+  }
+}
+
+.rf-shell__footer-note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}

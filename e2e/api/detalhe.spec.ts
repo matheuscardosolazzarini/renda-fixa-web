@@ -81,7 +81,7 @@ test.describe('Detalhe com dados (1280 px)', () => {
     // Assert: um depósito por linha, do mais antigo ao mais recente, com tudo que a API devolveu
     const deposits = inTableOrder(onDate);
     expect(deposits).toHaveLength(2);
-    await expect(page.getByRole('columnheader')).toHaveCount(4);
+    await expect(page.getByRole('table', { name: 'Seus depósitos' }).getByRole('columnheader')).toHaveCount(4);
     await expect(depositRows(page)).toHaveCount(deposits.length + 1);
     for (const [index, deposit] of deposits.entries()) {
       const cells = depositRows(page)
@@ -154,10 +154,12 @@ test.describe('Detalhe com dados (1280 px)', () => {
 
     // Assert
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(TESOURO_NAME);
+    await expect(page.locator('rf-detail-projection-chart svg[role="img"]')).toBeVisible();
     await expect(page.locator('rf-detail-today rf-amount .cdk-visually-hidden').first()).toHaveText(
       `${money(onDate.totalNetAmount)} (veja a nota)`,
     );
-    await expect(page.getByText('* Valor pela taxa contratada', { exact: false })).toHaveCount(1);
+    await expect(page.locator('rf-detail-today').getByText('* Valor pela taxa contratada')).toHaveCount(1);
+    await expect(page.locator('rf-detail-projection-chart').getByText('* Valor pela taxa contratada')).toHaveCount(1);
     await expect(depositRows(page).nth(1).getByRole('cell').nth(3)).toContainText('(veja a nota)');
   });
 
@@ -246,7 +248,7 @@ test.describe('Detalhe em 390 px', () => {
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
     await expect(page.getByRole('table')).toHaveCount(1);
     await expect(depositRows(page)).toHaveCount(onDate.positions.length + 1);
-    await expect(page.getByRole('cell').first()).toBeVisible();
+    await expect(depositRows(page).nth(1).getByRole('cell').first()).toBeVisible();
   });
 });
 

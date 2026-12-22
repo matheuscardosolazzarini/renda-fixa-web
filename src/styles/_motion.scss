@@ -58,6 +58,18 @@
     }
   }
 
+  // A linha do gráfico de projeção se desenha da esquerda para a direita (revela o desenho todo, marcadores incluídos).
+  // As folgas negativas deixam o contorno dos marcadores fora da caixa aparecer.
+  @keyframes rf-reveal-x {
+    from {
+      clip-path: inset(-10% 100% -10% -10%);
+    }
+
+    to {
+      clip-path: inset(-10% -10% -10% -10%);
+    }
+  }
+
   @keyframes rf-pulse {
     from {
       opacity: 1;
@@ -89,21 +101,27 @@
   }
 }
 
-// Aparece conforme a rolagem. Sem suporte a `animation-timeline`, fica no repouso.
-@mixin scroll-reveal {
+// Aparece conforme a rolagem. Sem suporte a `animation-timeline`, fica no repouso. `$range-end` é onde a entrada termina:
+// uma porcentagem é parte da entrada do elemento na tela (quanto menor, mais cedo ele fica inteiro), e um comprimento é
+// uma distância fixa depois de ele começar a entrar. A Apresentação usa 6rem: a seção é alta no celular, e uma
+// porcentagem dela deixava o texto translúcido enquanto se lê.
+@mixin scroll-reveal($range-end: 60%) {
   @include allowed {
     @supports (animation-timeline: view()) {
       animation-name: rf-enter;
       animation-timing-function: var(--ease-out);
       animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 60%;
+
+      // Inset 0: sem ele a faixa de baixo perde o `scroll-padding-bottom` da barra de abas (celular) e a entrada atrasa.
+      animation-timeline: view(block 0);
+      animation-range: entry 0% entry #{$range-end};
     }
   }
 }
 
-// Cresce a partir da base: `y` para barras verticais, `x` para barras horizontais.
-@mixin grow-from-base($axis: y) {
+// Cresce a partir da base: `y` para barras verticais, `x` para barras horizontais. `$delay` é o atraso da animação (sem ele,
+// nenhum), dentro do mesmo bloco de movimento permitido.
+@mixin grow-from-base($axis: y, $delay: null) {
   @if $axis != y and $axis != x {
     @error "grow-from-base: $axis deve ser y ou x, recebeu #{$axis}.";
   }
@@ -120,6 +138,10 @@
     animation-duration: var(--duration-data);
     animation-timing-function: var(--ease-out);
     animation-fill-mode: both;
+
+    @if $delay {
+      animation-delay: $delay;
+    }
   }
 }
 
@@ -128,6 +150,16 @@
   @include allowed {
     stroke-dasharray: 1;
     animation-name: rf-draw;
+    animation-duration: var(--duration-data);
+    animation-timing-function: var(--ease-out);
+    animation-fill-mode: both;
+  }
+}
+
+// O gráfico de linha se desenha da esquerda para a direita, na duração de dados.
+@mixin reveal-x {
+  @include allowed {
+    animation-name: rf-reveal-x;
     animation-duration: var(--duration-data);
     animation-timing-function: var(--ease-out);
     animation-fill-mode: both;

@@ -1,0 +1,32 @@
+@use 'motion';
+
+:host {
+  display: block;
+}
+
+.rf-public-nav__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.rf-public-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--touch-min);
+  padding-inline: var(--space-3);
+  color: var(--color-text-muted);
+  text-decoration: none;
+
+  @include motion.allowed {
+    transition-property: color;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out);
+  }
+
+  &:hover {
+    color: var(--color-text);
+    text-decoration: underline;
+  }
+}

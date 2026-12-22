@@ -68,8 +68,11 @@
     transition-timing-function: var(--ease-out);
   }
 
-  &:hover {
-    background-color: var(--color-surface-hover);
+  // Só com ponteiro que passa por cima: no toque o hover ficaria preso depois do dedo sair.
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-surface-hover);
+    }
   }
 
   &:has(:focus-visible) {
@@ -157,9 +160,12 @@
     transition-timing-function: var(--ease-out);
   }
 
-  &:hover {
-    background-color: var(--color-surface-hover);
-    color: var(--color-text);
+  // Só com ponteiro que passa por cima: no toque o hover ficaria preso depois do dedo sair.
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--color-surface-hover);
+      color: var(--color-text);
+    }
   }
 
   .rf-choice__check {
@@ -174,4 +180,30 @@
   border-color: var(--color-accent);
   background-color: var(--color-surface-hover);
   color: var(--color-text);
+}
+
+// Pílula de escolha única: o rádio nativo fica em `cdk-visually-hidden` (continua no Tab e nas setas) e o `<label>` estica o
+// clique sobre a pílula inteira por um `::after`, como no cartão. O nome acessível é só o texto do rótulo.
+.rf-choice__pill--radio {
+  position: relative;
+
+  // O anel de foco vai na pílula, não no rádio escondido (DESIGN.md §12).
+  &:has(:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-offset);
+  }
+}
+
+.rf-choice__pill-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
 }

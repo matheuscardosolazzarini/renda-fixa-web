@@ -1,0 +1,37 @@
+<div class="rf-period-picker__bar">
+  <rf-choice
+    class="rf-period-picker__shortcuts"
+    mode="pills"
+    selection="single"
+    legend="Período"
+    [options]="shortcuts"
+    [value]="shortcut()"
+    (valueChange)="chooseShortcut($event)"
+  />
+  <button
+    rf-button
+    variant="secondary"
+    type="button"
+    [attr.aria-expanded]="expanded()"
+    [attr.aria-controls]="expanded() ? formId : null"
+    (click)="toggle()"
+  >
+    Escolher datas
+  </button>
+  @if (period().kind === 'custom') {
+  <span class="rf-period-picker__chosen"
+    >Você escolheu de {{ period().from | rfDateOnly }} a {{ period().to | rfDateOnly }}.</span
+  >
+  }
+</div>
+@if (expanded()) {
+<form class="rf-period-picker__form" novalidate [id]="formId" (submit)="onSubmit($event)">
+  <rf-field class="rf-period-picker__field" label="De" [error]="error('from')">
+    <input rfFieldControl data-field="from" type="date" [attr.max]="today()" [formField]="periodForm.from" />
+  </rf-field>
+  <rf-field class="rf-period-picker__field" label="Até" [error]="error('to')">
+    <input rfFieldControl data-field="to" type="date" [attr.max]="today()" [formField]="periodForm.to" />
+  </rf-field>
+  <button class="rf-period-picker__submit" rf-button type="submit">Ver o período</button>
+</form>
+}

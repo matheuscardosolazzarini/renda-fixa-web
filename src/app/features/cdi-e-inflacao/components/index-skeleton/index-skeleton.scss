@@ -1,0 +1,20 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+// O número ocupa a altura que o `--font-size-hero-fit` vai ocupar, para o cartão não crescer quando o valor chega.
+.rf-index-skeleton__number {
+  --skeleton-block-height: calc(var(--font-size-hero-fit) * var(--line-height-hero));
+
+  max-inline-size: calc(var(--space-10) * 4);
+}
+
+.rf-index-skeleton__line--short {
+  max-inline-size: 60%;
+}
+
+.rf-index-skeleton__chart {
+  --skeleton-block-height: calc(var(--space-10) * 5);
+}

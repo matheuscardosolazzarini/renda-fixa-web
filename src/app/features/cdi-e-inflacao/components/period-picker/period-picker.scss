@@ -1,0 +1,60 @@
+@use 'breakpoints' as bp;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.rf-period-picker__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: flex-end;
+}
+
+// O período que a pessoa escolheu, ao lado do botão, centrado na altura dele (a barra alinha pela base, e o grupo de atalhos traz a legenda
+// em cima). Texto de apoio, no tom discreto.
+.rf-period-picker__chosen {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--touch-min);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-period-picker__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+
+  @include bp.mobile {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+// O botão alinha com o campo, não com o rótulo: desce a altura do rótulo (sem depender de o campo ter erro embaixo).
+.rf-period-picker__submit {
+  margin-block-start: calc(var(--line-box-small) + var(--space-2));
+
+  @include bp.mobile {
+    margin-block-start: 0;
+  }
+}
+
+.rf-period-picker__field {
+  flex: 1 1 calc(var(--space-10) * 4);
+  min-inline-size: 0;
+
+  // Na coluna a base do flex (`flex-basis`) seria altura: o campo fica com a do próprio conteúdo.
+  @include bp.mobile {
+    flex: none;
+  }
+}
