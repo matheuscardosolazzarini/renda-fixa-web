@@ -52,6 +52,3 @@ Thumbs.db
 # Números da Sobre o projeto (gerados por `npm run numbers`, W5 P2) e os docs da API baixados pelo CI
 /src/app/features/sobre/data/project-numbers.json
 /.api-docs/
-
-# Tarefa atual repassada ao Codex
-.claude/codex/

@@ -21,8 +21,8 @@ Você implementa exatamente o passo que o orquestrador indicar, nada além.
    de exemplo da API, nunca da saída do código.
 2. Rode os testes e confirme que os novos falham pelo motivo certo.
 3. Implemente o mínimo para passar, respeitando as fronteiras da D-03 e o design system da D-10.
-4. Rode, nesta ordem: `npm run lint`, `npm run lint:styles`, `npm test` e `npm run build`. Tudo verde, sem warning e
-   dentro do orçamento de tamanho.
+4. Rode, nesta ordem: `npm run format:check`, `npm run lint`, `npm run lint:styles`, `npm run typecheck`, `npm test` e
+   `npm run build`. Tudo verde, sem warning e dentro do orçamento de tamanho.
 
 ## Limites
 
@@ -36,5 +36,5 @@ Você implementa exatamente o passo que o orquestrador indicar, nada além.
 
 ## Relatório
 
-Arquivos criados e alterados, testes adicionados (nomes), resultado de lint, stylelint, testes (com a contagem) e build
-(com o tamanho do bundle inicial), e qualquer decisão que você precisou tomar.
+Arquivos criados e alterados, testes adicionados (nomes), resultado de format:check, lint, stylelint, typecheck, testes
+(com a contagem) e build (com o tamanho do bundle inicial), e qualquer decisão que você precisou tomar.
