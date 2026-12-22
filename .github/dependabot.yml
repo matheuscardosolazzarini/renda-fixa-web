@@ -1,0 +1,72 @@
+# Actions fixadas por SHA e imagens fixadas por digest não se atualizam sozinhas: o Dependabot abre o PR, trocando o
+# SHA ou o digest e o comentário da versão. As imagens do `actionlint` e do `zizmor`, citadas dentro de `run:` no
+# ci.yml, ele não lê: sobem à mão.
+#
+# O `cooldown` só propõe versão publicada há 7 dias, para uma versão comprometida ter tempo de ser retirada. Atualização
+# de segurança não espera por ele.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # Cada pacote entra no primeiro grupo que casar, então o `angular` vem antes do `demais`.
+    groups:
+      angular:
+        patterns:
+          - '@angular/*'
+          - '@angular-devkit/*'
+          - 'angular-eslint'
+          - '@ngrx/*'
+        update-types:
+          - minor
+          - patch
+      demais:
+        patterns:
+          - '*'
+        update-types:
+          - minor
+          - patch
+    ignore:
+      # Trocar de major do Angular é decisão de projeto (D-16), feita com o `ng update`.
+      - dependency-name: '@angular/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@angular-devkit/*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'angular-eslint'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@ngrx/*'
+        update-types: ['version-update:semver-major']
+      # Quem define a faixa do TypeScript é o Angular.
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # Os tipos seguem o major do Node do .nvmrc.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # Um PR só por semana: PRs separados mexem nos mesmos workflows e conflitam entre si.
+    groups:
+      github-actions:
+        patterns:
+          - '*'
+
+  - package-ecosystem: docker
+    directory: '/'
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # O Node sobe à mão, junto com o .nvmrc (scripts/dockerfile.test.mjs acusa a diferença).
+      - dependency-name: 'node'
+      # Do Nginx, só patch: trocar de linha estável é decisão de projeto.
+      - dependency-name: 'nginx'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']

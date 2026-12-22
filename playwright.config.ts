@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { API_ORIGIN, APP_PORT, STORYBOOK_PORT } from './e2e/support/servers';
+import { API_ORIGIN, APP_PORT, EXTERNAL_APP_URL, STORYBOOK_PORT } from './e2e/support/servers';
 
 // Os projetos com API dependem uns dos outros (P11): `api-pronta` espera a importação do Banco Central, `api-vazia` roda
 // enquanto o banco ainda está vazio, `j01` grava o primeiro investimento, `api-dados` cadastra os dados `E2E-`, e então
@@ -14,6 +14,8 @@ const WITHOUT_API_STACK = [
   '**/jornadas/**',
   '**/rnf-05/**',
   '**/escritas/**',
+  '**/imagem/**',
+  '**/imagem-sem-api/**',
 ];
 
 export default defineConfig({
@@ -107,17 +109,23 @@ export default defineConfig({
       dependencies: ['api-pronta'],
       fullyParallel: false,
     },
+    // Só com a imagem no ar (W6, `npm run smoke`, que define `RENDE_APP_URL`): o que o Nginx entrega e repassa, e a
+    // mesma imagem com a API parada.
+    { name: 'imagem', use: { ...devices['Desktop Chrome'] }, testMatch: '**/imagem/**/*.spec.ts' },
+    { name: 'imagem-sem-api', use: { ...devices['Desktop Chrome'] }, testMatch: '**/imagem-sem-api/**/*.spec.ts' },
   ],
-  webServer: [
-    {
-      command: `node scripts/serve-static.mjs storybook-static ${String(STORYBOOK_PORT)}`,
-      url: `http://127.0.0.1:${String(STORYBOOK_PORT)}/iframe.html`,
-      reuseExistingServer: !process.env['CI'],
-    },
-    {
-      command: `node scripts/serve-static.mjs dist/renda-fixa-web/browser ${String(APP_PORT)} --spa --proxy ${API_ORIGIN}`,
-      url: `http://127.0.0.1:${String(APP_PORT)}/`,
-      reuseExistingServer: !process.env['CI'],
-    },
-  ],
+  webServer: EXTERNAL_APP_URL
+    ? []
+    : [
+        {
+          command: `node scripts/serve-static.mjs storybook-static ${String(STORYBOOK_PORT)}`,
+          url: `http://127.0.0.1:${String(STORYBOOK_PORT)}/iframe.html`,
+          reuseExistingServer: !process.env['CI'],
+        },
+        {
+          command: `node scripts/serve-static.mjs dist/renda-fixa-web/browser ${String(APP_PORT)} --spa --proxy ${API_ORIGIN}`,
+          url: `http://127.0.0.1:${String(APP_PORT)}/`,
+          reuseExistingServer: !process.env['CI'],
+        },
+      ],
 });

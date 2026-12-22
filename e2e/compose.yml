@@ -5,10 +5,11 @@
 # (`rende-e2e`), com outro nome de contêiner e outra porta. Não suba esta stack apontando para aquele volume.
 #
 # A imagem da API é a do SHA do merge da F15 (renda-fixa-api, PR #24), publicada pelo release da API no GHCR. O CI do PR usa
-# o SHA fixo, para o teste ser reproduzível (decisão de 01/12/2026, D-13); o SHA é trocado a cada release da API. Um job
-# agendado (`.github/workflows/e2e-latest.yml`) roda o mesmo ponta a ponta com `RENDE_API_TAG=latest`, para pegar
-# divergência entre o snapshot do contrato e a API publicada. O pacote é público (pull anônimo); se deixar de ser, o CI
-# precisa de login com `packages: read`.
+# o SHA fixo, para o teste ser reproduzível (decisão de 01/12/2026, D-13); o SHA é trocado a cada release da API, aqui e no
+# `docker-compose.yml` da raiz (W6): `scripts/api-sha.mjs` falha se os dois divergirem. Um job agendado
+# (`.github/workflows/e2e-latest.yml`) roda o mesmo ponta a ponta com `RENDE_API_TAG=latest`, para pegar divergência
+# entre o snapshot do contrato e a API publicada. O pacote é público (pull anônimo); se deixar de ser, o CI precisa de
+# login com `packages: read`.
 #
 # `RENDE_API_TAG` troca a imagem da API e a da migração (`<tag>-migrator`). A migração nunca ganha a tag `latest`: com
 # `RENDE_API_TAG=latest`, `scripts/e2e-api.mjs` descobre o SHA da `latest` e o passa em `RENDE_API_MIGRATOR_TAG` (que também

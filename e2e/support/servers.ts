@@ -6,5 +6,7 @@ export const APP_PORT = 4208;
 export const API_PORT = 18080;
 
 export const STORYBOOK_URL = `http://127.0.0.1:${String(STORYBOOK_PORT)}`;
-export const APP_URL = `http://127.0.0.1:${String(APP_PORT)}`;
+/** Um app que já está no ar, como a imagem do `npm run smoke`. Com ela, o Playwright não sobe os servidores locais. */
+export const EXTERNAL_APP_URL = process.env['RENDE_APP_URL'];
+export const APP_URL = EXTERNAL_APP_URL ?? `http://127.0.0.1:${String(APP_PORT)}`;
 export const API_ORIGIN = `http://127.0.0.1:${String(API_PORT)}`;

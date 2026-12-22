@@ -1,0 +1,231 @@
+name: Release
+
+# Entrega (W6, D-16): cada ida à main gera a imagem do front no GHCR com a tag do SHA; a `latest` só se move depois do
+# smoke com a stack completa. Sem `paths-ignore`: os `docs/` do front mudam a página Sobre o projeto, que vai na imagem.
+on:
+  push:
+    branches: [main]
+  # Para republicar à mão sem commit novo. A `latest` segue presa à mesma trava (ref da main e SHA no topo da main).
+  workflow_dispatch:
+
+# Permissão mínima por padrão; cada job eleva só o que usa.
+permissions:
+  contents: read
+
+# Uma execução por vez, sem cancelar a que está em andamento: a ordem das execuções preserva a ordem em que a `latest` é
+# movida. Se várias chegarem enquanto uma roda, o GitHub guarda só a mais recente na fila.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/matheuscardosolazzarini/renda-fixa-web
+
+jobs:
+  # A imagem só é publicada com o CI verde, no mesmo commit.
+  ci:
+    name: CI
+    # A forma `./` é a que o GitHub documenta para workflow reutilizável local e não referencia nada externo; por isso o
+    # aviso self-repository do zizmor é suprimido, como na renda-fixa-api.
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
+    permissions:
+      contents: read
+
+  # Tem escrita no GHCR, então não roda `npm ci`: código de terceiros só roda dentro do `docker build`, que não recebe o
+  # token, e o login vem depois dele.
+  publicar:
+    name: Publicar a imagem
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # empurrar a imagem com a tag do SHA
+    outputs:
+      digest: ${{ steps.digest.outputs.digest }}
+    env:
+      # Valores do contexto entram no shell só por variável de ambiente.
+      COMMIT_SHA: ${{ github.sha }}
+      REPOSITORY: ${{ github.repository }}
+      RENDE_API_DOCS: ${{ github.workspace }}/.api-docs/docs
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Sem cache: com `packageManager` no package.json a action o ligaria sozinha, e um cache envenenado alcançaria um
+      # job que publica.
+      - name: Configurar Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      # Os números da Sobre o projeto entram prontos no contexto do `docker build`, como no CI.
+      - name: Ler o SHA da API
+        id: api-sha
+        run: |
+          sha="$(node scripts/api-sha.mjs)"
+          test -n "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Baixar os docs da API
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: matheuscardosolazzarini/renda-fixa-api
+          ref: ${{ steps.api-sha.outputs.sha }}
+          path: .api-docs
+          sparse-checkout: docs
+          persist-credentials: false
+
+      - name: Gerar os números da Sobre o projeto
+        run: npm run numbers
+
+      # O rótulo `source` vincula o pacote do GHCR a este repositório; `revision` registra o commit.
+      - name: Build da imagem
+        run: >
+          docker build
+          --tag "$IMAGE:$COMMIT_SHA"
+          --label "org.opencontainers.image.source=https://github.com/$REPOSITORY"
+          --label "org.opencontainers.image.revision=$COMMIT_SHA"
+          .
+
+      # O token vai por variável de ambiente e stdin, para não aparecer na linha de comando nem nos logs.
+      - name: Login no GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      - name: Push da imagem (tag do SHA)
+        run: docker push "$IMAGE:$COMMIT_SHA"
+
+      # O digest vem do registro, e é por ele que o smoke testa e a `latest` é movida. Um valor fora do formato não vira
+      # saída: a referência `imagem@` vazia ou torta não pode chegar aos jobs seguintes.
+      - name: Ler o digest publicado
+        id: digest
+        run: |
+          digest="$(docker buildx imagetools inspect "$IMAGE:$COMMIT_SHA" --format '{{.Manifest.Digest}}')"
+          if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Digest inesperado no registro: '$digest'"
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    name: Smoke da imagem publicada
+    needs: publicar
+    runs-on: ubuntu-latest
+    # A importação do Banco Central (L-06) e as três jornadas levam alguns minutos.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read # baixar a imagem recém-publicada
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Login no GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      # Baixa tudo do registro antes de sair dele: o `npm ci` e os testes rodam sem credencial nenhuma no runner.
+      - name: Baixar a imagem pelo digest e as imagens da API
+        env:
+          RENDE_WEB_IMAGE: ${{ env.IMAGE }}@${{ needs.publicar.outputs.digest }}
+        run: docker compose -f docker-compose.yml -p rende-smoke pull web migrator api
+
+      - name: Sair do GHCR
+        if: always()
+        run: docker logout ghcr.io
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Instalar o navegador
+        run: npx playwright install --with-deps chromium
+
+      # O script derruba a stack no fim, com ou sem falha.
+      - name: Smoke com as três jornadas
+        env:
+          RENDE_WEB_IMAGE: ${{ env.IMAGE }}@${{ needs.publicar.outputs.digest }}
+        run: npm run smoke
+
+      # `overwrite` porque o "Re-run failed jobs" repete este job na mesma execução, e o nome já existiria.
+      - name: Relatório do Playwright e logs da stack
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-smoke
+          path: |
+            playwright-report/
+            test-results/smoke-compose.log
+          overwrite: true
+
+  promover:
+    name: Mover a latest
+    needs: [publicar, smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write # apontar a `latest`
+    env:
+      # O mesmo digest do smoke: o que foi testado é o que é promovido.
+      DIGEST: ${{ needs.publicar.outputs.digest }}
+      COMMIT_SHA: ${{ github.sha }}
+      REPOSITORY: ${{ github.repository }}
+    steps:
+      - name: Login no GHCR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+
+      # Trava da `latest`: só a main move a tag, e só se este commit ainda for o topo da main agora. Sem isso, um re-run
+      # de execução antiga empurraria a `latest` para trás. Se a consulta falhar, o passo falha e a `latest` não se move.
+      - name: Decidir se a latest deve mover
+        id: latest_gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::warning::O ref é $REF, não refs/heads/main; a tag latest não foi movida."
+            echo "move=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          head_sha=$(gh api "repos/$REPOSITORY/commits/main" --jq .sha)
+          if [ "$head_sha" != "$COMMIT_SHA" ]; then
+            echo "::warning::O commit $COMMIT_SHA não é mais o topo da main ($head_sha); a tag latest não foi movida."
+            echo "move=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "move=true" >> "$GITHUB_OUTPUT"
+
+      # A cópia é feita no registro: baixar, marcar e empurrar poderia reescrever o manifesto e mudar o digest. O
+      # `--prefer-index=false` impede que um manifesto simples seja embrulhado num índice, o que também mudaria.
+      - name: Apontar a latest para o digest testado
+        if: steps.latest_gate.outputs.move == 'true'
+        run: docker buildx imagetools create --prefer-index=false --tag "$IMAGE:latest" "$IMAGE@$DIGEST"
+
+      - name: Conferir o digest da latest
+        if: steps.latest_gate.outputs.move == 'true'
+        run: |
+          latest="$(docker buildx imagetools inspect "$IMAGE:latest" --format '{{.Manifest.Digest}}')"
+          if [ "$latest" != "$DIGEST" ]; then
+            echo "::error::A latest ficou em '$latest', e não em '$DIGEST'."
+            exit 1
+          fi
+          echo "latest = $latest"

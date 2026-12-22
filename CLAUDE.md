@@ -18,6 +18,8 @@ Front-end em Angular 22 da renda-fixa-api. Leia antes de qualquer tarefa:
   `docker compose up -d` em `../renda-fixa-api`, e conferir com `GET http://localhost:8080/health`. Para parar, só
   `docker compose stop`. **Nunca** `docker compose down -v` no Compose da API: o volume `fixedincome-db-data` guarda os
   dados do Matheus. A stack do ponta a ponta (`e2e/compose.yml`, W3) é outra e pode ser derrubada com `down -v`.
+- **Nunca** `down -v` no projeto `rende` (o `docker-compose.yml` deste repositório): o volume dele guarda os dados de quem
+  usa o Compose. O smoke usa o projeto `rende-smoke`, que pode ser derrubado com `down -v`.
 
 ## Convenções
 

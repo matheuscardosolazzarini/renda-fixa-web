@@ -1,0 +1,59 @@
+# Stack completa do Rende (W6, D-16): PostgreSQL, a migração, a renda-fixa-api e a imagem do front, que serve o app e
+# repassa `/api` e `/health` para a API na mesma origem. `docker compose up` e abra http://localhost:8090.
+#
+# A API é fixada pelo SHA, o mesmo do `e2e/compose.yml` (`scripts/api-sha.mjs` confere): a migração só existe como
+# `<sha>-migrator`, sem tag `latest`, e o front roda com a API contra a qual foi testado.
+#
+# Nunca rode `down -v` neste projeto (`rende`): o volume `db-data` guarda os dados de quem usa. O smoke
+# (`scripts/smoke.mjs`) usa o mesmo arquivo com outro nome de projeto (`rende-smoke`) e outra porta.
+name: rende
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: fixedincome
+      POSTGRES_USER: fixedincome
+      POSTGRES_PASSWORD: fixedincome
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U fixedincome -d fixedincome']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # A API não aplica migrations ao subir: a imagem de migração, do mesmo commit, roda uma vez e sai.
+  migrator:
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-4a78c1924e4f7742b2d4b613d4d1dc92fce30b08}-migrator}
+    environment:
+      ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
+  # Sem porta publicada: só o Nginx fala com a API, e o Swagger não fica exposto.
+  api:
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-4a78c1924e4f7742b2d4b613d4d1dc92fce30b08}
+    environment:
+      ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
+      # CDI e IPCA vêm do Banco Central: sem isso, os investimentos não têm como ser calculados.
+      IndexRatesImport__Enabled: 'true'
+      # O padrão da API são 30 escritas por minuto; o smoke sobe o limite porque cadastra muito em poucos segundos.
+      RateLimiting__WritesPerMinute: '${RENDE_WRITES_PER_MINUTE:-30}'
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+
+  # Sem `depends_on`: a Apresentação e a Sobre o projeto abrem mesmo se a migração ou a API falharem.
+  web:
+    image: ${RENDE_WEB_IMAGE:-ghcr.io/matheuscardosolazzarini/renda-fixa-web:latest}
+    environment:
+      RENDE_API_URL: http://api:8080
+    ports:
+      # Só no loopback: é uma stack de uso local.
+      - '127.0.0.1:${RENDE_WEB_PORT:-8090}:8080'
+
+volumes:
+  db-data:

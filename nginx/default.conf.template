@@ -1,0 +1,59 @@
+# Template do servidor (W6, D-15). O entrypoint troca `${RENDE_API_URL}` e `${NGINX_LOCAL_RESOLVERS}` e grava o resultado
+# em `/tmp/default.conf`.
+
+# Só o que tem hash no nome nunca muda; o resto é conferido a cada visita.
+map $uri $rende_cache_control {
+    default "no-cache";
+    "~^/(main|chunk|styles)-[A-Za-z0-9_-]{8}\.(js|css)$" "public, max-age=31536000, immutable";
+    "~^/media/[^/]+-[A-Za-z0-9_-]{8}\.woff2?$" "public, max-age=31536000, immutable";
+}
+
+server {
+    listen 8080;
+    root /usr/share/nginx/html;
+
+    # O destino do proxy vai numa variável e é resolvido a cada pedido: o front sobe sem a API e reencontra a API
+    # recriada, sem reiniciar. Sem o `valid=`, valeria o TTL de 10 minutos do DNS do Docker.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+    resolver_timeout 5s;
+    # Enquanto o endereço de uma API parada ainda está guardado, a conexão não responde. O padrão de 60 s passaria dos 15 s
+    # que o front espera; 3 s cabem nas três tentativas dele.
+    proxy_connect_timeout 3s;
+    set $rende_api "${RENDE_API_URL}";
+
+    # O endereço real vai no fim da lista, onde a API lê. Sem `proxy_intercept_errors`: o envelope de erro dela passa
+    # como veio (D-06).
+    proxy_http_version 1.1;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+    # Um percent-encoding inválido é recusado antes da escolha do `location`: o app abre e mostra a "Página não
+    # encontrada". O status continua 400.
+    error_page 400 /index.html;
+
+    # Sem caminho no `proxy_pass`: o pedido segue com o caminho e a consulta como vieram.
+    location = /api {
+        proxy_pass $rende_api;
+    }
+
+    # `^~` para `/api/x.json` não cair na regra das extensões.
+    location ^~ /api/ {
+        proxy_pass $rende_api;
+    }
+
+    location = /health {
+        proxy_pass $rende_api;
+    }
+
+    # Arquivo que não existe responde 404, e não o app: um chunk de versão antiga não vira HTML. Sem `always`, o 404 não
+    # sai com o cache do arquivo.
+    location ~ "\.(js|css|woff2?|svg|ico|png|json|map|txt)$" {
+        try_files $uri =404;
+        add_header Cache-Control $rende_cache_control;
+    }
+
+    # As rotas do app. `always` para o `index.html` do 400 também sair sem cache.
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache" always;
+    }
+}
