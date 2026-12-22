@@ -91,9 +91,11 @@ jobs:
         if: always()
         run: docker compose -f e2e/compose.yml -p rende-e2e down -v --remove-orphans
 
-      - name: Relatório do Playwright
+      - name: Relatório do Playwright e logs da stack
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report-latest
-          path: playwright-report/
+          path: |
+            playwright-report/
+            test-results/e2e-api-compose.log

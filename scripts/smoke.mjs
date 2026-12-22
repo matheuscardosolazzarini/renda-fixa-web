@@ -7,11 +7,13 @@
 // O `-p rende-smoke` é fixo: o `down -v` daqui nunca alcança o volume do projeto `rende`, que guarda os dados de quem usa
 // o Compose. Só módulos nativos do Node.
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+
+import { saveComposeLogs } from './compose-logs.mjs';
+import { readMissing, waitForIndexImport } from './index-import.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const composeFile = join(root, 'docker-compose.yml');
@@ -75,16 +77,6 @@ async function waitForHealth(timeoutMs) {
   throw new Error(`/health não respondeu 200 em ${String(timeoutMs / 1000)} s (${last}).`);
 }
 
-/** Grava os logs da stack antes do `down -v`, que os apaga. */
-function saveLogs() {
-  const logs = compose(['logs', '--no-color', '--timestamps'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  const text = `${logs.stdout ?? ''}${logs.stderr ?? ''}`;
-  mkdirSync(dirname(logFile), { recursive: true });
-  writeFileSync(logFile, text);
-  console.error(`\nÚltimas linhas dos logs da stack (inteiros em ${logFile}):\n`);
-  console.error(text.split('\n').slice(-60).join('\n'));
-}
-
 let exitCode = 1;
 let tornDown = false;
 
@@ -112,6 +104,12 @@ try {
 
   playwright('--project=imagem');
   if (!httpOnly) {
+    await waitForIndexImport({
+      readMissing: () => readMissing(APP_URL),
+      restartApi: () => {
+        mustCompose('restart', '--no-deps', 'api');
+      },
+    });
     // `jornadas` filtra o `chromium-api`; as dependências dele (`api-pronta`, `api-vazia`, `j01`, `api-dados`) rodam
     // inteiras, porque o filtro de arquivo não vale para elas.
     playwright('--project=chromium-api', 'jornadas');
@@ -127,7 +125,7 @@ try {
   exitCode = 0;
 } catch (error) {
   console.error(`\n${error instanceof Error ? error.message : String(error)}`);
-  saveLogs();
+  saveComposeLogs(compose, logFile);
 } finally {
   tearDown();
 }

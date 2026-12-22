@@ -312,7 +312,7 @@ Pendências que a W6 deixa (22/12/2026):
   `docker compose pull web`).
 - **Adotar a F16 da API**, logo em seguida (decisão 2 da spec): snapshot do contrato, `fields` do envelope no lugar dos prefixos de mensagem
   (`investment-field-errors.ts` e `deposit-field-errors.ts`), SHA novo nos dois Composes e o servidor falso do Banco
-  Central no ponta a ponta (`Sgs:BaseUrl`, L-06). Até lá, depois que a F16 for publicada, o `e2e-latest.yml` falha em
+  Central no ponta a ponta (`Sgs:BaseUrl`, L-06), que substitui o reinício provisório da API (`scripts/index-import.mjs`). Até lá, depois que a F16 for publicada, o `e2e-latest.yml` falha em
   `taxa-acima-do-teto`, `exclusao` e `falha-parcial`, que comparam os textos antigos. O CI do PR, a release e o Compose não
   mudam, porque fixam a API pelo SHA da F15.
 
