@@ -1,5 +1,6 @@
 // Ponta a ponta contra a API (P11, D-13): recomeça a stack do `e2e/compose.yml` do zero, roda os projetos do Playwright
-// que precisam dela e derruba tudo no fim, com ou sem falha.
+// que precisam dela e derruba tudo no fim, com ou sem falha. Antes dos testes, espera a importação do Banco Central e
+// reinicia a API se ela não vier (`index-import.mjs`, L-06). Se algo falhar, grava os logs da stack em `test-results/`.
 //
 // Uso: node scripts/e2e-api.mjs            (projetos `chromium-api`, `firefox` e `escritas`, com as dependências deles)
 //      node scripts/e2e-api.mjs --rnf05    (projeto `rnf-05`, numa stack própria; fora do CI)
@@ -16,11 +17,18 @@ import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { saveComposeLogs } from './compose-logs.mjs';
+import { readMissing, waitForIndexImport } from './index-import.mjs';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const composeFile = join(root, 'e2e', 'compose.yml');
 const rnf05 = process.argv.includes('--rnf05');
 const separator = process.argv.indexOf('--');
 const extraArgs = separator === -1 ? [] : process.argv.slice(separator + 1);
+
+// A espera fala direto com a API: o servidor do app só sobe com o Playwright. A mesma porta do `e2e/support/servers.ts`.
+const API_URL = 'http://127.0.0.1:18080';
+const logFile = join(root, 'test-results', 'e2e-api-compose.log');
 
 const API_IMAGE = 'ghcr.io/matheuscardosolazzarini/renda-fixa-api';
 const SHA_PATTERN = /^[0-9a-f]{40}$/;
@@ -62,12 +70,18 @@ const composeEnv = migratorTag ? { ...process.env, RENDE_API_MIGRATOR_TAG: migra
 const projectName = rnf05 ? 'rende-e2e-rnf05' : 'rende-e2e';
 const projects = rnf05 ? ['rnf-05'] : ['chromium-api', 'firefox', 'escritas'];
 
-function compose(...args) {
+function compose(args, options = { stdio: 'inherit' }) {
   return spawnSync('docker', ['compose', '-f', composeFile, '-p', projectName, ...args], {
     cwd: root,
     env: composeEnv,
-    stdio: 'inherit',
+    ...options,
   });
+}
+
+function mustCompose(...args) {
+  if (compose(args).status !== 0) {
+    throw new Error(`docker compose ${args.join(' ')} falhou.`);
+  }
 }
 
 let exitCode = 1;
@@ -79,7 +93,7 @@ function tearDown() {
   }
   tornDown = true;
   console.log(`\nDerrubando a stack ${projectName} (down -v)...`);
-  compose('down', '-v', '--remove-orphans');
+  compose(['down', '-v', '--remove-orphans']);
 }
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
@@ -91,19 +105,28 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 
 try {
   console.log(`Recomeçando a stack ${projectName} do zero...`);
-  compose('down', '-v', '--remove-orphans');
-  const up = compose('up', '-d');
-  if (up.status === 0) {
-    const playwrightCli = createRequire(import.meta.url).resolve('@playwright/test/cli');
-    const run = spawnSync(
-      process.execPath,
-      [playwrightCli, 'test', ...projects.map((project) => `--project=${project}`), ...extraArgs],
-      { cwd: root, stdio: 'inherit' },
-    );
-    exitCode = run.status ?? 1;
-  } else {
-    console.error('Não foi possível subir a stack (docker compose up falhou).');
+  mustCompose('down', '-v', '--remove-orphans');
+  mustCompose('up', '-d');
+  await waitForIndexImport({
+    readMissing: () => readMissing(API_URL),
+    restartApi: () => {
+      mustCompose('restart', '--no-deps', 'api');
+    },
+  });
+
+  const playwrightCli = createRequire(import.meta.url).resolve('@playwright/test/cli');
+  const run = spawnSync(
+    process.execPath,
+    [playwrightCli, 'test', ...projects.map((project) => `--project=${project}`), ...extraArgs],
+    { cwd: root, stdio: 'inherit' },
+  );
+  if (run.status !== 0) {
+    throw new Error('Os testes de ponta a ponta com a API falharam.');
   }
+  exitCode = 0;
+} catch (error) {
+  console.error(`\n${error instanceof Error ? error.message : String(error)}`);
+  saveComposeLogs(compose, logFile);
 } finally {
   tearDown();
 }

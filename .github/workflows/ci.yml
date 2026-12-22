@@ -142,8 +142,9 @@ jobs:
     # Só no PR para a main e na main (push ou chamada pelo release). Em push de branch de trabalho, fica de fora.
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Teto de segurança: o pull das imagens do GHCR, a espera de até 3 minutos pela importação do Banco Central e o
-    # Firefox somam tempo. Um travamento ainda não consome o runner por horas.
+    # Teto de segurança: o pull das imagens do GHCR, a espera pela importação do Banco Central (L-06) e o Firefox somam
+    # tempo. O job leva de 7 a 15 minutos; as 5 tentativas de 45 s, com os reinícios da API, somam no máximo uns 5. Um
+    # travamento ainda não consome o runner por horas.
     timeout-minutes: 45
     env:
       # Onde o `scripts/project-numbers.mjs` (e os pre-hooks do npm) leem os docs da API baixados abaixo.
@@ -221,7 +222,8 @@ jobs:
 
       # Sobe a stack do `e2e/compose.yml` (PostgreSQL e a API pela tag do SHA, no GHCR público), roda os projetos com a
       # API (`api-pronta`, `api-vazia`, `api-dados`, `chromium-api` e `firefox`) e derruba a stack com `down -v` no fim,
-      # com ou sem falha (`scripts/e2e-api.mjs`). O projeto `rnf-05` (medição) fica fora do CI. A imagem é a do SHA fixo,
+      # com ou sem falha (`scripts/e2e-api.mjs`). Antes dos testes, reinicia a API se a importação do Banco Central não
+      # vier (L-06). O projeto `rnf-05` (medição) fica fora do CI. A imagem é a do SHA fixo,
       # para o PR ser reproduzível; o workflow `e2e-latest.yml` (semanal) roda o mesmo teste com a `latest` (D-13).
       - name: Testes ponta a ponta com a API
         run: npm run e2e:api
@@ -239,8 +241,8 @@ jobs:
         run: docker compose -f docker-compose.yml -p rende-smoke down -v --remove-orphans
 
       # O relatório HTML só interessa quando algo falha: sem o `if`, todo PR geraria um arquivo a mais. Cada execução do
-      # Playwright sobrescreve o relatório; como o job para no primeiro passo que falha, o publicado é o dele. O log da
-      # stack do smoke só existe quando o smoke falha.
+      # Playwright sobrescreve o relatório; como o job para no primeiro passo que falha, o publicado é o dele. Os logs
+      # das stacks só existem quando o passo de cada uma falha.
       - name: Relatório do Playwright
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -249,5 +251,6 @@ jobs:
           path: |
             playwright-report/
             test-results/smoke-compose.log
+            test-results/e2e-api-compose.log
           # O "Re-run failed jobs" repete o job na mesma execução, e o nome já existiria.
           overwrite: true
