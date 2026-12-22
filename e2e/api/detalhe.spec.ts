@@ -183,7 +183,10 @@ test.describe('Detalhe com dados (1280 px)', () => {
     await expect(depositRows(page).nth(1).getByRole('cell').nth(3)).toContainText('cerca de');
   });
 
-  test('sem depósito na data: a frase com a data e o seletor, sem valores em R$', async ({ page, request }) => {
+  test('sem depósito na data: a frase com a data, o seletor e o gráfico, sem os cartões nem os depósitos', async ({
+    page,
+    request,
+  }) => {
     // Arrange
     const asset = await findAsset(request, CDB_NAME);
     const projection = await getAssetProjection(request, asset.id, BEFORE_DEPOSITS_DATE);
@@ -198,7 +201,10 @@ test.describe('Detalhe com dados (1280 px)', () => {
       page.getByText(`Nenhum depósito deste investimento até ${brDate(BEFORE_DEPOSITS_DATE)}.`),
     ).toBeVisible();
     await expect(page.getByLabel('Ver os valores em outra data')).toHaveValue(BEFORE_DEPOSITS_DATE);
-    await expect(page.locator('main')).not.toContainText('R$');
+    await expect(page.locator('rf-detail-projection-chart svg[role="img"]')).toBeVisible();
+    await expect(page.locator('rf-detail-today')).toHaveCount(0);
+    await expect(page.locator('rf-detail-maturity')).toHaveCount(0);
+    await expect(page.locator('rf-detail-deposits')).toHaveCount(0);
   });
 
   test('trocar a data pelo teclado muda a URL, mantém o foco no campo e mostra os valores da API na data nova', async ({

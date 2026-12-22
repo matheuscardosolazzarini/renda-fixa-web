@@ -18,8 +18,8 @@ CA-xx, RNF-xx), `docs/DESIGN.md` (tokens) e a ARQUITETURA (D-07, D-10, D-11).
    traduzidos.
 3. **Estados (UI-04 a UI-07).** Carregando, vazio, erro com a mensagem da API e tentar de novo, confirmação antes de
    apagar, confirmação depois de salvar.
-4. **Design system (D-10).** Só componentes de `shared/ui`, só tokens. Uma única cor de destaque, verde e vermelho só
-   para variação. Storybook com o componente novo.
+4. **Design system (D-10).** Só componentes de `shared/ui`, só tokens. Uma única cor de destaque, sem verde e vermelho.
+   Storybook com o componente novo.
 5. **Acessibilidade (D-11, CA-20).** Navegação por teclado, foco visível, nomes acessíveis, contraste dos tokens,
    gráfico com tabela equivalente, `axe` sem violação.
 6. **Responsividade (RNF-03).** De 360 px a 1440 px, sem rolagem horizontal.
