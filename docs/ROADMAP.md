@@ -45,7 +45,9 @@ Evidência em `VALIDACAO-W1.md` (17/11/2026). Pendências que a W1 deixa para as
 - W3: função "hoje" no fuso de São Paulo (D-07), quando a projeção precisar (o pipe de dias saiu da W3, decisão 2 da spec de 30/11/2026); `timeout` de
   requisição precisa virar a mensagem de conexão da D-06 (hoje um erro que não é HTTP recebe a genérica); avaliar
   limite de cobertura por pasta quando os serviços das features entrarem na conta.
-- W5: o `rfPercent` tem duas casas fixas, e o CDI diário (`0.055131` % ao dia) sairia `0,06%`; decidir a precisão.
+-  W5: o `rfPercent` tem duas casas fixas, e o CDI diário (`0.055131` % ao dia) sairia `0,06%`; decidir a precisão.
+  **Fechada em 15/12/2026** (decisão 6 da spec da W5): duas casas em tudo da W5, acumulado e mês; a tela não mostra o
+  CDI diário.
 - Aceitos sem correção: o `rfDateOnly` valida o formato, não o calendário (a API só manda data válida); o aviso
   `install-scripts` do npm 11 no `npm ci` (não afeta o build; silenciar exige configurar `allowScripts`).
 
@@ -89,7 +91,9 @@ Pendências herdadas da W2 (detalhe em `QA-W2.md`; aceitas pelo Matheus em 30/11
     (data na URL); roda no Voltar. Sem `LiveAnnouncer` na troca de rota, para não ler o título duas vezes.
 - **Bugs baixos aceitos sem correção na W2:**
   - **QA-W2-05**: o `:hover` de `rf-button`, `rf-choice` e `rf-nav` fica preso depois do toque; levar as regras para
-    `@media (hover: hover)`.
+    `@media (hover: hover)`. **Corrigido em parte na W5 (15/12/2026 e 17/12/2026):** o hover do `rf-choice` está nela
+    por inteiro, nas pílulas (`mode="pills"`, o que vale também para as pílulas do filtro da W4) e, desde 17/12/2026,
+    nos cartões (`mode="cards"`). Faltam o `rf-button` e o `rf-nav`.
   - **QA-W2-07**: a história do `rf-nav` troca a URL do iframe do Storybook, e recarregar dá 404. Só afeta a
     ferramenta.
   - **QA-W2-09**: com o espaçamento de texto do WCAG 1.4.12, "Investimentos" passa da coluna da barra inferior em 360 e
@@ -128,7 +132,7 @@ separação do CI em `rapido` e `completo` (D-16).
 
 - **Corrigidos:** QA-W3-04 (tabela de depósitos cortada com fonte em 200%: o `rf-table` vira cartões pelo espaço dele, por container query), QA-W3-01 (id que não é GUID é "não encontrado", sem chamar a API), a validação de calendário da `?data=` (parte do front do R-03), QA-W3-05 (régua de IR em cores forçadas), R-04 (erro do cartão do vencimento) e a guarda `hasValue()` do vencimento (mutação P9-a), com teste.
 - **Aceitos, com o motivo:**
-  - **QA-W3-02** (Baixa): um `%` solto ou percent-encoding inválido na query leva a `/`, com o aviso NG04018 no console. É o comportamento do Router do Angular com URL malformada (o `UrlSerializer` recusa a URL), sem perda de dados nem tela quebrada; um link cortado em `%` é raro e um serializador próprio seria código a manter por um caso que o navegador quase nunca gera.
+  - **QA-W3-02** (Baixa): um `%` solto ou percent-encoding inválido na query leva a `/`, com o aviso NG04018 no console. É o comportamento do Router do Angular com URL malformada (o `UrlSerializer` recusa a URL), sem perda de dados nem tela quebrada; um link cortado em `%` é raro e um serializador próprio seria código a manter por um caso que o navegador quase nunca gera. **Reaberto e corrigido em 21/12/2026 (QA-W5-B03):** o `TolerantUrlSerializer` mantém a rota pedida.
   - **QA-W3-03** (Baixa): valores de 10 a 11 dígitos (por exemplo R$ 9.999.999.999,99) quebram em três linhas o número dominante em 390 px e a legenda da barra em 1280 px, e com a fonte em 200% rolam na horizontal. São valores irreais para a carteira de uma pessoa (exigem as duas condições juntas: valor de 10 a 11 dígitos e, na rolagem, fonte em 200%); os valores de até sete dígitos não rolam em nenhuma largura.
   - **R-01**: o rótulo "hoje" envelhece com a página aberta na virada do dia (até trocar a data). Caso raro e sem efeito financeiro: os valores vêm da API na data pedida. Recalcular o "hoje" ao voltar o foco para a aba fica para quando houver uso real.
   - **R-02**: duplo clique em "Tentar de novo" dispara uma requisição a mais (a primeira é cancelada pelo `switchMap`). Sem efeito na tela.
@@ -154,7 +158,8 @@ de leitura da carteira. Nas telas de escrita (W4: cadastro, depósito, exclusão
 precisa variar conforme a operação ("Não conseguimos salvar o depósito…", "Não conseguimos carregar o CDI e a
 inflação…"), sem dizer que os dados continuam salvos quando a escrita pode não ter acontecido. Na W4, `ApiError.connection`
 e `writeErrorMessage` (`core/http/write-error-message.ts`) dão um texto de sem resposta para cada operação de escrita
-(D-06). A tela de CDI e inflação (W5) ainda precisa do texto dela.
+(D-06). A tela de CDI e inflação (W5) ainda precisa do texto dela. **Fechada na W5 (15/12/2026):** a tela tem os textos
+de sem resposta por indicador, e um aviso só quando os dois falham (`DESIGN.md`, seção 8).
 
 - [x] CA-06 a CA-13 e CA-18 a CA-20 cobertos por testes: mapeados um a um na `VALIDACAO-W4.md`; 704 testes Vitest
   (690 na verificação, mais 14 das correções do QA), cobertura por pasta acima de 80%
@@ -213,10 +218,68 @@ Passos: tela `/cdi-e-inflacao` com gráficos em SVG próprio e tabelas equivalen
 extensão da exceção de geometria da D-07 (decisão 1 da spec da W3, de 30/11/2026); decisão da lacuna L-05;
 Apresentação (`/`) com seções por rolagem; Sobre o projeto com os números gerados no build.
 
-- [ ] CA-21 a CA-23 cobertos por testes
-- [ ] J-03 no Playwright, com `axe` sem violação
-- [ ] Os números da Sobre o projeto saem de um JSON gerado no build, com a data
-- [ ] Bundle inicial continua dentro do RNF-01
+- [x] CA-21 a CA-23 cobertos por testes: mapeados um a um na `VALIDACAO-W5.md` (T-263 a T-308); 1164 testes Vitest
+  (1114 na verificação, mais 49 das correções do QA e 1 do ajuste da Sobre de 21/12/2026), cobertura por pasta acima de 80%; CA-22 e CA-23 também contra a
+  API real (`e2e/api/cdi-e-inflacao.spec.ts`)
+- [x] J-03 no Playwright, com `axe` sem violação: `e2e/jornadas/acompanhar-cdi-e-inflacao.spec.ts` (Chromium pelo
+  teclado e Firefox) e `e2e/api/axe-w5.spec.ts` nas telas da fase
+- [x] Os números da Sobre o projeto saem de um JSON gerado no build, com a data: `scripts/project-numbers.mjs` (pre-hooks
+  e CI), lido pelo `PROJECT_NUMBERS` no chunk da rota; "Números das fases concluídas até dd/mm/aaaa."
+- [x] Bundle inicial continua dentro do RNF-01: 102.920 B gzip (era 101.433 B; limite 250.000 B)
+
+Evidência em `VALIDACAO-W5.md` (17/12/2026, APROVADA com ressalvas) e `QA-W5.md`. Reverificação depois das correções do
+QA (21/12/2026): APROVADA com ressalvas. Vitest 1163, `test:scripts` 28, `test:e2e` 398, `e2e:api` 160, build sem
+aviso, Lighthouse de acessibilidade 100 nas quatro telas. Ressalvas aceitas: o console mostra o 400 real da API nos
+estados vazio e 400 da tela de CDI e inflação (encadear as leituras atrasaria todo caso com dados); o marcador do
+gráfico de projeção mostra a data usada pela API, não "hoje" (D-07, como os cartões); `actionlint` e `zizmor` não
+rodaram localmente nos workflows alterados (ficam para o CI e a W6); o TDD do P7 foi parcial (os testes foram julgados
+suficientes nas revisões).
+
+Nesta fase (15/12/2026 e 17/12/2026): o hover do `rf-choice` (pílula e cartões) passou a ficar dentro de `@media (hover:
+hover)`. Vale também para as pílulas do filtro da W4 e resolve o `rf-choice` por inteiro no QA-W2-05 (ver W2); o
+`rf-button` e o `rf-nav` seguem pendentes.
+
+**QA exploratório da W5 (21/12/2026, `docs/QA-W5.md`), decisões do Matheus:**
+
+- **Corrigidos:** B01 a B10.
+  - **B01** (Alta): os botões do aviso de 400 não estouram mais o cartão nem a largura da tela (entre 671 e 881 px e com a
+    fonte em 200%).
+  - **B02** (Média), com a decisão do Matheus: Tesouro já vencido fica sem asterisco e sem a nota "Vendendo antes do
+    vencimento…" no gráfico e na tabela, como nos cartões (DESIGN §8: asterisco só no Tesouro antes do vencimento).
+  - **B03** (Média): um `%` solto na URL abre a rota pedida, sem o aviso NG04018 (`TolerantUrlSerializer`).
+  - **B04** a **B07** e **B09** a **B10** (Baixas): Ctrl+clique nas âncoras da Apresentação, `?periodo` junto com
+    `?de`/`?ate` sem ler o período descartado, mensagem de 400 longa sem espaço e só com espaços, `aria-current` na
+    página não encontrada e o servidor estático com `//`.
+  - **B08** (Baixa): o gráfico mensal empilha o mês e o valor sobre a barra quando a barra ao lado ficaria estreita, com a
+    barra mais perto do seu mês do que do seguinte.
+- **Aceitos, com o motivo** (riscos K01 a K12 do QA):
+  - **K01**: com os dois indicadores fora do ar, o alerta do CDI e o combinado chegam com 5,7 ms de diferença e um leitor
+    de tela pode ler duas vezes. Não houve NVDA para confirmar.
+  - **K02**: nenhum caso foi visto com leitor de tela real, por falta de NVDA (decisão 9); ficam a árvore de acessibilidade
+    e o axe.
+  - **K03**: as âncoras da Apresentação são locais e não mudam a URL nem o histórico: Voltar depois de "Como funciona" sai
+    do app, e F5 no meio da página não restaura a rolagem. Nenhum dado se perde.
+  - **K04**: Esc não fecha o formulário "Escolher datas"; ele se fecha pelo próprio botão.
+  - **K05**: o valor digitado e não aplicado persiste ao fechar e reabrir o formulário de datas, e "Ver o período" o deixa
+    aberto (comportamento já conhecido, o anúncio `polite` diz o período aplicado).
+  - **K06**: a Sobre diz "Importação diária" (`ESPECIFICACAO.md`, linha 26) e a API importa a cada 6 horas (RN-12).
+    Divergência de texto, sem efeito nos números.
+  - **K07**: o nome completo do Matheus na Sobre só tem fonte no slug do GitHub, não nos docs. É o nome do próprio autor.
+  - **K08**: o CDI do Compose do Matheus termina em 17/12/2026 e o da stack e2e em 21/12/2026; a frase de corte e os
+    números dependem da importação do Banco Central, que não é do front.
+  - **K09**: `Depósito no vencimento` não tem gráfico nem explicação, por desenho (sem ponto antes do vencimento).
+  - **K10**: `Vence 2052`: o 400 do calendário é determinístico e "Tentar de novo" sempre falha nesse título; o texto cru
+    do 400 é a L-07, já aceita.
+  - **K11**: a seção de destino de uma âncora recebe o foco por script, não por Tab, e fica sem anel (`outline: none`),
+    como o `<main>`.
+  - **K12**: alvos de 39 px nas pílulas e a barra de abas fixa (cerca de 16% da altura a 360x800) só com a fonte em 200%;
+    o conteúdo segue utilizável.
+  - O texto genérico do 400 forçado (B07) não combina com as ações do aviso ("Escolher outras datas"). Só acontece com
+    resposta malformada, que a API não manda.
+  - O servidor estático devolve 404 de texto para `/cdi%/x`, o que afeta só a verificação local (em produção depende da
+    hospedagem, W6).
+  - O "Pular para o conteúdo" ainda intercepta Ctrl+clique (o B04 é só das âncoras da Apresentação).
+  - O formulário de datas continua aberto depois de "Ver o período" (já conhecido e aceito pelo roteiro do QA).
 
 ### W6 — Entrega
 
@@ -226,6 +289,13 @@ e `latest` só depois dele (D-16); README com o projeto.
 - [ ] Um merge na `main` publica a imagem com a tag do SHA e move `latest` só depois do smoke
 - [ ] `docker compose up` sobe a stack completa e as três jornadas passam contra ela
 - [ ] `actionlint` e `zizmor` limpos, actions por SHA, Dependabot configurado
+
+Pendência vinda da W5 (P2): o `npm run build` gera os números da Sobre o projeto a partir dos ROADMAPs dos dois
+repositórios (`scripts/project-numbers.mjs`). O build da imagem (`docker build`) precisa dos `docs/` da API, lidos no
+SHA do `e2e/compose.yml` (`RENDE_API_DOCS`), ou do `project-numbers.json` já gerado dentro do contexto do build; sem um
+dos dois, o build da imagem falha. **Parte já fechada (P2, 15/12/2026):** o CI baixa os `docs/` da API no SHA do
+`e2e/compose.yml` e o `scripts/project-numbers.mjs` roda nos pre-hooks. Falta a W6: ainda não há Dockerfile, e o
+`docker build` precisa escolher uma das duas fontes.
 
 ## Plano de corte
 

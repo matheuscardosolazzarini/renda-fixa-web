@@ -1,0 +1,108 @@
+@use 'breakpoints' as bp;
+@use 'motion';
+
+// O número e as frases ficam sempre um embaixo do outro, e o número não sobe de zero: o percentual mudaria a cada troca de
+// período. A altura do esqueleto é a do número final, então o cartão não pula quando o valor chega.
+:host {
+  @include motion.enter(1);
+
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-6) var(--space-7);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+
+  @include bp.mobile {
+    padding: var(--space-5);
+  }
+}
+
+.rf-index-card__label {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+// Foco programático (depois de "Tentar de novo") não mostra anel; o teclado continua com o de `:focus-visible`.
+.rf-index-card__label:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.rf-index-card__number {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-hero-fit);
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-height-hero);
+  overflow-wrap: anywhere;
+}
+
+.rf-index-card__period,
+.rf-index-card__meaning {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+// O corte é uma frase de apoio como as outras (U4: no tom discreto, para não competir com o número). Só o do CDI com datas
+// escolhidas pela pessoa pesa mais: é o que explica por que o fim do período não é o que ela pediu.
+.rf-index-card__cut {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.rf-index-card__cut--chosen {
+  color: var(--color-text);
+}
+
+.rf-index-card__empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.rf-index-card__empty-text {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.rf-index-card__mark {
+  flex: none;
+  inline-size: var(--space-9);
+  block-size: var(--space-9);
+}
+
+.rf-index-card__mark-bar--horizontal {
+  fill: var(--color-chart-invested);
+}
+
+.rf-index-card__mark-bar--vertical {
+  fill: var(--color-accent);
+}
+
+// Os dois cartões têm a mesma altura; a explicação fica no pé de cada um, na mesma linha.
+.rf-index-card__details {
+  margin-block-start: auto;
+  padding-block-start: var(--space-3);
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+// Igual ao "Ver em tabela" do gráfico mensal: `display: list-item` mantém o triângulo do `<details>` (com `inline-block` ele
+// some), e a altura do alvo vem do preenchimento.
+.rf-index-card__summary {
+  display: list-item;
+  inline-size: fit-content;
+  padding-block: calc((var(--touch-min) - var(--line-box-body)) / 2);
+  color: var(--color-accent);
+  list-style-position: inside;
+  cursor: pointer;
+}
+
+.rf-index-card__explanation {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+}

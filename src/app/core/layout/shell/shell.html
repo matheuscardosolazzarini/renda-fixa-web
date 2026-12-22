@@ -1,7 +1,11 @@
 <a class="rf-shell__skip" [href]="skipHref()" (click)="skipToContent($event, main)">Pular para o conteúdo</a>
 <header class="rf-shell__header">
   <div class="rf-shell__header-inner">
-    <a class="rf-shell__brand" routerLink="/inicio" [queryParams]="dateQuery()">
+    <a
+      class="rf-shell__brand"
+      [routerLink]="publicLayout() ? '/' : '/inicio'"
+      [queryParams]="publicLayout() ? null : dateQuery()"
+    >
       <span class="rf-shell__brand-name">Rende</span>
       <svg class="rf-shell__mark" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
         <rect
@@ -22,14 +26,21 @@
         />
       </svg>
     </a>
-    <rf-nav [items]="navItems()" />
+    @if (publicLayout()) {
+    <rf-public-nav />
+    } @else {
+    <rf-nav [items]="navItems()" [markCurrent]="!notFound()" />
+    }
   </div>
 </header>
-<main #main id="conteudo" class="rf-shell__main" tabindex="-1">
+<main #main id="conteudo" class="rf-shell__main" [class.rf-shell__main--public]="publicLayout()" tabindex="-1">
   <router-outlet />
 </main>
-<footer class="rf-shell__footer">
+<footer class="rf-shell__footer" [class.rf-shell__footer--public]="publicLayout()">
   <div class="rf-shell__footer-inner">
+    @if (publicLayout()) {
+    <span class="rf-shell__footer-note">Rende não é recomendação de investimento.</span>
+    }
     <a class="rf-shell__footer-link" routerLink="/sobre-o-projeto">Como esse projeto foi feito</a>
   </div>
 </footer>

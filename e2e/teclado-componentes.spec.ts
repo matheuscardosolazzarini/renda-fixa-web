@@ -135,6 +135,48 @@ test.describe('rf-choice no teclado', () => {
     await page.keyboard.press('Space');
     await expect(pill).toHaveAttribute('aria-pressed', 'false');
   });
+
+  test('T-267 em pílula de escolha única, as setas movem a escolha e Espaço na ligada não a desliga', async ({
+    page,
+  }) => {
+    // Arrange
+    await openStory(page, 'componentes-escolha--pilula-de-escolha-unica');
+    const twelveMonths = page.getByRole('radio', { name: '12 meses' });
+    const thisYear = page.getByRole('radio', { name: 'Este ano' });
+
+    // Act e Assert
+    await page.keyboard.press('Tab');
+    await expect(twelveMonths).toBeFocused();
+    await expect(twelveMonths).toBeChecked();
+
+    await page.keyboard.press('Space');
+    await expect(twelveMonths).toBeChecked();
+
+    await page.keyboard.press('ArrowRight');
+    await expect(thisYear).toBeFocused();
+    await expect(thisYear).toBeChecked();
+    await expect(twelveMonths).not.toBeChecked();
+
+    await page.keyboard.press('ArrowLeft');
+    await expect(twelveMonths).toBeChecked();
+  });
+
+  test('T-267 em pílula de escolha única sem nenhuma ligada, Tab chega à primeira e o foco aparece na pílula', async ({
+    page,
+  }) => {
+    // Arrange
+    await openStory(page, 'componentes-escolha--pilula-de-escolha-unica-sem-nenhuma-ligada');
+    const twelveMonths = page.getByRole('radio', { name: '12 meses' });
+    const pill = page.locator('.rf-choice__pill').first();
+
+    // Act
+    await page.keyboard.press('Tab');
+
+    // Assert
+    await expect(twelveMonths).toBeFocused();
+    await expect(twelveMonths).not.toBeChecked();
+    expect(await pill.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe('solid');
+  });
 });
 
 test.describe('rf-nav no teclado', () => {

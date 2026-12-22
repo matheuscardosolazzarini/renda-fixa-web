@@ -104,8 +104,28 @@ function forwardToApi(request, response, target) {
   request.pipe(upstream);
 }
 
+/**
+ * O caminho do pedido, sem a consulta. Devolve `null` para o que não é um caminho: `//` e `//host/x` o `URL` leria como
+ * endereço de outro host (e `//` sozinho ele recusa com `TypeError`, o que derrubava o servidor, QA-W5-B10).
+ */
+function readPathname(rawUrl) {
+  if (rawUrl.startsWith('//')) {
+    return null;
+  }
+  try {
+    return new URL(rawUrl, 'http://localhost').pathname;
+  } catch {
+    return null;
+  }
+}
+
 createServer((request, response) => {
-  const { pathname } = new URL(request.url ?? '/', 'http://localhost');
+  const pathname = readPathname(request.url ?? '/');
+  if (pathname === null) {
+    response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end('Pedido inválido');
+    return;
+  }
   if (proxyTarget && isApiPath(pathname)) {
     forwardToApi(request, response, proxyTarget);
     return;

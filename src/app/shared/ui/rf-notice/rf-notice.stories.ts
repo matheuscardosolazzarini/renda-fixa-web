@@ -93,3 +93,23 @@ export const ErroComAcao: Story = {
     styles: [stage],
   }),
 };
+
+// Duas ações e uma mensagem longa sem espaço, como a do 400 da API na tela de CDI e inflação (QA-W5-B01 e QA-W5-B06): o
+// texto quebra dentro do aviso e os botões quebram de linha em vez de sair do cartão.
+export const ErroComDuasAcoes: Story = {
+  name: 'Erro com duas ações e mensagem longa',
+  parameters: { controls: { disable: true } },
+  render: () => ({
+    template: `
+      <div class="stage">
+        <rf-notice tone="error">
+          ErroDeValidacaoDaApiSemEspacos_StartDate_deve_ser_anterior_a_EndDate_e_o_periodo_nao_pode_passar_de_120_meses_0123456789
+          <ng-container rfNoticeAction>
+            <button rf-button variant="secondary" type="button">Escolher outras datas</button>
+            <button rf-button variant="link" type="button">Ver os últimos 12 meses</button>
+          </ng-container>
+        </rf-notice>
+      </div>`,
+    styles: [stage],
+  }),
+};

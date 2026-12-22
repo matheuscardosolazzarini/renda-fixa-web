@@ -1,7 +1,10 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { NOT_FOUND_DATA } from '../not-found-data';
+import { PUBLIC_LAYOUT_DATA } from '../public-layout';
+import { SectionAnchors } from '../section-anchors';
 import { Shell } from './shell';
 
 @Component({ selector: 'rf-fake-page', template: '<h1>Página falsa</h1>' })
@@ -32,6 +35,7 @@ describe('Shell', () => {
             path: '',
             component: Shell,
             children: [
+              { path: '', pathMatch: 'full', component: FakePage, data: PUBLIC_LAYOUT_DATA },
               { path: 'inicio', component: FakePage },
               { path: 'investimentos', component: FakePage },
               { path: 'depositos/novo', component: FakePage },
@@ -120,7 +124,7 @@ describe('Shell', () => {
     expect(symbol?.querySelectorAll('rect')).toHaveLength(2);
   });
 
-  it('mostra no rodapé o link "Como esse projeto foi feito" para /sobre-o-projeto, e nada além dele (T-66)', async () => {
+  it('mostra no rodapé o link "Como esse projeto foi feito" para /sobre-o-projeto, e nada além dele, nas rotas do app (T-66)', async () => {
     // Arrange / Act
     const root = await renderShell();
 
@@ -275,5 +279,283 @@ describe('Shell', () => {
       'Meus investimentos',
       '/investimentos',
     ]);
+  });
+
+  describe('cabeçalho e rodapé da Apresentação (T-300)', () => {
+    class FakeAnchors {
+      readonly visited: string[] = [];
+
+      go(id: string): void {
+        this.visited.push(id);
+      }
+    }
+
+    function publicNavigation(root: HTMLElement): HTMLElement | null {
+      return root.querySelector('nav[aria-label="Nesta página"]');
+    }
+
+    function headerLinks(root: HTMLElement): [string, string | null][] {
+      return Array.from(root.querySelectorAll<HTMLAnchorElement>('header a')).map((link) => [
+        link.textContent.trim(),
+        link.getAttribute('href'),
+      ]);
+    }
+
+    function headerLink(root: HTMLElement, text: string): HTMLAnchorElement | undefined {
+      return Array.from(root.querySelectorAll<HTMLAnchorElement>('header a')).find(
+        (link) => link.textContent.trim() === text,
+      );
+    }
+
+    it('em / troca as abas do app pela marca para /, os links da página e "Abrir o Rende" para /inicio', async () => {
+      // Arrange
+      provideFakeRoutes();
+
+      // Act
+      const harness = await RouterTestingHarness.create('/');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      // Assert
+      expect(root.querySelector('nav[aria-label="Principal"]')).toBeNull();
+      expect(headerLinks(root)).toEqual([
+        ['Rende', '/'],
+        ['Como funciona', '/#como'],
+        ['Dúvidas', '/#duvidas'],
+        ['Abrir o Rende', '/inicio'],
+      ]);
+      expect(
+        Array.from(publicNavigation(root)?.querySelectorAll('a') ?? []).map((link) => link.textContent.trim()),
+      ).toEqual(['Como funciona', 'Dúvidas', 'Abrir o Rende']);
+    });
+
+    it('já na primeira navegação para / (a URL que o roteador tinha antes) usa o cabeçalho público', async () => {
+      // Arrange
+      provideFakeRoutes();
+      const fixture = TestBed.createComponent(Shell);
+      const root = fixture.nativeElement as HTMLElement;
+      await fixture.whenStable();
+
+      // Act
+      await TestBed.inject(Router).navigateByUrl('/');
+      await fixture.whenStable();
+
+      // Assert
+      expect(publicNavigation(root)).not.toBeNull();
+      expect(links(root)).toHaveLength(0);
+    });
+
+    it('nasce com o cabeçalho público na raiz, antes de a primeira navegação terminar, para nada pular de lugar', () => {
+      // Arrange
+      TestBed.configureTestingModule({
+        providers: [provideRouter([{ path: '', pathMatch: 'full', data: PUBLIC_LAYOUT_DATA, children: [] }])],
+      });
+
+      // Act
+      const fixture = TestBed.createComponent(Shell);
+      fixture.detectChanges();
+
+      // Assert
+      const root = fixture.nativeElement as HTMLElement;
+      expect(publicNavigation(root)).not.toBeNull();
+      expect(links(root)).toHaveLength(0);
+    });
+
+    it('em / mostra "Abrir o Rende" como botão secundário', async () => {
+      // Arrange
+      provideFakeRoutes();
+
+      // Act
+      const harness = await RouterTestingHarness.create('/');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      // Assert
+      expect(headerLink(root, 'Abrir o Rende')?.classList.contains('rf-button--secondary')).toBe(true);
+    });
+
+    it('nas outras rotas mantém as abas, a marca para /inicio e nenhuma navegação "Nesta página"', async () => {
+      // Arrange
+      provideFakeRoutes();
+
+      // Act
+      const harness = await RouterTestingHarness.create('/inicio');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      // Assert
+      expect(links(root)).toHaveLength(4);
+      expect(publicNavigation(root)).toBeNull();
+      expect(root.querySelector('header a.rf-shell__brand')?.getAttribute('href')).toBe('/inicio');
+      expect(headerLink(root, 'Abrir o Rende')).toBeUndefined();
+    });
+
+    it('troca o cabeçalho quando a pessoa sai da Apresentação e quando volta a ela', async () => {
+      // Arrange
+      provideFakeRoutes();
+      const harness = await RouterTestingHarness.create('/');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      // Act
+      await harness.navigateByUrl('/investimentos');
+      const inApp = [links(root).length, publicNavigation(root) === null];
+      await harness.navigateByUrl('/');
+
+      // Assert
+      expect(inApp).toEqual([4, true]);
+      expect(publicNavigation(root)).not.toBeNull();
+      expect(links(root)).toHaveLength(0);
+    });
+
+    it('em / o rodapé tem a frase de recomendação antes do link para a Sobre o projeto', async () => {
+      // Arrange
+      provideFakeRoutes();
+
+      // Act
+      const harness = await RouterTestingHarness.create('/');
+      const footer = (harness.routeNativeElement as HTMLElement).querySelector('footer');
+
+      // Assert
+      expect(Array.from(footer?.querySelectorAll('span, a') ?? []).map((item) => item.textContent.trim())).toEqual([
+        'Rende não é recomendação de investimento.',
+        'Como esse projeto foi feito',
+      ]);
+      expect(Array.from(footer?.querySelectorAll('a') ?? []).map((link) => link.getAttribute('href'))).toEqual([
+        '/sobre-o-projeto',
+      ]);
+    });
+
+    it('nas outras rotas o rodapé continua só com o link, sem a frase de recomendação', async () => {
+      // Arrange
+      provideFakeRoutes();
+
+      // Act
+      const harness = await RouterTestingHarness.create('/investimentos');
+      const footer = (harness.routeNativeElement as HTMLElement).querySelector('footer');
+
+      // Assert
+      expect(footer?.textContent.trim()).toBe('Como esse projeto foi feito');
+    });
+
+    it('em / mantém o "Pular para o conteúdo" antes do cabeçalho', async () => {
+      // Arrange
+      provideFakeRoutes();
+
+      // Act
+      const harness = await RouterTestingHarness.create('/');
+      const root = harness.routeNativeElement as HTMLElement;
+
+      // Assert
+      const skip = root.querySelector('a.rf-shell__skip');
+      expect(skip?.textContent.trim()).toBe('Pular para o conteúdo');
+      expect(skip?.getAttribute('href')).toBe('/#conteudo');
+    });
+
+    it.each([
+      { name: 'Ctrl+clique', init: { ctrlKey: true } },
+      { name: 'Cmd+clique', init: { metaKey: true } },
+      { name: 'Shift+clique', init: { shiftKey: true } },
+      { name: 'Alt+clique', init: { altKey: true } },
+      { name: 'clique do meio', init: { button: 1 } },
+    ])('$name em "Como funciona" e "Dúvidas" não é interceptado (QA-W5-B04)', async ({ init }) => {
+      // Arrange
+      TestBed.configureTestingModule({ providers: [{ provide: SectionAnchors, useClass: FakeAnchors }] });
+      provideFakeRoutes();
+      const harness = await RouterTestingHarness.create('/');
+      const root = harness.routeNativeElement as HTMLElement;
+      const anchors = TestBed.inject(SectionAnchors) as unknown as FakeAnchors;
+      const how = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+      const doubts = new MouseEvent('click', { bubbles: true, cancelable: true, ...init });
+
+      // Act
+      headerLink(root, 'Como funciona')?.dispatchEvent(how);
+      headerLink(root, 'Dúvidas')?.dispatchEvent(doubts);
+
+      // Assert
+      expect(anchors.visited).toEqual([]);
+      expect([how.defaultPrevented, doubts.defaultPrevented]).toEqual([false, false]);
+    });
+
+    it('ao ativar "Como funciona" e "Dúvidas" rola até a seção, sem seguir o href (T-301)', async () => {
+      // Arrange
+      TestBed.configureTestingModule({ providers: [{ provide: SectionAnchors, useClass: FakeAnchors }] });
+      provideFakeRoutes();
+      const harness = await RouterTestingHarness.create('/');
+      const root = harness.routeNativeElement as HTMLElement;
+      const anchors = TestBed.inject(SectionAnchors) as unknown as FakeAnchors;
+      const how = new MouseEvent('click', { bubbles: true, cancelable: true });
+      const doubts = new MouseEvent('click', { bubbles: true, cancelable: true });
+
+      // Act
+      headerLink(root, 'Como funciona')?.dispatchEvent(how);
+      headerLink(root, 'Dúvidas')?.dispatchEvent(doubts);
+
+      // Assert
+      expect(anchors.visited).toEqual(['como', 'duvidas']);
+      expect([how.defaultPrevented, doubts.defaultPrevented]).toEqual([true, true]);
+    });
+  });
+
+  describe('página não encontrada (QA-W5-B09)', () => {
+    function provideRoutesWithNotFound(): void {
+      TestBed.configureTestingModule({
+        providers: [
+          provideRouter([
+            {
+              path: '',
+              component: Shell,
+              children: [
+                { path: 'cdi-e-inflacao', component: FakePage },
+                { path: 'investimentos', component: FakePage },
+                { path: 'investimentos/:id', component: FakePage },
+                { path: '**', component: FakePage, data: NOT_FOUND_DATA },
+              ],
+            },
+          ]),
+        ],
+      });
+    }
+
+    it('não marca nenhuma aba como atual em /cdi-e-inflacao/x', async () => {
+      // Arrange
+      provideRoutesWithNotFound();
+
+      // Act
+      const harness = await RouterTestingHarness.create('/cdi-e-inflacao/x');
+
+      // Assert
+      expect(currentLinks(harness.routeNativeElement as HTMLElement)).toEqual([]);
+    });
+
+    it('não marca nenhuma aba como atual em /investimentos/x/y', async () => {
+      // Arrange
+      provideRoutesWithNotFound();
+
+      // Act
+      const harness = await RouterTestingHarness.create('/investimentos/x/y');
+
+      // Assert
+      expect(currentLinks(harness.routeNativeElement as HTMLElement)).toEqual([]);
+    });
+
+    it('volta a marcar a aba quando a pessoa sai da página não encontrada', async () => {
+      // Arrange
+      provideRoutesWithNotFound();
+      const harness = await RouterTestingHarness.create('/cdi-e-inflacao/x');
+
+      // Act
+      await harness.navigateByUrl('/cdi-e-inflacao');
+
+      // Assert
+      expect(currentLinks(harness.routeNativeElement as HTMLElement)).toEqual(['CDI e inflação']);
+    });
+
+    it('continua marcando "Meus investimentos" numa rota funda que existe (o Detalhe)', async () => {
+      // Arrange
+      provideRoutesWithNotFound();
+
+      // Act
+      const harness = await RouterTestingHarness.create('/investimentos/abc');
+
+      // Assert
+      expect(currentLinks(harness.routeNativeElement as HTMLElement)).toEqual(['Meus investimentos']);
+    });
   });
 });

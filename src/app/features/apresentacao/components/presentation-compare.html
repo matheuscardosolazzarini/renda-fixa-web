@@ -1,0 +1,11 @@
+<div class="rf-presentation-compare__card">
+  <p class="rf-presentation-compare__label">No extrato</p>
+  <p class="rf-presentation-compare__value">{{ statement() | rfCurrency }}</p>
+</div>
+<svg class="rf-presentation-compare__arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path d="M5 12 H19 M13 6 L19 12 L13 18" />
+</svg>
+<div class="rf-presentation-compare__card rf-presentation-compare__card--result">
+  <p class="rf-presentation-compare__label">Você recebe</p>
+  <p class="rf-presentation-compare__value">{{ received() | rfCurrency }}</p>
+</div>

@@ -200,3 +200,39 @@ test.describe('shell: contraste forçado', () => {
     }
   });
 });
+
+test.describe('página não encontrada e URL estranha', () => {
+  for (const path of ['/cdi-e-inflacao/x', '/investimentos/x/y']) {
+    test(`QA-W5-B09 em ${path} nenhuma aba é a atual (aria-current)`, async ({ page }) => {
+      // Arrange
+      await page.setViewportSize(DESKTOP);
+
+      // Act
+      await page.goto(`${APP_URL}${path}`);
+
+      // Assert
+      await expect(page.getByRole('heading', { level: 1, name: 'Página não encontrada' })).toBeVisible();
+      const navigation = page.getByRole('navigation', { name: 'Principal' });
+      await expect(navigation.getByRole('link')).toHaveCount(4);
+      await expect(navigation.locator('[aria-current]')).toHaveCount(0);
+    });
+  }
+
+  test('QA-W5-B03 /sobre-o-projeto?y=% abre a Sobre, com o console limpo', async ({ page }) => {
+    // Arrange
+    const problems: string[] = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error' || message.type() === 'warning') {
+        problems.push(message.text());
+      }
+    });
+
+    // Act
+    await page.goto(`${APP_URL}/sobre-o-projeto?y=%`);
+
+    // Assert
+    await expect(page.getByRole('heading', { level: 1, name: 'Como o Rende foi feito' })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/sobre-o-projeto');
+    expect(problems).toEqual([]);
+  });
+});

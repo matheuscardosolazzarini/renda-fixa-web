@@ -1,0 +1,207 @@
+@if (count() > 0) {
+<p class="rf-monthly-bars__legend" aria-hidden="true">{{ legend() }}</p>
+@if (isStacked()) {
+<div class="rf-monthly-bars__stack">
+  <div aria-hidden="true">
+    @for (item of items(); track $index) {
+    <div class="rf-monthly-bars__stack-row">
+      <span class="rf-monthly-bars__label rf-monthly-bars__month">{{ months()[$index].withYear }}</span>
+      <span
+        class="rf-monthly-bars__label rf-monthly-bars__value"
+        [class.rf-monthly-bars__value--negative]="item.negative"
+        >{{ item.label || '—' }}</span
+      >
+    </div>
+    }
+  </div>
+  <svg class="rf-monthly-bars__svg" role="img" [attr.aria-label]="chartLabel()" focusable="false">
+    @for (line of baselines(); track $index) {
+    <line
+      class="rf-monthly-bars__baseline"
+      [attr.x1]="line.x1"
+      [attr.x2]="line.x2"
+      [attr.y1]="line.y1"
+      [attr.y2]="line.y2"
+    />
+    } @for (shape of shapes(); track $index) {
+    <rect
+      class="rf-monthly-bars__bar"
+      [class.rf-monthly-bars__bar--negative]="shape.negative"
+      [class.rf-monthly-bars__bar--positive]="!shape.negative"
+      [class.rf-monthly-bars__bar--partial]="shape.partial"
+      [style.--i]="$index"
+      [attr.x]="shape.x"
+      [attr.y]="shape.y"
+      [attr.width]="shape.width"
+      [attr.height]="shape.height"
+    />
+    }
+  </svg>
+</div>
+} @else if (isRows()) {
+<div class="rf-monthly-bars__rows">
+  <ol class="rf-monthly-bars__row-labels" aria-hidden="true">
+    @for (month of months(); track $index) {
+    <li class="rf-monthly-bars__row">
+      <span class="rf-monthly-bars__label rf-monthly-bars__month">{{ month.withYear }}</span>
+    </li>
+    }
+  </ol>
+  <svg
+    class="rf-monthly-bars__svg rf-monthly-bars__svg--rows"
+    role="img"
+    [attr.aria-label]="chartLabel()"
+    focusable="false"
+  >
+    @for (line of baselines(); track $index) {
+    <line
+      class="rf-monthly-bars__baseline"
+      [attr.x1]="line.x1"
+      [attr.x2]="line.x2"
+      [attr.y1]="line.y1"
+      [attr.y2]="line.y2"
+    />
+    } @for (shape of shapes(); track $index) {
+    <rect
+      class="rf-monthly-bars__bar"
+      [class.rf-monthly-bars__bar--negative]="shape.negative"
+      [class.rf-monthly-bars__bar--positive]="!shape.negative"
+      [class.rf-monthly-bars__bar--partial]="shape.partial"
+      [style.--i]="showValues() ? $index : null"
+      [attr.x]="shape.x"
+      [attr.y]="shape.y"
+      [attr.width]="shape.width"
+      [attr.height]="shape.height"
+    />
+    }
+  </svg>
+  <ol class="rf-monthly-bars__row-values" aria-hidden="true">
+    @for (item of items(); track $index) {
+    <li class="rf-monthly-bars__row">
+      <span
+        class="rf-monthly-bars__label rf-monthly-bars__value"
+        [class.rf-monthly-bars__value--negative]="item.negative"
+        >{{ item.label || '—' }}</span
+      >
+    </li>
+    }
+  </ol>
+</div>
+} @else {
+<div
+  class="rf-monthly-bars__plot"
+  [class.rf-monthly-bars__plot--above]="showValues()"
+  [class.rf-monthly-bars__plot--below]="showValues() && hasNegative()"
+>
+  <div class="rf-monthly-bars__field" [style.--chart-span]="span()">
+    <svg class="rf-monthly-bars__svg" role="img" [attr.aria-label]="chartLabel()" focusable="false">
+      @for (line of baselines(); track $index) {
+      <line
+        class="rf-monthly-bars__baseline"
+        [attr.x1]="line.x1"
+        [attr.x2]="line.x2"
+        [attr.y1]="line.y1"
+        [attr.y2]="line.y2"
+      />
+      } @for (shape of shapes(); track $index) {
+      <rect
+        class="rf-monthly-bars__bar"
+        [class.rf-monthly-bars__bar--negative]="shape.negative"
+        [class.rf-monthly-bars__bar--positive]="!shape.negative"
+        [class.rf-monthly-bars__bar--partial]="shape.partial"
+        [style.--i]="showValues() ? $index : null"
+        [attr.x]="shape.x"
+        [attr.y]="shape.y"
+        [attr.width]="shape.width"
+        [attr.height]="shape.height"
+      />
+      }
+    </svg>
+    @if (showValues()) {
+    <ol class="rf-monthly-bars__values" aria-hidden="true">
+      @for (item of items(); track $index) {
+      <li class="rf-monthly-bars__slot">
+        <span
+          class="rf-monthly-bars__label rf-monthly-bars__value"
+          [class.rf-monthly-bars__value--negative]="item.negative"
+          [class.rf-monthly-bars__value--above]="!item.negative"
+          [class.rf-monthly-bars__value--below]="item.negative"
+          [style.bottom]="shapes()[$index].bottom"
+          [style.top]="shapes()[$index].top"
+          >{{ item.label || '—' }}</span
+        >
+      </li>
+      }
+    </ol>
+    }
+  </div>
+</div>
+@if (showValues()) {
+<ol class="rf-monthly-bars__axis" aria-hidden="true">
+  @for (month of months(); track $index) {
+  <li class="rf-monthly-bars__slot">
+    <span class="rf-monthly-bars__label rf-monthly-bars__month">{{ month.short }}</span>
+  </li>
+  }
+</ol>
+}
+<ol
+  class="rf-monthly-bars__axis rf-monthly-bars__axis--years"
+  [attr.data-single]="count() === 1 ? '' : null"
+  aria-hidden="true"
+>
+  @for (year of years(); track year.column) {
+  <li class="rf-monthly-bars__slot" [style.grid-column-start]="year.column">
+    <span class="rf-monthly-bars__label rf-monthly-bars__year">{{ year.text }}</span>
+  </li>
+  }
+</ol>
+}
+<details class="rf-monthly-bars__details">
+  <summary class="rf-monthly-bars__summary">
+    Ver em tabela<span class="cdk-visually-hidden">&#32;{{ fullName() }}</span>
+  </summary>
+  <rf-table>
+    <table>
+      <caption>
+        {{ caption() }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Mês</th>
+          <th scope="col" class="rf-table__number">{{ valueLabel() }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of tableRows(); track $index) {
+        <tr>
+          <td data-label="Mês">{{ row.month }}</td>
+          <td class="rf-table__number" [attr.data-label]="valueLabel()">
+            @if (row.value) { {{ row.value }} } @else {
+            <span class="rf-monthly-bars__empty" aria-hidden="true">—</span>
+            <span class="cdk-visually-hidden">sem valor</span>
+            }
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </rf-table>
+</details>
+}
+<div class="rf-monthly-bars__probe" aria-hidden="true">
+  <span class="rf-monthly-bars__probe-item rf-monthly-bars__probe-item--value" data-probe="value"
+    >{{ longestLabel() }}</span
+  >
+  <span
+    class="rf-monthly-bars__probe-item rf-monthly-bars__probe-item--month"
+    data-probe="month"
+    data-text="mmm"
+  ></span>
+  <span class="rf-monthly-bars__probe-item rf-monthly-bars__probe-item--year" data-probe="year" data-text="0000"></span>
+  <span
+    class="rf-monthly-bars__probe-item rf-monthly-bars__probe-item--gap"
+    data-probe="gap"
+    style="inline-size: var(--space-2)"
+  ></span>
+</div>

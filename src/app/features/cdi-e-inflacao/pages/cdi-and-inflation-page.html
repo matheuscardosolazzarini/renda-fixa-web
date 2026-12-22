@@ -1,0 +1,40 @@
+<div class="rf-cdi-page">
+  <header class="rf-cdi-page__head">
+    <h1 #heading class="rf-cdi-page__title">CDI e inflação</h1>
+    <p class="rf-cdi-page__intro">
+      Os dois números que mais mexem com a renda fixa. Os valores vêm do Banco Central e do IBGE e são atualizados
+      sozinhos.
+    </p>
+  </header>
+
+  <rf-period-picker [period]="period()" [today]="todayValue()" (periodChange)="changePeriod($event)" />
+
+  @let noResponse = noResponseMessage(); @if (noResponse) {
+  <rf-notice tone="error">
+    {{ noResponse }}
+    <button rfNoticeAction rf-button variant="secondary" type="button" (click)="retryAll()">Tentar de novo</button>
+  </rf-notice>
+  } @else {
+  <div class="rf-cdi-page__cards">
+    <rf-index-card
+      kind="Cdi"
+      [view]="indexes.cdi()"
+      [period]="period()"
+      (retry)="retry('Cdi')"
+      (chooseDates)="chooseOtherDates()"
+      (useDefaultPeriod)="useDefaultPeriod()"
+    />
+    <rf-index-card
+      kind="Ipca"
+      [view]="indexes.inflation()"
+      [period]="period()"
+      (retry)="retry('Ipca')"
+      (chooseDates)="chooseOtherDates()"
+      (useDefaultPeriod)="useDefaultPeriod()"
+    />
+  </div>
+  }
+
+  <rf-index-chart kind="Cdi" [view]="indexes.cdi()" />
+  <rf-index-chart kind="Ipca" [view]="indexes.inflation()" />
+</div>

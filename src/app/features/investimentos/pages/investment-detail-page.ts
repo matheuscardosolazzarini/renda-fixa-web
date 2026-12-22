@@ -1,5 +1,5 @@
 import { LiveAnnouncer } from '@angular/cdk/a11y';
-import { Location } from '@angular/common';
+import { Location, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -35,12 +35,14 @@ import { RfReferenceDate } from '../../../shared/ui/rf-reference-date/rf-referen
 import { RfSkeleton } from '../../../shared/ui/rf-skeleton/rf-skeleton';
 import { DetailDeposits } from '../components/detail-deposits';
 import { DetailMaturity } from '../components/detail-maturity';
+import { DetailProjectionChart } from '../components/detail-projection-chart';
 import { DetailRuler } from '../components/detail-ruler';
 import { DetailSkeleton } from '../components/detail-skeleton';
 import { DetailToday } from '../components/detail-today';
 import { DetailQuery, InvestmentDetail } from '../data/investment-detail';
 import { consumeConfirmation } from '../data/confirmation';
 import { sortDeposits } from '../data/deposit-texts';
+import { pointOf, type ProjectionPoint } from '../data/projection-points';
 
 const DEFAULT_TITLE = 'Investimento';
 const NOT_FOUND_TITLE = 'Investimento não encontrado';
@@ -64,6 +66,7 @@ function anyApproximate(positions: readonly PositionProjection[]): boolean {
   imports: [
     DetailDeposits,
     DetailMaturity,
+    DetailProjectionChart,
     DetailRuler,
     DetailSkeleton,
     DetailToday,
@@ -71,6 +74,7 @@ function anyApproximate(positions: readonly PositionProjection[]): boolean {
     RfDateOnlyPipe,
     RfNotice,
     RfReferenceDate,
+    NgTemplateOutlet,
     RfSkeleton,
     RouterLink,
   ],
@@ -183,7 +187,11 @@ export class InvestmentDetailPage {
 
   protected readonly approximate = computed(() => anyApproximate(this.projection()?.positions ?? []));
 
-  /** Tesouro antes do vencimento (CA-17): asterisco no número e na tabela, e a nota logo depois. */
+  /**
+   * Tesouro antes do vencimento (CA-17): asterisco no número e na tabela, e a nota logo depois. O gráfico usa a mesma
+   * regra: com o Tesouro já vencido na data usada, nenhum ponto leva asterisco nem a nota (decisão do Matheus,
+   * 21/12/2026, QA-W5-B02).
+   */
   protected readonly treasuryNote = computed(() => {
     const asset = this.asset();
     const used = this.usedDate();
@@ -218,6 +226,37 @@ export class InvestmentDetailPage {
   });
 
   protected readonly maturityApproximate = computed(() => anyApproximate(this.maturityProjection()?.positions ?? []));
+
+  /** O gráfico da projeção (decisão 1 da W5): carregando, com erro ou pronto. Não depende da data da URL. */
+  protected readonly chart = this.detail.chart;
+
+  /** Com os valores na tela o gráfico fica entre os cartões e os depósitos; sem depósito até a data, só pronto ou com erro. */
+  protected readonly chartVisible = computed(() => {
+    const status = this.chart().status;
+    switch (this.view()) {
+      case 'data':
+        return status !== 'hidden';
+      case 'empty':
+        return status === 'ready' || status === 'error';
+      default:
+        return false;
+    }
+  });
+
+  /**
+   * O ponto de "hoje" do gráfico: o valor da projeção da data usada, com as flags dela. Investimento vencido não tem
+   * marcador (a data usada alcançou o vencimento), nem data sem depósito.
+   */
+  protected readonly chartToday = computed<ProjectionPoint | null>(() => {
+    const projection = this.projection();
+    if (projection === null || this.matured() || (projection.positions ?? []).length === 0) {
+      return null;
+    }
+    return pointOf(projection.referenceDate, projection);
+  });
+
+  /** O dia de hoje de verdade: o rótulo do marcador do gráfico é "hoje" quando a data usada é ele. */
+  protected readonly todayDate = computed(() => this.today());
 
   /** Uma troca de data ou um "Tentar de novo" está a caminho: ao terminar, o leitor de tela é avisado. */
   private announceWhenLoaded = false;
@@ -292,6 +331,10 @@ export class InvestmentDetailPage {
 
   protected retryMaturity(): void {
     this.detail.reloadMaturity();
+  }
+
+  protected retryChart(): void {
+    this.detail.reloadPoints();
   }
 
   private toError(error: unknown): ApiError | null {

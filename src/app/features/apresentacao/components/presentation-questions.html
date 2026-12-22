@@ -1,0 +1,8 @@
+@for (item of questions; track item.question) {
+<details class="rf-presentation-questions__item">
+  <summary class="rf-presentation-questions__question">
+    {{ item.question }}<span class="rf-presentation-questions__plus" aria-hidden="true">+</span>
+  </summary>
+  <p class="rf-presentation-questions__answer">{{ item.answer }}</p>
+</details>
+}

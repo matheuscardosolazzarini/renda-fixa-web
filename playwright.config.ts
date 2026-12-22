@@ -44,6 +44,7 @@ export default defineConfig({
         '**/componentes/tabela.spec.ts',
         '**/componentes/tabela-fonte-grande.spec.ts',
         '**/componentes/cores-forcadas.spec.ts',
+        '**/componentes/grafico-mensal.spec.ts',
       ],
     },
     { name: 'api-pronta', use: { ...devices['Desktop Chrome'] }, testMatch: '**/api-pronta/**/*.spec.ts' },
@@ -84,7 +85,11 @@ export default defineConfig({
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      testMatch: ['**/jornadas/entender-um-investimento.spec.ts', '**/jornadas/cadastrar-e-registrar.spec.ts'],
+      testMatch: [
+        '**/jornadas/entender-um-investimento.spec.ts',
+        '**/jornadas/acompanhar-cdi-e-inflacao.spec.ts',
+        '**/jornadas/cadastrar-e-registrar.spec.ts',
+      ],
       dependencies: ['api-dados'],
     },
     {

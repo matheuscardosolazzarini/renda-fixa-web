@@ -107,3 +107,26 @@ export function exampleMaturityProjection(): AssetProjectionResponse {
     ],
   };
 }
+
+/**
+ * A projeção do título numa data do gráfico: só o que o gráfico lê, o `totalNetAmount` e as flags dos depósitos. Os dois
+ * depósitos são os da carteira de exemplo; `projected` e `estimated` valem para os dois, como a API faz.
+ */
+export function exampleChartProjection(
+  referenceDate: string,
+  totalNetAmount: number,
+  flags: { projected?: boolean; estimated?: boolean } = {},
+): AssetProjectionResponse {
+  const base = exampleAssetProjectionWithTwoDeposits();
+  return {
+    ...base,
+    referenceDate,
+    totalNetAmount,
+    positions: (base.positions ?? []).map((position) => ({
+      ...position,
+      referenceDate,
+      isProjected: flags.projected ?? false,
+      isEstimated: flags.estimated ?? false,
+    })),
+  };
+}

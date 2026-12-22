@@ -22,7 +22,10 @@ mostra stack, endpoint ou nome de regra de negócio.
    com uma explicação curta ao lado.
 3. **O front não calcula dinheiro** (D-07). Todo número vem da API. A animação de um número vai de zero até o valor
    devolvido, nunca faz conta. A única conta permitida é geometria: a largura de cada segmento da barra de composição
-   é a parte dividida pelo total, ambos vindos da API, e serve só para desenhar. Esse resultado nunca vira texto.
+   é a parte dividida pelo total, ambos vindos da API, e serve só para desenhar. Esse resultado nunca vira texto. Pela
+   decisão de 15/12/2026 (decisão 9 da spec da W5), a mesma natureza vale para a altura de cada barra mensal (o valor
+   sobre o maior absoluto da lista) e para a posição dos pontos da projeção do Detalhe (dias civis entre datas, em
+   aritmética inteira, e o valor entre o menor e o maior).
 4. **Honestidade sobre o que é estimativa.** Valor projetado ou estimado vem com "cerca de" e um aviso curto (seção 8).
 5. **Um único acento.** O azul gelo marca o que é ação ou "você está aqui". Nunca decora.
 6. **Sem cara de template.** Sem gradiente, sem brilho, sem sombra pesada, sem card com borda colorida de um lado só,
@@ -137,7 +140,12 @@ Regras:
 - Nos números de 32px ou mais, os centavos ficam com metade do tamanho e em `--color-text-muted`. O valor continua
   inteiro para o leitor de tela.
 - Datas no formato `dd/mm/aaaa`, sem `new Date()` (D-07). Mês por extenso só em frase ("outubro de 2026").
-- Letras maiúsculas só no rótulo da página "Sobre o projeto".
+- Os pipes de formatação ficam em `shared/format`: `rfCurrency` (dinheiro), `rfPercent` (percentual, `fixed` ou
+  `compact`), `rfDateOnly` (`aaaa-mm-dd` em `dd/mm/aaaa`, por texto), `rfMonth` (o mês de uma data, só por texto: "dez",
+  "dez/2025", "dezembro de 2025" ou "2025", conforme a forma) e `rfInteger` (contagem inteira em pt-BR, com ponto nos
+  milhares: `1135` vira `1.135`; não é valor financeiro).
+- Letras maiúsculas só no rótulo da página "Sobre o projeto", com o espaçamento `--tracking-label` (0,12em, criado em
+  15/12/2026).
 
 ## 6. Espaço, forma e grade
 
@@ -159,6 +167,10 @@ Regras:
   (container query, que acompanha a fonte do navegador). Com a fonte padrão isso vale em janelas de até ~780px (celular e
   tablet em retrato); com a fonte em 200%, sempre, no Detalhe (QA-W3-04). Os sete dígitos de um depósito são só a
   justificativa do valor de 44rem (a coluna do valor precisa caber), não uma condição.
+- Os dois valores da Apresentação ("No extrato" e "Você recebe") ficam lado a lado só acima de 40em (mixin
+  `mobile-by-font` em `src/styles/_breakpoints.scss`, de 17/12/2026). Numa `@media` o `em` é o tamanho de fonte do
+  navegador: com a fonte padrão o limite é o mesmo de 640px, e com 200% sobe para 1280px, porque o número
+  (`R$ 16.320,45`, com espaço sem quebra) não quebra no meio e não cabe em duas colunas com o texto maior.
 - Sem sombra. A profundidade vem da superfície (`--color-surface`) e da borda.
 
 ## 7. Linguagem
@@ -222,7 +234,11 @@ Toda tela que lê dados tem os quatro primeiros; os outros aparecem quando a API
 | Falha parcial no cadastro, sem resposta no depósito | mesmo `<h1>` "Investimento salvo". O aviso diz: "O investimento foi salvo. Não tivemos resposta sobre o depósito: confira no investimento se ele já aparece antes de registrar de novo." A ação principal é "Ver o investimento"; "Registrar o depósito" (já preenchido) fica como link secundário, para ninguém duplicar o depósito sem querer |
 | Confirmação de escrita | aviso de informação (`rf-notice`, `announce`) no alto da tela de destino, que some ao recarregar. "Investimento cadastrado." (sem depósito), "Investimento cadastrado com o primeiro depósito.", "Alterações salvas.", "Depósito registrado." e, depois de excluir, na lista, "O investimento <nome> foi excluído." |
 | Confirmação da exclusão | diálogo de confirmação (`rf-confirm-dialog`, seção 10.2): "Excluir <nome>?", "O investimento sai da sua lista. Não dá para desfazer. Só é possível excluir um investimento sem depósitos.", com "Excluir investimento" e "Cancelar". Se a API recusar, o aviso de erro fica logo abaixo do botão "Excluir investimento" e o investimento continua existindo |
-| Tesouro antes do vencimento | asterisco no "recebe hoje" (no bloco visual, `aria-hidden`; para o leitor de tela, " (veja a nota)") e a nota logo depois: "* Valor pela taxa contratada. Vendendo antes do vencimento, o preço do dia pode ser maior ou menor." Na Início, a nota aparece uma vez, depois da lista |
+| Tesouro antes do vencimento | asterisco no "recebe hoje" (no bloco visual, `aria-hidden`; para o leitor de tela, " (veja a nota)") e a nota logo depois: "* Valor pela taxa contratada. Vendendo antes do vencimento, o preço do dia pode ser maior ou menor." Na Início, a nota aparece uma vez, depois da lista. No gráfico de projeção do Detalhe a regra é a mesma: com o Tesouro **já vencido** na data usada nenhuma linha leva o asterisco e a nota não aparece (decisão do Matheus, 21/12/2026, QA-W5-B02) |
+| Vazio de um indicador (CDI ou inflação, `/monthly` sem meses no período) | ícone da marca, uma frase e, quando o período não é "12 meses", o botão "Ver os últimos 12 meses". CDI: "Não há CDI publicado neste período. O CDI só existe em dias úteis e sai no dia útil seguinte." Inflação: "A inflação deste período ainda não saiu. O IBGE divulga a de cada mês no mês seguinte." No lugar do gráfico, só "Sem barras para este período.", sem gráfico, tabela nem botão. O outro indicador segue com os dados, porque cada um tem estado próprio |
+| Erro de leitura de um indicador (CDI ou inflação) | `rf-notice` de erro no cartão. Com 400 (repetir não resolve), a mensagem da API e as ações "Escolher outras datas" e "Ver os últimos 12 meses". Com 500, a mensagem genérica e "Tentar de novo", que repete as duas leituras do indicador |
+| Sem resposta na tela de CDI e inflação | por indicador: "Não conseguimos carregar o CDI agora. Tente de novo em alguns instantes." ou "Não conseguimos carregar a inflação agora. Tente de novo em alguns instantes.", com "Tentar de novo". Se os dois falharem, um aviso só no alto dos cartões: "Não conseguimos carregar o CDI e a inflação agora. Tente de novo em alguns instantes.", com "Tentar de novo" para as quatro leituras. Não fala em "seus dados" nem em conexão |
+| Erro do gráfico | nas barras mensais, quando a leitura responde **400** (o período é que não vale, não houve falha), só "Sem barras para este período.", o mesmo texto do vazio, sem botão; na falha de rede e no 5xx, só "Não conseguimos carregar o gráfico." (alterado em 17/12/2026, decisão do Matheus na etapa 4). Nos dois casos sem `role="alert"` e sem botão. No gráfico de projeção do Detalhe, "Não conseguimos carregar o gráfico." com "Tentar de novo"; os cartões e a tabela de depósitos não mudam |
 
 ## 9. Movimento
 
@@ -239,10 +255,17 @@ Catálogo, todo em CSS, sem biblioteca de animação:
 - **Troca de tela:** View Transitions do Router (`withViewTransitions()`), com o fade padrão. Não misturar com
   `@angular/animations` na mesma troca.
 - **Entrada de seção:** sobe 12px e aparece, com atraso de 60 a 120ms entre seções.
-- **Apresentação:** seções aparecem conforme a rolagem com `animation-timeline: view()`, dentro de `@supports`.
-- **Dados:** barras crescem a partir da base; a linha do gráfico se desenha; o número dominante sobe de zero até o valor
-  da API. O número que sobe fica com `aria-hidden="true"`, e ao lado vai o valor final em texto só para leitor de tela,
-  para ninguém ouvir a contagem.
+- **Apresentação:** seções aparecem conforme a rolagem com `animation-timeline: view()`, dentro de `@supports`. A
+  entrada termina em 60% da rolagem; na Apresentação, a 6rem depois de a seção começar a entrar
+  (`animation-range: entry 0% entry 6rem`, pelo parâmetro `$range-end` do mixin `scroll-reveal`, de 17/12/2026, na
+  Apresentação, antes 40%): uma distância fixa, porque no celular a seção é alta e uma fração dela deixava o texto
+  translúcido (0,6 a 0,9) enquanto se lê. Com o topo da seção a 85% da altura da tela a opacidade já é 1. O mixin usa
+  `view(block 0)` em todos os usos (de 17/12/2026): o `scroll-padding-bottom` de `_base.scss`, que reserva a barra de
+  abas no celular, atrasava a entrada no layout público, onde essa barra não existe.
+- **Dados:** barras crescem a partir da base; a linha do gráfico se desenha, e a da projeção do Detalhe se desenha da
+  esquerda para a direita (keyframe `rf-reveal-x` e mixin `reveal-x` em `src/styles/_motion.scss`, de 15/12/2026, na
+  duração de dados); o número dominante sobe de zero até o valor da API. O número que sobe fica com
+  `aria-hidden="true"`, e ao lado vai o valor final em texto só para leitor de tela, para ninguém ouvir a contagem.
 - **Botão de ação:** afunda 3% ao pressionar e solta um pulso do centro ao soltar (branco no primário, gelo no
   secundário). Só em botões de ação; aba e link não têm onda.
 - **Esqueleto:** brilho lento de 1,4s.
@@ -295,8 +318,45 @@ Feitos na W4:
 - `rf-choice` em cartões ganha `error` (mensagem abaixo da legenda, `aria-invalid`, borda coral do §8) e o método
   `focus()`, e se liga ao `form()`. `rf-notice` ganha `focusable`, para o foco ir ao aviso depois de um envio recusado.
 
-Movido para a W5, com os gráficos mensais: gráfico de projeção do Detalhe (decisão 1 da spec da W3, 30/11/2026). Ainda
-por fazer: gráfico mensal com tabela equivalente (W5).
+Feitos na W5:
+
+- `rf-choice` em pílula de escolha única (`mode="pills"` com `selection="single"`): rádios nativos com aparência de
+  pílula, num `<fieldset>` com `<legend>`, com o valor em `value` como nos cartões. Ligada: borda de acento e ícone de
+  marcado. Clicar na ligada não a desliga, as setas movem a escolha, e com um valor fora das opções nenhuma fica ligada.
+  Foco visível do §12 na pílula. Usada nos atalhos de período de CDI e inflação. O filtro de ligar e desligar
+  (`selection="multiple"`, o padrão) continua como na W4. Desde 15/12/2026, o hover da pílula fica em
+  `@media (hover: hover)`, para o toque não deixar o estado preso. Desde 17/12/2026 os cartões do `rf-choice`
+  (`mode="cards"`) também: o hover do `rf-choice` fica resolvido por inteiro no QA-W2-05; o `rf-button` e o `rf-nav`
+  continuam pendentes.
+- `rf-monthly-bars` (14º componente): o gráfico mensal do CDI e da inflação, SVG próprio com os rótulos em texto que
+  cresce com a fonte. Leiaute pela largura medida e pelo rótulo mais largo: colunas com valor, barras horizontais (até
+  24 meses), barras horizontais empilhadas ou colunas sem rótulo de valor (até 120). Positivo em `--color-chart-yield`, deflação em `--color-chart-tax`
+  com o sinal, mês contado só em parte com contorno tracejado e sem preenchimento. `aria-label` curto, sem valores, e
+  "Ver em tabela" (`<details>` com `rf-table`) logo abaixo. Nas colunas a barra não passa de `--chart-bar-max` (3rem, de
+  17/12/2026): com poucos meses, no limite um só, o gráfico estreita e fica centralizado, com o ano centralizado sob a
+  barra, em vez de virar uma barra do tamanho da tela. A legenda acompanha o leiaute: nas colunas "Meses em que os
+  preços caíram ficam abaixo da linha, em coral."; nas barras horizontais, "à esquerda da linha" (de 17/12/2026).
+  O **empilhado** (QA-W5-B08, 21/12/2026) é o quarto leiaute: quando a barra ao lado do mês e do valor ficaria com menos de
+  2 vezes a largura do valor mais largo (`MIN_ROW_BAR_IN_VALUES`, em múltiplos do valor para crescer com a fonte, como no
+  celular com a fonte em 200%), cada mês ocupa duas linhas, o mês e o valor na de cima e a barra, na largura toda, na de
+  baixo. A barra fica a `--space-1` do rótulo do seu mês e a cerca de `--space-3` do mês seguinte, para não parecer do
+  mês de baixo. A legenda segue a das barras horizontais ("à esquerda da linha"). O CDI e a inflação, lado a lado na
+  mesma tela, podem ficar em leiautes diferentes na mesma largura, porque o valor da inflação tem sinal (-0,32%) e é mais
+  largo: diferença aceita, pelo motivo do valor com sinal.
+
+Movido para a W5, com os gráficos mensais, e feito em 15/12/2026: gráfico de projeção do Detalhe (decisão 1 da spec da
+W3, 30/11/2026; recomendação A da spec da W5). É componente da feature (`detail-projection-chart`), não do design
+system, porque só o Detalhe o usa. Até 16 pontos, cada um com um valor da API na data do ponto; linha reta entre eles,
+depósito em degrau (quadrado vazado), parte projetada tracejada, marcador "hoje" em `--color-accent`, tabela equivalente
+em "Ver em tabela" e nenhuma dica ao passar o mouse.
+
+Tokens novos da W5 (`src/styles/tokens/_primitives.scss`, de 15/12/2026). Gráfico mensal: `--chart-bar-room` (160px, a
+altura útil em que cabe a barra do maior valor), `--chart-bar-max` (3rem, de 17/12/2026, a espessura máxima de uma barra
+nas colunas; em `rem` para crescer com a fonte), `--chart-row-height` e `--chart-label-strip` (calculados a partir de
+`--line-box-small` e do espaçamento, para crescer com a fonte), `--chart-outline-width` (1.5px) e `--chart-dash` (4 3, o
+tracejado do mês parcial, sem unidade). Projeção do Detalhe: `--chart-plot-height` (200px, a área do desenho),
+`--chart-line-width` (2px), `--chart-dot-radius` (3px, os pontos da API), `--chart-today-radius` (6px, o marcador
+"hoje", que também é a folga lateral do desenho) e `--chart-deposit-size` (10px, o quadrado do depósito).
 
 Os gráficos são SVG feitos à mão, não ECharts nem outra biblioteca. São poucos (barra de composição e barras mensais), o
 tema escuro e o movimento já estão nos tokens, e uma biblioteca de gráfico pesaria mais que o resto do app.
@@ -375,6 +435,46 @@ Intencionais, como as da W3.
 | `NovoInvestimento` | checkbox nativo com `accent-color` | `rf-checkbox` | D-10 |
 | `RegistrarDeposito` | "Já depositado R$ 5.000,00" | sai | seria soma (D-07) |
 | `RegistrarDeposito` | aviso "Não deu para registrar" no topo e dica curta no campo | a frase da RN-05 no campo; a vigência na dica | o aviso do topo fica para os erros sem campo |
+
+### Diferenças em relação ao canvas (W5)
+
+Intencionais, como as das W3 e W4.
+
+| Artboard | Canvas | Spec | Motivo |
+|---|---|---|---|
+| `Indexadores` | atalho "30 dias" | "12 meses", "Este ano" e "Escolher datas" | `ESPECIFICACAO.md` (12 meses e ano atual) |
+| `Indexadores` | sem linha do período escolhido | com período escolhido à mão, ao lado de "Escolher datas": "Você escolheu de dd/mm/aaaa a dd/mm/aaaa." (17/12/2026, revisão de UX da etapa 4); só com período escolhido à mão, e com as datas pedidas | não confundir com o período que a API usou, no cartão (decisão 4) |
+| `Indexadores` | "Nos últimos 12 meses, o CDI rendeu" | "O CDI rendeu" e a frase do período usado | o período é o que a API usou (decisão 4) |
+| `Indexadores` | "Até 25/11/2026, a última taxa publicada" | frase só com corte (CA-22): "O Banco Central ainda não publicou o CDI de todos os dias até dd/mm/aaaa." (alterado em 17/12/2026, decisão do Matheus na etapa 4); no tom discreto nos atalhos e com destaque em "Escolher datas" | a API não diz a última cotação; UI-09 |
+| `Indexadores` | "Um investimento que rende 100% do CDI acompanhou esse número" | "…aplicado no início e resgatado no fim do período rendeu isso" | diz o período |
+| `Indexadores` | só o gráfico da inflação | barras do CDI e da inflação | `ESPECIFICACAO.md` e D-10 |
+| `Indexadores` | rótulos "0,7" e "-0,32" | "0,70" e "-0,32" (duas casas) | `rfPercent` (decisão 6) |
+| `Indexadores` | "meses com deflação em coral" | "Meses em que os preços caíram ficam abaixo da linha, em coral." | jargão; a cor não é a única pista |
+| `Indexadores` | meses sem ano no eixo | ano em linha própria do eixo | períodos de mais de um ano |
+| `Indexadores` | `aria-label` com todos os valores | `aria-label` curto e tabela | D-11 |
+| `Indexadores` | tabela sem cabeçalho | `rf-table` com `<caption>`, "Mês" e "CDI no mês" | D-11 |
+| `Indexadores` | número grande sem animação | sem número que sobe | o percentual mudaria a cada troca de período |
+| `Detalhe` | linha curva com três pontos | linha reta entre até 16 pontos da API, depósito em degrau | princípio 4; decisão 1 |
+| `Detalhe` | valores antes do imposto e dica no `:hover` | "receberia" (líquido) e tabela equivalente | glossário 7.1; teclado e toque |
+| `Detalhe` | "Passe o mouse nos pontos" e "o CDI de hoje" | nota sem mouse; "o CDI e a inflação mais recentes" | sem dica no hover; `DESIGN.md` §8 |
+| `Detalhe` | eixo "03/2025" e "03/2028" | `dd/mm/aaaa` | `DESIGN.md` §5 |
+| `Detalhe` | gráfico dentro do cartão do vencimento | seção própria abaixo dos cartões | o cartão do vencimento continua com peso menor (princípio 1) |
+| `Apresentacao` | "Entrar" | "Abrir o Rende" (secundário) | não há login (fora de escopo); botão é verbo |
+| `Apresentacao` | `<h1>` de 56 px | `--font-size-hero-fit` | `DESIGN.md` §5 |
+| `Apresentacao` | "Rendeu" no exemplo | "Ficou para você, já sem o imposto" e `rf-composition-bar` | glossário 7.1; mesma barra da Início |
+| `Apresentacao` | "avisa quando falta pouco para pagar menos" | "mostra quando o imposto de cada depósito cai" | o app não avisa |
+| `Apresentacao` | CDI e inflação "do Banco Central" | CDI do Banco Central, inflação do IBGE | fonte correta |
+| `Apresentacao` | "pra você", "Na sua mão" | "para você", "Você recebe" | tom do §7; glossário |
+| `Apresentacao` | ícones e "01" a "03" em gelo | `--color-text-muted` | acento único (§4.3) |
+| `SobreProjeto` | números escritos | JSON gerado no build, com a data | `ESPECIFICACAO.md`; `DESIGN.md` §11 |
+| `SobreProjeto` | cartão "± R$ 0,01" | texto em "Decisões que valem contar" | não é contagem gerada |
+| `SobreProjeto` | rótulo e borda da API em gelo | `--color-text-muted` e `--color-border-strong` | acento único (§4.3) |
+| `SobreProjeto` | "supõe o CDI de hoje" | "o CDI e a inflação mais recentes" | `DESIGN.md` §8 |
+| `SobreProjeto` | "Clean Architecture e DDD" | sai | sem fonte nos docs dos dois repositórios |
+| `SobreProjeto` | "Terraform na AWS" | vira "Infraestrutura na AWS com Terraform, validada em emulador" | F11 da API mergeada e validada em emulador; ainda não está na conta real (decisão do Matheus, 21/12/2026) |
+| `SobreProjeto` | "tudo com um comando" | sai | sem fonte nos docs dos dois repositórios |
+| `SobreProjeto` | "CDI e IPCA+" | "Prefixado, CDI e IPCA+" | o texto só diz o que os docs sustentam (a base 252 vale para os três) |
+| `SobreProjeto` | "Importação agendada" | "Importação diária" | o texto só diz o que os docs sustentam |
 
 ## 12. Acessibilidade
 

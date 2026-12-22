@@ -1,0 +1,8 @@
+<ul class="rf-about-decisions__list">
+  @for (decision of decisions; track decision.title) {
+  <li class="rf-about-decisions__item">
+    <h3 class="rf-about-decisions__title">{{ decision.title }}</h3>
+    <p class="rf-about-decisions__text">{{ decision.text }}</p>
+  </li>
+  }
+</ul>

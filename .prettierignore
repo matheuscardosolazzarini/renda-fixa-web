@@ -10,3 +10,5 @@ coverage/
 storybook-static/
 playwright-report/
 test-results/
+.api-docs/
+scripts/fixtures/

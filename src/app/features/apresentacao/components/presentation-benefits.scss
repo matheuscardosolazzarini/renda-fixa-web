@@ -1,0 +1,28 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-10) * 5)), 1fr));
+  gap: var(--space-9);
+}
+
+.rf-presentation-benefits__icon {
+  inline-size: var(--space-8);
+  block-size: var(--space-8);
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: var(--icon-stroke-width);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rf-presentation-benefits__title {
+  margin: var(--space-4) 0 var(--space-2);
+  font-size: calc(var(--font-size-body) * 1.2);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-h2);
+}
+
+.rf-presentation-benefits__text {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: var(--line-height-body);
+}

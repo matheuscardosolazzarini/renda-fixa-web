@@ -25,6 +25,9 @@ jobs:
     name: Ponta a ponta com a API latest
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Onde o `scripts/project-numbers.mjs` (e os pre-hooks do npm) leem os docs da API baixados abaixo.
+      RENDE_API_DOCS: ${{ github.workspace }}/.api-docs/docs
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,6 +42,29 @@ jobs:
 
       - name: Instalar dependências
         run: npm ci
+
+      # Os números da Sobre o projeto (W5, P2) saem dos ROADMAPs dos dois repositórios. O SHA da API vem do
+      # e2e/compose.yml (um único lugar), e só o `docs/` dela é baixado, nesse SHA, para dentro do workspace. O JSON gerado
+      # entra no build; o `npm run numbers` roda de novo nos pre-hooks (`prebuild`, `prelint`, ...), lendo `RENDE_API_DOCS`.
+      # Este job testa a imagem `latest`, mas os números não dependem da imagem: os docs são os do SHA do compose, como no CI.
+      - name: Ler o SHA da API
+        id: api-sha
+        run: |
+          sha="$(node scripts/api-sha.mjs)"
+          test -n "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Baixar os docs da API
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: matheuscardosolazzarini/renda-fixa-api
+          ref: ${{ steps.api-sha.outputs.sha }}
+          path: .api-docs
+          sparse-checkout: docs
+          persist-credentials: false
+
+      - name: Gerar os números da Sobre o projeto
+        run: npm run numbers
 
       # O Playwright sobe o app e o Storybook a partir destes builds (playwright.config.ts).
       - name: Build de produção

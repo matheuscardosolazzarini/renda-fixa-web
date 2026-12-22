@@ -1,0 +1,108 @@
+@if (status() !== 'hidden') {
+<h2 #title class="rf-detail-projection-chart__title">Quanto você receberia ao longo do tempo</h2>
+} @switch (status()) { @case ('loading') {
+<div class="rf-detail-projection-chart__loading">
+  <span class="cdk-visually-hidden">Carregando o gráfico</span>
+  <rf-skeleton class="rf-detail-projection-chart__skeleton" shape="block" />
+</div>
+} @case ('error') {
+<rf-notice tone="error">
+  Não conseguimos carregar o gráfico.
+  <button rfNoticeAction rf-button variant="secondary" type="button" (click)="retryReading()">Tentar de novo</button>
+</rf-notice>
+} @case ('ready') { @if (model(); as m) {
+<div class="rf-detail-projection-chart__visual">
+  <p class="rf-detail-projection-chart__maturity" aria-hidden="true">
+    <span class="rf-detail-projection-chart__label">vencimento</span>&ngsp; @if (m.maturityApproximate) {
+    <span class="rf-detail-projection-chart__approximate">cerca de&ngsp;</span>
+    }
+    <span class="rf-detail-projection-chart__amount">{{ m.maturityValue }}</span>
+  </p>
+  <div class="rf-detail-projection-chart__plot">
+    <svg class="rf-detail-projection-chart__svg" role="img" [attr.aria-label]="m.ariaLabel" focusable="false">
+      @for (segment of m.segments; track $index) {
+      <line
+        class="rf-detail-projection-chart__segment"
+        [class.rf-detail-projection-chart__segment--dashed]="segment.dashed"
+        [class.rf-detail-projection-chart__segment--solid]="!segment.dashed"
+        [attr.x1]="segment.x1"
+        [attr.y1]="segment.y1"
+        [attr.x2]="segment.x2"
+        [attr.y2]="segment.y2"
+      />
+      } @if (m.today; as today) {
+      <line
+        class="rf-detail-projection-chart__drop"
+        [attr.x1]="today.x"
+        [attr.y1]="today.y"
+        [attr.x2]="today.x"
+        y2="100%"
+      />
+      } @for (marker of m.markers; track marker.date) { @if (marker.deposit) {
+      <rect class="rf-detail-projection-chart__deposit" [attr.x]="marker.x" [attr.y]="marker.y" />
+      } @else {
+      <circle
+        class="rf-detail-projection-chart__dot"
+        [class.rf-detail-projection-chart__dot--projected]="marker.projected"
+        [attr.cx]="marker.x"
+        [attr.cy]="marker.y"
+      />
+      } } @if (m.today; as today) {
+      <circle class="rf-detail-projection-chart__today" [attr.cx]="today.x" [attr.cy]="today.y" />
+      }
+    </svg>
+  </div>
+  @if (m.today; as today) {
+  <p class="rf-detail-projection-chart__today-label" aria-hidden="true" [style.--x]="today.at">
+    <span class="rf-detail-projection-chart__label">{{ today.label }}</span>&ngsp; @if (today.approximate) {
+    <span class="rf-detail-projection-chart__approximate">cerca de&ngsp;</span>
+    }
+    <span class="rf-detail-projection-chart__amount">{{ today.value }}</span>
+  </p>
+  }
+  <p class="rf-detail-projection-chart__axis" aria-hidden="true">
+    <span>{{ m.firstText }}</span>
+    <span>{{ m.lastText }}</span>
+  </p>
+  @if (m.hasDeposit) {
+  <p class="rf-detail-projection-chart__legend" aria-hidden="true">
+    <span class="rf-detail-projection-chart__legend-mark"></span>depósito
+  </p>
+  }
+</div>
+<p class="rf-detail-projection-chart__note">{{ baseNote }} @if (m.projected) { {{ dashedNote }} }</p>
+@if (m.estimated) {
+<rf-notice>{{ estimatedText() }}</rf-notice>
+} @if (m.treasury) {
+<p class="rf-detail-projection-chart__note">{{ treasuryNote }}</p>
+}
+<details class="rf-detail-projection-chart__details">
+  <summary class="rf-detail-projection-chart__summary">
+    Ver em tabela<span class="cdk-visually-hidden">&#32;quanto você receberia ao longo do tempo</span>
+  </summary>
+  <rf-table>
+    <table>
+      <caption>
+        Quanto você receberia ao longo do tempo
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Data</th>
+          <th scope="col" class="rf-table__number">Receberia</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of m.rows; track row.date) {
+        <tr>
+          <td data-label="Data">{{ row.date }}</td>
+          <td class="rf-table__number" data-label="Receberia">
+            {{ row.value }}@if (row.star) {<span aria-hidden="true">*</span
+            ><span class="cdk-visually-hidden">&#32;(veja a nota)</span>}
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </rf-table>
+</details>
+} } }

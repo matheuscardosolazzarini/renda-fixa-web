@@ -10,7 +10,11 @@ import type { components } from '../../../api/schema';
 import { apiEnvelopeInterceptor } from '../../../core/http/api-envelope.interceptor';
 import { errorEnvelope, exampleAsset, successEnvelope } from '../../../core/http/testing/envelopes';
 import { TODAY } from '../../../core/time/today-in-sao-paulo';
-import { exampleAssetProjectionWithTwoDeposits, exampleMaturityProjection } from '../data/testing/projection-fixtures';
+import {
+  exampleAssetProjectionWithTwoDeposits,
+  exampleChartProjection,
+  exampleMaturityProjection,
+} from '../data/testing/projection-fixtures';
 import { InvestmentDetailPage } from './investment-detail-page';
 
 type AssetResponse = components['schemas']['AssetResponse'];
@@ -23,6 +27,8 @@ class FakePage {}
 const ASSET_ID = '24e7dc84-5fd4-4f14-91de-7a2e4156cade';
 const ASSET_URL = `/api/Assets/${ASSET_ID}`;
 const PROJECTION_URL = `${ASSET_URL}/projection`;
+/** Os vencimentos dos investimentos de exemplo desta página (o CDB e o Tesouro IPCA+ de `treasuryAsset`). */
+const MATURITY_DATES = ['2027-06-01', '2035-05-15'];
 const NBSP = String.fromCodePoint(0xa0);
 const MATURITY_NOTICE =
   'Supomos que o CDI e a inflação mais recentes se mantêm até o vencimento. É uma estimativa, não uma garantia.';
@@ -95,8 +101,20 @@ describe('InvestmentDetailPage', () => {
   });
 
   afterEach(() => {
+    // Com a projeção do vencimento carregada o gráfico pede uma leitura por data (P7). Os testes antigos, que não olham o
+    // gráfico, não as respondem: `match` as tira da fila. Só elas: a projeção do vencimento e a da data `?data=` da URL
+    // seguem na fila e reprovam o `verify` se o teste esquecer de respondê-las. Os testes do gráfico (abaixo) conferem
+    // cada leitura.
+    httpMock.match(isChartPointRequest);
     httpMock.verify();
   });
+
+  /** Uma leitura do gráfico: a projeção numa data que não é a do vencimento nem a da URL (`?data=`). */
+  function isChartPointRequest(req: { url: string; params: { get(name: string): string | null } }): boolean {
+    const date = req.params.get('referenceDate');
+    const urlDate = router.parseUrl(router.url).queryParams['data'] as string | undefined;
+    return req.url === PROJECTION_URL && date !== null && !MATURITY_DATES.includes(date) && date !== urlDate;
+  }
 
   /** Normaliza só espaço de quebra de linha: o U+00A0 do formatador fica como está. */
   function text(element: Element | null): string {
@@ -1292,7 +1310,8 @@ describe('InvestmentDetailPage', () => {
 
       // Assert
       expect(root.querySelector('[aria-busy="true"]')).not.toBeNull();
-      expect(root.querySelector('rf-skeleton')).toBeNull();
+      // O esqueleto do gráfico (as leituras dele ficam sem resposta neste teste) não é o dos valores.
+      expect(root.querySelector('rf-skeleton:not(.rf-detail-projection-chart__skeleton)')).toBeNull();
       expect(spoken(heroAmount(root))).toBe(money('1.587,71'));
       httpMock.expectNone(ASSET_URL);
       expect(maturityRequests()).toHaveLength(0);
@@ -1446,5 +1465,374 @@ describe('InvestmentDetailPage', () => {
         text(notice).includes('Investimento cadastrado.'),
       ),
     ).toBe(false);
+  });
+
+  describe('gráfico de projeção (decisão 1, P7, T-292 a T-298)', () => {
+    const CHART = 'rf-detail-projection-chart';
+
+    /** As leituras do gráfico que ainda esperam resposta: as com data que não é a do vencimento. */
+    function chartRequests(maturityDate = '2027-06-01'): TestRequest[] {
+      return httpMock.match(
+        (req) =>
+          req.url === PROJECTION_URL &&
+          req.params.has('referenceDate') &&
+          req.params.get('referenceDate') !== maturityDate,
+      );
+    }
+
+    /** Responde cada leitura com o valor líquido 1000, 1010, 1020... na ordem das datas (`offset` é a posição da 1ª), e a flag escolhida. */
+    function answerChart(
+      requests: TestRequest[],
+      flags: { projected?: boolean; estimated?: boolean } = {},
+      failing: readonly number[] = [],
+      offset = 0,
+    ): void {
+      requests.forEach((request, position) => {
+        const index = offset + position;
+        if (failing.includes(index)) {
+          request.flush(errorEnvelope(500, 'Falha.'), { status: 500, statusText: 'Server Error' });
+          return;
+        }
+        const date = request.request.params.get('referenceDate') ?? '';
+        request.flush(successEnvelope(exampleChartProjection(date, 1000 + index * 10, flags)));
+      });
+    }
+
+    function chart(root: HTMLElement): HTMLElement | null {
+      return root.querySelector<HTMLElement>(CHART);
+    }
+
+    function chartRows(root: HTMLElement): string[][] {
+      return Array.from(root.querySelectorAll<HTMLElement>(`${CHART} tbody tr`)).map((row) =>
+        Array.from(row.querySelectorAll('td')).map((cell) => text(cell)),
+      );
+    }
+
+    /** O vencimento sem projeção nem estimativa, como o de um prefixado (RN-12: a API nunca marca projetado nele). */
+    function exactMaturity(): AssetProjectionResponse {
+      const base = exampleMaturityProjection();
+      return { ...base, positions: (base.positions ?? []).map((position) => ({ ...position, isProjected: false })) };
+    }
+
+    it('T-292 a seção fica logo abaixo dos dois cartões e antes dos depósitos, e a página faz 14 leituras a mais', async () => {
+      // Arrange
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}`);
+
+      // Act
+      const requests = chartRequests();
+      answerChart(requests);
+      await settle(harness);
+
+      // Assert
+      expect(requests).toHaveLength(14);
+      const sections = Array.from(
+        root.querySelectorAll('.rf-detail__cards, rf-detail-projection-chart, rf-detail-deposits'),
+      );
+      expect(
+        sections.map((section) => (section.tagName.toLowerCase() === 'div' ? 'cards' : section.tagName.toLowerCase())),
+      ).toEqual(['cards', CHART, 'rf-detail-deposits']);
+      expect(text(chart(root)?.querySelector('h2') ?? null)).toBe('Quanto você receberia ao longo do tempo');
+    });
+
+    it('enquanto as leituras chegam mostra o esqueleto do gráfico, e os cartões e os depósitos já estão na tela', async () => {
+      // Arrange e Act
+      const { root } = await openLoaded(`/investimentos/${ASSET_ID}`);
+
+      // Assert
+      expect(chart(root)?.querySelector('rf-skeleton')).not.toBeNull();
+      expect(chart(root)?.querySelector('svg[role="img"]')).toBeNull();
+      expect(spoken(heroAmount(root))).toBe(money('1.587,71'));
+      expect(root.querySelector('rf-detail-deposits')).not.toBeNull();
+      chartRequests();
+    });
+
+    it('T-295 a tabela tem uma linha por ponto da API, com o depósito na data dele e o vencimento projetado com "cerca de"', async () => {
+      // Arrange
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}`);
+
+      // Act
+      answerChart(chartRequests());
+      await settle(harness);
+
+      // Assert: 14 leituras, o ponto de hoje (30/11/2026) e o vencimento
+      const rows = chartRows(root);
+      expect(rows).toHaveLength(16);
+      expect(rows[0]).toEqual([`01/06/2026, depósito de ${money('1.000,00')}`, money('1.000,00')]);
+      expect(rows[6]).toEqual(['17/11/2026', money('1.060,00')]);
+      expect(rows[7]).toEqual([`18/11/2026, depósito de ${money('500,00')}`, money('1.070,00')]);
+      expect(rows[8]).toEqual(['30/11/2026', money('1.587,71')]);
+      expect(rows[15]).toEqual(['01/06/2027', `cerca de ${money('1.673,40')}`]);
+    });
+
+    it('o marcador "hoje" mostra o mesmo valor do cartão, e o vencimento o mesmo do cartão do vencimento', async () => {
+      // Arrange
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}`);
+
+      // Act
+      answerChart(chartRequests());
+      await settle(harness);
+
+      // Assert
+      expect(text(chart(root)?.querySelector('.rf-detail-projection-chart__today-label') ?? null)).toBe(
+        `hoje ${money('1.587,71')}`,
+      );
+      expect(text(chart(root)?.querySelector('.rf-detail-projection-chart__maturity') ?? null)).toBe(
+        `vencimento cerca de ${money('1.673,40')}`,
+      );
+      expect(root.querySelectorAll(`${CHART} .rf-detail-projection-chart__today`)).toHaveLength(1);
+    });
+
+    it('T-294 pontos projetados pela API: linha tracejada e a frase da parte tracejada', async () => {
+      // Arrange
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}`);
+      const requests = chartRequests();
+
+      // Act: a partir da 9ª data (dezembro de 2026) a API marca projetado
+      answerChart(requests.slice(0, 8));
+      answerChart(requests.slice(8), { projected: true }, [], 8);
+      await settle(harness);
+
+      // Assert
+      expect(root.querySelectorAll(`${CHART} .rf-detail-projection-chart__segment--dashed`).length).toBeGreaterThan(0);
+      expect(root.querySelectorAll(`${CHART} .rf-detail-projection-chart__segment--solid`).length).toBeGreaterThan(0);
+      expect(text(chart(root))).toContain(
+        'A parte tracejada supõe que o CDI e a inflação mais recentes se mantêm até o vencimento.',
+      );
+    });
+
+    it('T-294 prefixado: nada projetado em nenhum ponto, a linha é toda cheia e a frase da parte tracejada não aparece', async () => {
+      // Arrange
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}`, { maturity: exactMaturity() });
+
+      // Act
+      answerChart(chartRequests());
+      await settle(harness);
+
+      // Assert
+      expect(root.querySelectorAll(`${CHART} .rf-detail-projection-chart__segment--dashed`)).toHaveLength(0);
+      expect(text(chart(root))).toContain('Cada ponto é o que você receberia se resgatasse naquele dia.');
+      expect(text(chart(root))).not.toContain('A parte tracejada');
+      expect(chartRows(root)[15][1]).toBe(money('1.673,40'));
+    });
+
+    it('T-294 IPCA+ com ponto estimado: aviso de estimativa no gráfico e "cerca de" na tabela', async () => {
+      // Arrange
+      const asset = { ...exampleAsset(), indexType: 'Ipca' as const };
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}`, { asset });
+      const requests = chartRequests();
+
+      // Act
+      answerChart(requests.slice(0, 10));
+      answerChart(requests.slice(10), { projected: true, estimated: true }, [], 10);
+      await settle(harness);
+
+      // Assert
+      const notice = Array.from(root.querySelectorAll(`${CHART} rf-notice`)).map((element) => text(element));
+      expect(notice).toEqual([
+        'A inflação mais recente ainda não saiu. Usamos a última publicada para estimar QA-01 CDB XYZ 100% CDI.',
+      ]);
+      expect(chartRows(root)[8][1]).toBe(money('1.587,71'));
+      expect(chartRows(root)[11][1]).toBe(`cerca de ${money('1.100,00')}`);
+    });
+
+    it('Tesouro antes do vencimento: asterisco nos pontos e a nota citada embaixo do gráfico', async () => {
+      // Arrange
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}`, {
+        asset: treasuryAsset(),
+        maturity: { ...exactMaturity(), referenceDate: '2035-05-15' },
+      });
+
+      // Act
+      answerChart(chartRequests('2035-05-15'));
+      await settle(harness);
+
+      // Assert
+      const notes = Array.from(root.querySelectorAll(`${CHART} .rf-detail-projection-chart__note`)).map((note) =>
+        text(note),
+      );
+      expect(notes).toContain(TREASURY_NOTE);
+      expect(chartRows(root)[0][1]).toBe(`${money('1.000,00')}* (veja a nota)`);
+      expect(chartRows(root).at(-1)?.[1]).toBe(money('1.673,40'));
+    });
+
+    it('QA-W5-B02 Tesouro já vencido: nenhuma linha da tabela leva asterisco e a nota não aparece embaixo do gráfico', async () => {
+      // Arrange
+      const matured = { ...exampleAssetProjectionWithTwoDeposits(), referenceDate: '2035-06-01' };
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}?data=2035-06-01`, {
+        asset: treasuryAsset(),
+        today: matured,
+        todayDate: '2035-06-01',
+        maturity: { ...exactMaturity(), referenceDate: '2035-05-15' },
+      });
+
+      // Act
+      answerChart(chartRequests('2035-05-15'));
+      await settle(harness);
+
+      // Assert
+      const notes = Array.from(root.querySelectorAll(`${CHART} .rf-detail-projection-chart__note`)).map((note) =>
+        text(note),
+      );
+      expect(notes).not.toContain(TREASURY_NOTE);
+      expect(text(chart(root))).not.toContain('*');
+      expect(text(chart(root))).not.toContain('veja a nota');
+      expect(chartRows(root).length).toBeGreaterThan(2);
+    });
+
+    it('T-296 investimento vencido: linha toda cheia e sem o marcador "hoje"', async () => {
+      // Arrange
+      const matured = { ...exactMaturity(), referenceDate: '2027-06-01' };
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}?data=2027-06-01`, {
+        today: matured,
+        todayDate: '2027-06-01',
+        maturity: exactMaturity(),
+      });
+
+      // Act
+      answerChart(chartRequests());
+      await settle(harness);
+
+      // Assert
+      expect(chart(root)?.querySelector('svg[role="img"]')).not.toBeNull();
+      expect(root.querySelectorAll(`${CHART} .rf-detail-projection-chart__segment--dashed`)).toHaveLength(0);
+      expect(root.querySelector(`${CHART} .rf-detail-projection-chart__today`)).toBeNull();
+      expect(root.querySelector(`${CHART} .rf-detail-projection-chart__today-label`)).toBeNull();
+    });
+
+    it('T-296 data escolhida depois do vencimento: os mesmos pontos, sem marcador', async () => {
+      // Arrange
+      const later = { ...exactMaturity(), referenceDate: '2027-06-01' };
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}?data=2027-08-01`, {
+        today: later,
+        todayDate: '2027-08-01',
+        maturity: exactMaturity(),
+      });
+
+      // Act
+      answerChart(chartRequests());
+      await settle(harness);
+
+      // Assert
+      expect(chartRows(root)).toHaveLength(15);
+      expect(root.querySelector(`${CHART} .rf-detail-projection-chart__today`)).toBeNull();
+    });
+
+    it('T-296 data escolhida antes do primeiro depósito: o gráfico é o mesmo, sem marcador', async () => {
+      // Arrange
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}?data=2026-05-01`, {
+        today: emptyProjection('2026-05-01'),
+        todayDate: '2026-05-01',
+      });
+
+      // Act
+      answerChart(chartRequests());
+      await settle(harness);
+
+      // Assert
+      expect(text(root)).toContain('Nenhum depósito deste investimento até 01/05/2026.');
+      expect(chartRows(root)).toHaveLength(15);
+      expect(root.querySelector(`${CHART} .rf-detail-projection-chart__today`)).toBeNull();
+    });
+
+    it('sem nenhum depósito não há gráfico nem leitura dele', async () => {
+      // Arrange e Act
+      const { root } = await openLoaded(`/investimentos/${ASSET_ID}`, {
+        today: emptyProjection(),
+        maturity: { ...emptyProjection('2027-06-01') },
+      });
+
+      // Assert
+      expect(chart(root)).toBeNull();
+      expect(chartRequests()).toHaveLength(0);
+    });
+
+    it('T-297 falha de uma leitura: "Não conseguimos carregar o gráfico." com "Tentar de novo", e os cartões e os depósitos continuam', async () => {
+      // Arrange
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}`);
+
+      // Act
+      answerChart(chartRequests(), {}, [4]);
+      await settle(harness);
+
+      // Assert
+      expect(text(chart(root)?.querySelector('rf-notice') ?? null)).toContain('Não conseguimos carregar o gráfico.');
+      expect(buttonNamed(chart(root) ?? root, 'Tentar de novo')).toBeDefined();
+      expect(chart(root)?.querySelector('svg[role="img"]')).toBeNull();
+      expect(spoken(heroAmount(root))).toBe(money('1.587,71'));
+      expect(spoken(maturityCard(root)?.querySelector('rf-amount'))).toBe(`cerca de ${money('1.673,40')}`);
+      expect(rows(root)).toHaveLength(2);
+    });
+
+    it('T-297 "Tentar de novo" repete só a leitura que falhou e o gráfico aparece', async () => {
+      // Arrange
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}`);
+      answerChart(chartRequests(), {}, [4]);
+      await settle(harness);
+
+      // Act
+      buttonNamed(chart(root) ?? root, 'Tentar de novo')?.click();
+      await settle(harness);
+
+      // Assert: uma leitura só, a da 5ª data
+      httpMock.expectNone(ASSET_URL);
+      const retried = chartRequests();
+      expect(retried).toHaveLength(1);
+      expect(retried[0].request.params.get('referenceDate')).toBe('2026-10-01');
+      retried[0].flush(successEnvelope(exampleChartProjection('2026-10-01', 1040)));
+      await settle(harness);
+      expect(chart(root)?.querySelector('svg[role="img"]')).not.toBeNull();
+    });
+
+    it('T-297 erro na projeção do vencimento: o gráfico não aparece e o cartão do vencimento mostra o erro', async () => {
+      // Arrange
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl(`/investimentos/${ASSET_ID}`);
+      await settle(harness);
+      assetRequest().flush(successEnvelope(exampleAsset()));
+      projectionRequest(null).flush(successEnvelope(exampleAssetProjectionWithTwoDeposits()));
+      await settle(harness);
+
+      // Act
+      projectionRequest('2027-06-01').flush(errorEnvelope(400, 'Sem cotação.'), {
+        status: 400,
+        statusText: 'Bad Request',
+      });
+      await settle(harness);
+
+      // Assert
+      const root = harness.routeNativeElement as HTMLElement;
+      expect(chart(root)).toBeNull();
+      expect(maturityCard(root)?.querySelector('rf-notice')).not.toBeNull();
+      expect(chartRequests()).toHaveLength(0);
+    });
+
+    it('T-298 trocar a data não refaz nenhuma leitura do gráfico: só o marcador de hoje muda', async () => {
+      // Arrange
+      const { harness, root } = await openLoaded(`/investimentos/${ASSET_ID}`);
+      answerChart(chartRequests());
+      await settle(harness);
+      const rowsBefore = chartRows(root).length;
+
+      // Act
+      submitDate(dateInput(root), '2026-10-30');
+      await settle(harness);
+
+      // Assert
+      httpMock.expectNone(
+        (req) =>
+          req.url === PROJECTION_URL &&
+          req.params.has('referenceDate') &&
+          !['2026-10-30', '2027-06-01'].includes(req.params.get('referenceDate') ?? ''),
+      );
+      projectionRequest('2026-10-30').flush(
+        successEnvelope({ ...exampleAssetProjectionWithTwoDeposits(), referenceDate: '2026-10-30' }),
+      );
+      await settle(harness);
+      expect(chartRequests()).toHaveLength(0);
+      expect(text(chart(root)?.querySelector('.rf-detail-projection-chart__today-label') ?? null)).toBe(
+        `em 30/10/2026 ${money('1.587,71')}`,
+      );
+      expect(chartRows(root)).toHaveLength(rowsBefore);
+    });
   });
 });

@@ -29,4 +29,9 @@ export interface NavItem {
 })
 export class RfNav {
   readonly items = input.required<readonly NavItem[]>();
+  /**
+   * Marca o item da rota ativa (`aria-current="page"` e o destaque). Falso quando a tela não é nenhum dos destinos, como
+   * na página não encontrada: `/cdi-e-inflacao/x` não é a CDI e inflação.
+   */
+  readonly markCurrent = input(true);
 }

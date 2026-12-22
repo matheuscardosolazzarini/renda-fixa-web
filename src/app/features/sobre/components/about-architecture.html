@@ -1,0 +1,17 @@
+@for (flow of flows; track $index) {
+<ol class="rf-about-architecture__flow">
+  @for (node of flow; track node.title; let last = $last) {
+  <li class="rf-about-architecture__step">
+    <div class="rf-about-architecture__node">
+      <p class="rf-about-architecture__title">{{ node.title }}</p>
+      <p class="rf-about-architecture__text">{{ node.text }}</p>
+    </div>
+    @if (!last) {
+    <svg class="rf-about-architecture__arrow" viewBox="0 0 28 16" aria-hidden="true" focusable="false">
+      <path d="M2 8 H24 M18 3 L24 8 L18 13" />
+    </svg>
+    }
+  </li>
+  }
+</ol>
+}

@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { NEVER, firstValueFrom, timeout } from 'rxjs';
-import { ApiError, CONNECTION_ERROR_MESSAGE, toApiError } from './api-error';
+import { ApiError, CONNECTION_ERROR_MESSAGE, GENERIC_ERROR_MESSAGE, toApiError } from './api-error';
 import { errorEnvelope } from './testing/envelopes';
 
 describe('toApiError', () => {
@@ -71,4 +71,18 @@ describe('toApiError', () => {
     // Assert
     expect(result).toMatchObject({ status: 400, message });
   });
+
+  it.each(['', '   ', '\t\n', '\u00a0\u00a0'])(
+    'QA-W5-B07 usa o texto genérico quando a mensagem de um 400 é vazia ou só tem espaços (%j)',
+    (message) => {
+      // Arrange
+      const httpError = new HttpErrorResponse({ status: 400, error: errorEnvelope(400, message) });
+
+      // Act
+      const result = toApiError(httpError);
+
+      // Assert
+      expect(result).toMatchObject({ status: 400, message: GENERIC_ERROR_MESSAGE, connection: false });
+    },
+  );
 });

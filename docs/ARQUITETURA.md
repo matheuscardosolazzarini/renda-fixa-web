@@ -43,7 +43,8 @@ src/app/
                 que duas features usam (`assets`, `deposits`)
   shared/
     ui/         design system: componentes visuais próprios (D-10)
-    format/     pipes de moeda, percentual e data, e os parsers do campo de dinheiro e da taxa
+    format/     pipes de moeda, percentual, data, mês e inteiro (`rfCurrency`, `rfPercent`, `rfDateOnly`, `rfMonth`,
+                `rfInteger`), e os parsers do campo de dinheiro e da taxa
   features/
     apresentacao/   página inicial pública (/)
     inicio/         quanto você recebe hoje e a lista de investimentos (/inicio)
@@ -121,6 +122,9 @@ Regras de dependência, verificadas pelo ESLint (`eslint-plugin-boundaries`), co
   das escritas e o teto da taxa (RN-19). O SHA da imagem no `e2e/compose.yml` passa a ser
   `f79aaa58c3c2e2dd00a2cc90b4810627b2d18d36`, na imagem da API e na `-migrator`. O ponta a ponta sobe a API com
   `RateLimiting__WritesPerMinute: '1000'`, para o limite de escritas não atrapalhar os testes.
+- Revisto em 15/12/2026 (W5): o snapshot passa a ser o da F15 da API (PR #24, `GET /api/indexes/{indexType}/monthly`,
+  RN-20). O SHA da imagem no `e2e/compose.yml` passa a ser `4a78c1924e4f7742b2d4b613d4d1dc92fce30b08`, na imagem da API
+  e na `-migrator`.
 
 ### D-06 — Envelope `ApiResponse` e erros
 
@@ -148,6 +152,10 @@ A API responde sempre `{ statusCode, success, message, data }`.
 - Única exceção, de geometria: a largura de cada segmento da barra de composição é a parte dividida pelo total, os dois
   vindos da API. O resultado só desenha a barra e nunca vira texto na tela (`DESIGN.md`, princípio 3). Decisão de
   27/11/2026.
+- Decisão de 15/12/2026 (decisão 9 da spec da W5), extensão dessa exceção: a altura de cada barra mensal é o valor
+  dividido pelo maior valor absoluto da lista, e a posição dos pontos da projeção do Detalhe é a distância em dias civis
+  entre as datas, em aritmética inteira, com o valor entre o menor e o maior. Mesma natureza da barra de composição:
+  razão entre números da API, só para desenhar, nunca texto nem `aria-label`.
 - Decisão de 30/11/2026 (decisão 7 da spec da W3), duas leituras que não são cálculo e ficam registradas aqui:
   - **O número que sobe** (`rf-amount` com `animate`) só desenha. Os quadros intermediários da interpolação são
     `aria-hidden`, e o último quadro mostra o valor que a API mandou, não um resultado do front. O leitor de tela já
@@ -200,17 +208,19 @@ Revistas em 27/11/2026 para o público leigo (`DESIGN.md`, seções 7 e 11):
 - **SCSS com BEM e Stylelint** nos componentes (decisão de 16/11/2026, pedida nas vagas da área). O SCSS serve para
   organização e mixins; os valores vêm sempre dos tokens, nunca de cor ou medida solta.
 - O design system começa com 8 componentes, os que a W3 usa, e cresce sob demanda até no máximo uns 15, em `shared/ui`.
+  Na W5 chega a 14, com o `rf-monthly-bars`, e o `rf-choice` ganha a pílula de escolha única (decisão de 15/12/2026).
 - Regras de visual: números com `font-variant-numeric: tabular-nums`, uma única cor de destaque (azul gelo), sem verde e
   vermelho. Ganho e imposto se distinguem por cor, sinal e rótulo juntos.
 - Fontes (Space Grotesk, Inter e JetBrains Mono) servidas pelo próprio app, só o subconjunto latino, sem CDN.
 - Tokens, tipografia, movimento, linguagem e estados estão em `docs/DESIGN.md`, que é a fonte do visual.
 - **Storybook** documenta cada componente do design system, navegável sem rodar o app.
-- **Gráficos em SVG próprio**, sem biblioteca (revisto em 27/11/2026; antes era ECharts): barra de composição e barras
-  mensais do CDI e da inflação. São poucos, o tema e o movimento já estão nos tokens, e uma biblioteca de gráfico pesaria
-  mais que o resto do app. Todo gráfico tem `aria-label` e tabela equivalente (D-11). O gráfico de projeção do Detalhe
-  saiu da W3 e vai para a W5, com os gráficos mensais (decisão 1 da spec da W3, 30/11/2026): nenhum critério o pedia, e
-  uma linha entre três pontos desenharia uma trajetória que a API não deu. Os dois números do Detalhe (hoje e no
-  vencimento) ficam.
+- **Gráficos em SVG próprio**, sem biblioteca (revisto em 27/11/2026; antes era ECharts): barra de composição, barras
+  mensais do CDI e da inflação (`rf-monthly-bars`, W5) e a linha da projeção do Detalhe (W5, componente da feature). São
+  poucos, o tema e o movimento já estão nos tokens, e uma biblioteca de gráfico pesaria mais que o resto do app. Todo
+  gráfico tem `aria-label` e tabela equivalente (D-11). O gráfico de projeção do Detalhe saiu da W3 e foi feito na W5,
+  com os gráficos mensais (decisão 1 da spec da W3, 30/11/2026, e a recomendação A da spec da W5, de 15/12/2026): nenhum
+  critério o pedia, e uma linha entre três pontos desenharia uma trajetória que a API não deu. Os dois números do
+  Detalhe (hoje e no vencimento) ficam.
 
 ### D-11 — Acessibilidade
 
@@ -249,6 +259,9 @@ Só pt-BR, sem biblioteca de i18n. Textos da interface em português. Identifica
 - **CI:** ESLint (`angular-eslint` e fronteiras da D-03), Stylelint, Prettier, verificação de tipos, conferência do
   snapshot do contrato (D-05), testes, build de produção com o orçamento da RNF-01, build do Storybook e testes de ponta a
   ponta.
+- **Antes de tudo no CI e na máquina (decisão de 15/12/2026, decisão 7 da spec da W5):** o gerador dos números da Sobre
+  o projeto (`npm run numbers`, `scripts/project-numbers.mjs`) roda antes do lint, do typecheck, dos testes e do build,
+  pelos pre-hooks do npm. Os jobs de CI que o rodam baixam os `docs/` da API no SHA do `e2e/compose.yml` (D-16).
 - **Na máquina:** Husky com lint-staged roda lint e formatação nos arquivos alterados antes de cada commit.
 - Mensagens de commit seguem o padrão já usado na API (`W1: descrição`), sem commitlint.
 
@@ -272,6 +285,9 @@ ambiente no contêiner.
 - Um `docker-compose.yml` no front sobe PostgreSQL, API (`ghcr.io/.../renda-fixa-api:latest`) e front. É o compose de uso
   e de smoke da release: segue a `latest`. Não é o `e2e/compose.yml` do ponta a ponta, que fixa a API por SHA no CI do PR
   (D-13, revisto em 01/12/2026) e só usa a `latest` no job agendado.
+- Revisto em 15/12/2026 (W5): os jobs do `ci.yml` e o `e2e-latest.yml` baixam os `docs/` da API no SHA lido do
+  `e2e/compose.yml` (`scripts/api-sha.mjs`), e o `scripts/project-numbers.mjs` gera os números da Sobre o projeto antes
+  do lint, do typecheck, dos testes e do build (`RENDE_API_DOCS`, D-14).
 
 ### D-17 — Processo
 

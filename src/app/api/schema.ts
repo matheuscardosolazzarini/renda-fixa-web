@@ -444,6 +444,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Indexes/{indexType}/monthly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    from: string;
+                    to: string;
+                };
+                header?: never;
+                path: {
+                    indexType: components["schemas"]["IndexType"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["IndexMonthlyVariationResponseApiResponse"];
+                        "application/json": components["schemas"]["IndexMonthlyVariationResponseApiResponse"];
+                        "text/json": components["schemas"]["IndexMonthlyVariationResponseApiResponse"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["IndexMonthlyVariationResponseApiResponse"];
+                        "application/json": components["schemas"]["IndexMonthlyVariationResponseApiResponse"];
+                        "text/json": components["schemas"]["IndexMonthlyVariationResponseApiResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Portfolio/summary": {
         parameters: {
             query?: never;
@@ -808,6 +861,34 @@ export interface components {
             readonly success?: boolean;
             readonly message?: string | null;
             data?: components["schemas"]["IndexAccumulationResponse"];
+        };
+        IndexMonthlyItemResponse: {
+            /** Format: date */
+            month?: string;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            effectiveTo?: string;
+            /** Format: double */
+            variationPercentage?: number;
+            isPartial?: boolean;
+        };
+        IndexMonthlyVariationResponse: {
+            indexType?: components["schemas"]["IndexType"];
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** Format: date */
+            effectiveTo?: string | null;
+            months?: components["schemas"]["IndexMonthlyItemResponse"][] | null;
+        };
+        IndexMonthlyVariationResponseApiResponse: {
+            /** Format: int32 */
+            readonly statusCode?: number;
+            readonly success?: boolean;
+            readonly message?: string | null;
+            data?: components["schemas"]["IndexMonthlyVariationResponse"];
         };
         IndexRateResponse: {
             indexType?: components["schemas"]["IndexType"];

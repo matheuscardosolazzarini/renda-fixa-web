@@ -36,7 +36,8 @@ Navegação principal. É um único \`<nav aria-label="Principal">\` com uma lis
   cinza dá só 2,36:1, e a cor sozinha não basta (WCAG 1.4.1).
 - Cada item tem \`label\` (completo) e \`shortLabel\` (curto, opcional). **Os dois textos são renderizados** e o que não
   aparece no tamanho atual fica com \`display: none\`, então o nome acessível é sempre o texto que a pessoa vê (WCAG 2.5.3).
-- O item ativo recebe \`aria-current="page"\` do Router.
+- O item ativo recebe \`aria-current="page"\` do Router. Com \`markCurrent\` falso (a página não
+  encontrada), nenhum item é marcado como atual.
 - Os ícones (\`home\`, \`list\`, \`plus\`, \`chart\`) são SVG com \`aria-hidden\` e só aparecem no celular.
 
 Para ver a barra do celular, use a história "Celular" (ela abre com a janela de 390px) ou estreite a janela até 640px.

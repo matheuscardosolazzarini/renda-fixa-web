@@ -1,0 +1,143 @@
+@use 'breakpoints' as bp;
+@use 'motion';
+
+// A Apresentação ocupa a largura toda (o shell tira a medida e o recuo do `<main>` nesta rota): cada seção tem o fundo e a
+// borda de ponta a ponta e o conteúdo dentro de `.rf-presentation__inner`, na medida do app.
+:host {
+  // Folga em cima e embaixo de cada seção: 88px no desktop, 56px no celular.
+  --presentation-block: calc(var(--space-10) + var(--space-8));
+  --presentation-measure: calc(var(--space-10) * 9);
+
+  display: block;
+
+  @include bp.mobile {
+    --presentation-block: var(--space-10);
+  }
+}
+
+// As seções de destino das âncoras recebem o foco por script (SectionAnchors), não por Tab: sem anel, como o `<main>`.
+:host section:focus {
+  outline: none;
+}
+
+.rf-presentation__inner {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: var(--content-max);
+  margin-inline: auto;
+  padding-block: var(--presentation-block);
+  padding-inline: var(--space-8);
+
+  @include bp.mobile {
+    padding-inline: var(--space-5);
+  }
+}
+
+.rf-presentation__inner--narrow {
+  max-inline-size: calc(var(--space-10) * 14.5);
+}
+
+// Só o contêiner da seção anima, e termina numa distância fixa (6rem depois de entrar, não uma fração da seção, que no
+// celular é alta): nenhum texto fica translúcido enquanto se lê. Fora do
+// `@supports (animation-timeline: view())` e do `no-preference` não há animação e tudo fica visível (CA-26).
+.rf-presentation__reveal {
+  @include motion.scroll-reveal(6rem);
+}
+
+.rf-presentation__heading {
+  margin: 0 0 var(--space-9);
+  font-size: var(--font-size-h1-fit);
+  line-height: var(--line-height-h1);
+  letter-spacing: var(--tracking-tight);
+}
+
+.rf-presentation__heading--tight {
+  margin-block-end: var(--space-4);
+}
+
+.rf-presentation__heading--compact {
+  margin-block-end: var(--space-7);
+}
+
+.rf-presentation__heading--closing {
+  margin: 0;
+  max-inline-size: calc(var(--space-10) * 10);
+}
+
+.rf-presentation__text {
+  max-inline-size: calc(var(--space-10) * 8.5);
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: var(--line-height-body);
+}
+
+// Abertura: o título e os botões de um lado, o cartão de exemplo do outro; no celular o cartão desce.
+.rf-presentation__hero-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+  align-items: center;
+}
+
+.rf-presentation__intro {
+  flex: 1 1 calc(var(--space-10) * 8);
+  min-inline-size: 0;
+}
+
+.rf-presentation__title {
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-size-hero-fit);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-hero);
+  letter-spacing: var(--tracking-tight);
+}
+
+.rf-presentation__lead {
+  max-inline-size: var(--presentation-measure);
+  margin: 0 0 var(--space-8);
+  color: var(--color-text-muted);
+  font-size: calc(var(--font-size-body) * 1.25);
+  line-height: var(--line-height-body);
+}
+
+.rf-presentation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+// "O extrato mostra um valor": faixa de superfície com borda em cima e embaixo.
+.rf-presentation__statement {
+  border-block: var(--border-width) solid var(--color-border);
+  background-color: var(--color-surface);
+}
+
+.rf-presentation__statement-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-10);
+  align-items: center;
+}
+
+.rf-presentation__statement-text,
+.rf-presentation__compare {
+  flex: 1 1 calc(var(--space-10) * 7.5);
+  min-inline-size: 0;
+}
+
+.rf-presentation__example {
+  flex: 1 1 calc(var(--space-10) * 6.5);
+  min-inline-size: 0;
+}
+
+.rf-presentation__closing {
+  border-block-start: var(--border-width) solid var(--color-border);
+}
+
+.rf-presentation__closing-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-7);
+  align-items: center;
+  justify-content: space-between;
+}
