@@ -272,6 +272,11 @@ O navegador fala só com o Nginx do front, que repassa `/api` e `/health` para a
 URL da API não entra no build: a mesma imagem serve qualquer ambiente, mudando só o destino do proxy por variável de
 ambiente no contêiner.
 
+Como ficou na W6 (22/12/2026): a variável é `RENDE_API_URL`, sem barra final (padrão `http://api:8080`). O Nginx resolve o
+nome a cada 10 segundos, então sobe sem a API e reencontra a API recriada. Um caminho com percent-encoding inválido
+(`/cdi%`), que o Nginx recusa antes de escolher a rota, recebe o app com status 400 e mostra a "Página não encontrada"
+(decisão 3 da spec da W6).
+
 ### D-16 — Entrega igual à da API
 
 - CI em duas camadas (decisão de 03/12/2026). O job `rapido` (formatação, lint, Stylelint, tipos, contrato, Vitest com
@@ -282,12 +287,20 @@ ambiente no contêiner.
   depois do smoke, só na `main`.
 - As mesmas práticas da F8 da API: actions fixadas por SHA, `persist-credentials: false`, permissões mínimas, `zizmor`
   limpo, Dependabot com npm e actions agrupados e sem major automático do Angular.
-- Um `docker-compose.yml` no front sobe PostgreSQL, API (`ghcr.io/.../renda-fixa-api:latest`) e front. É o compose de uso
-  e de smoke da release: segue a `latest`. Não é o `e2e/compose.yml` do ponta a ponta, que fixa a API por SHA no CI do PR
+- Um `docker-compose.yml` no front sobe PostgreSQL, API e front. É o compose de uso e de smoke da release. (A decisão
+  original seguia a API `latest`; **desde 22/12/2026 ele fixa a API pelo SHA**, ver abaixo.) Não é o `e2e/compose.yml` do ponta a ponta, que fixa a API por SHA no CI do PR
   (D-13, revisto em 01/12/2026) e só usa a `latest` no job agendado.
 - Revisto em 15/12/2026 (W5): os jobs do `ci.yml` e o `e2e-latest.yml` baixam os `docs/` da API no SHA lido do
   `e2e/compose.yml` (`scripts/api-sha.mjs`), e o `scripts/project-numbers.mjs` gera os números da Sobre o projeto antes
   do lint, do typecheck, dos testes e do build (`RENDE_API_DOCS`, D-14).
+- Revisto em 22/12/2026 (W6, decisões 1, 4, 5 e 6 da spec):
+  - O `docker-compose.yml` fixa a API **pelo SHA**, o mesmo do `e2e/compose.yml`, e não pela `latest`. A API não aplica
+    migrations ao subir, e a imagem de migração só existe como `<sha>-migrator`: com a API em `latest`, a stack não
+    subiria. O `scripts/api-sha.mjs` falha se os dois arquivos divergirem.
+  - Os números da Sobre o projeto entram prontos no contexto do `docker build`.
+  - O smoke da release são as jornadas J-01 a J-03 contra a imagem publicada. A `latest` recebe o mesmo digest que passou.
+    No PR, o CI constrói a imagem e testa só o que o Nginx entrega e repassa.
+  - Todo merge na `main` gera imagem, sem `paths-ignore`, porque os `docs/` mudam a página Sobre o projeto.
 
 ### D-17 — Processo
 

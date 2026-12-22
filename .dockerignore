@@ -1,0 +1,8 @@
+# Lista de permissão: só entra no contexto o que o `Dockerfile` copia.
+*
+!package*.json
+!angular.json
+!tsconfig*.json
+!src/
+!public/
+!nginx/

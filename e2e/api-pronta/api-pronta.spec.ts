@@ -3,16 +3,16 @@ import { getRates } from '../support/api';
 import { FIXED_DATE } from '../support/e2e-data';
 import { APP_URL } from '../support/servers';
 
-// Projeto `api-pronta` (P11): a stack do `e2e/compose.yml` só serve para os testes depois que a API responde e o Banco
-// Central terminou de importar o CDI e o IPCA do período. Sem isso, os testes seguintes falhariam com um erro de cálculo
-// que não é deles; aqui a falha diz o que faltou.
+// Projeto `api-pronta` (P11): a stack (a do `e2e/compose.yml` ou, no smoke, a do `docker-compose.yml`) só serve para os
+// testes depois que a API responde e o Banco Central terminou de importar o CDI e o IPCA do período. Sem isso, os testes
+// seguintes falhariam com um erro de cálculo que não é deles; aqui a falha diz o que faltou.
 
 const WAIT_MS = 180_000;
 
 test('a API responde em /health pelo servidor do app e importou o CDI e o IPCA do período', async ({ request }) => {
   // Arrange
   test.setTimeout(WAIT_MS + 30_000);
-  const failure = `A importação do Banco Central não terminou em ${String(WAIT_MS / 60_000)} minutos (CDI e IPCA até ${FIXED_DATE}). A API subiu? Confira \`docker compose -f e2e/compose.yml logs api\`.`;
+  const failure = `A importação do Banco Central não terminou em ${String(WAIT_MS / 60_000)} minutos (CDI e IPCA até ${FIXED_DATE}). A API subiu? Confira os logs dela: \`docker compose -f e2e/compose.yml logs api\` ou, no smoke, \`test-results/smoke-compose.log\`.`;
 
   // Act
   await expect

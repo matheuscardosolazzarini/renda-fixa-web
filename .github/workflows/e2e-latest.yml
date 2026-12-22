@@ -3,7 +3,8 @@ name: E2E com a API publicada (latest)
 # O CI do PR roda o ponta a ponta com a imagem da API fixada por SHA (e2e/compose.yml), para ser reproduzível. Este job
 # semanal roda o mesmo ponta a ponta com a `latest`, para pegar a divergência entre o snapshot do contrato
 # (openapi/renda-fixa-api.json) e a API publicada. Se ele falhar sem mudança no front, a API mudou: atualize o snapshot
-# (`npm run api:snapshot` e `npm run api:types`) e troque o SHA do e2e/compose.yml. Decisão de 01/12/2026 (D-05, D-13).
+# (`npm run api:snapshot` e `npm run api:types`) e troque o SHA do
+# e2e/compose.yml e do docker-compose.yml. Decisão de 01/12/2026 (D-05, D-13).
 on:
   schedule:
     # Segunda-feira, 06:00 UTC (03:00 em São Paulo).
@@ -43,9 +44,10 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      # Os números da Sobre o projeto (W5, P2) saem dos ROADMAPs dos dois repositórios. O SHA da API vem do
-      # e2e/compose.yml (um único lugar), e só o `docs/` dela é baixado, nesse SHA, para dentro do workspace. O JSON gerado
-      # entra no build; o `npm run numbers` roda de novo nos pre-hooks (`prebuild`, `prelint`, ...), lendo `RENDE_API_DOCS`.
+      # Os números da Sobre o projeto (W5, P2) saem dos ROADMAPs dos dois repositórios. O SHA da API mora no
+      # e2e/compose.yml e no docker-compose.yml (o api-sha.mjs falha se divergirem), e só o `docs/` dela é baixado, nesse
+      # SHA, para dentro do workspace. O JSON gerado entra no build; o `npm run numbers` roda de novo nos pre-hooks
+      # (`prebuild`, `prelint`, ...), lendo `RENDE_API_DOCS`.
       # Este job testa a imagem `latest`, mas os números não dependem da imagem: os docs são os do SHA do compose, como no CI.
       - name: Ler o SHA da API
         id: api-sha

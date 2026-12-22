@@ -136,11 +136,11 @@ separação do CI em `rapido` e `completo` (D-16).
   - **QA-W3-03** (Baixa): valores de 10 a 11 dígitos (por exemplo R$ 9.999.999.999,99) quebram em três linhas o número dominante em 390 px e a legenda da barra em 1280 px, e com a fonte em 200% rolam na horizontal. São valores irreais para a carteira de uma pessoa (exigem as duas condições juntas: valor de 10 a 11 dígitos e, na rolagem, fonte em 200%); os valores de até sete dígitos não rolam em nenhuma largura.
   - **R-01**: o rótulo "hoje" envelhece com a página aberta na virada do dia (até trocar a data). Caso raro e sem efeito financeiro: os valores vêm da API na data pedida. Recalcular o "hoje" ao voltar o foco para a aba fica para quando houver uso real.
   - **R-02**: duplo clique em "Tentar de novo" dispara uma requisição a mais (a primeira é cancelada pelo `switchMap`). Sem efeito na tela.
-  - **R-05**: (a) caminho com percent-encoding inválido não chega ao app no `serve-static`; em produção depende da hospedagem (fallback para o `index.html` ou 400/404 do servidor), a decidir na W6; (b) o `<input type="date">` mostra `mm/dd/aaaa` conforme o idioma do navegador, não do app (comportamento do navegador).
+  - **R-05**: (a) caminho com percent-encoding inválido não chega ao app no `serve-static`; em produção depende da hospedagem (fallback para o `index.html` ou 400/404 do servidor), a decidir na W6. **Fechado na W6 (22/12/2026):** o Nginx entrega o app com status 400, e a pessoa vê a "Página não encontrada"; (b) o `<input type="date">` mostra `mm/dd/aaaa` conforme o idioma do navegador, não do app (comportamento do navegador).
   - **R-06**: o esqueleto fica 15 s sem mensagem com a API lenta. Aprovado como risco pelo Matheus em 03/12/2026; a frase "está demorando mais que o normal" fica para depois, se a lentidão aparecer no uso.
   - **R-07**: a janela de retentativas (cerca de 2 s) é menor que o reinício de um contêiner da API; quem abre a tela nesse intervalo vê o erro e usa "Tentar de novo".
   - **R-08**: uma taxa com mais de 2 casas (dado de teste da API) aparece com 2 ("12,12% ao ano"). O front não calcula com a taxa; é só formato.
-  - **R-09**: SEO 90 no Lighthouse por falta de `<meta name="description">`. Sem impacto na W3; **fica para a W6** (entrega e publicação).
+  - **R-09**: SEO 90 no Lighthouse por falta de `<meta name="description">`. Sem impacto na W3; **fica para a W6** (entrega e publicação). **Fechado na W6 (22/12/2026):** a frase de abertura da Apresentação, uma só para todas as rotas; SEO 100 no Lighthouse da Apresentação e da Início servidas pela imagem.
 - **R-03** (mensagens de 400 da API com identificador em inglês, id da posição e datas ISO): a parte do front foi tratada (data impossível e id inválido nem chegam à API); a parte da API foi registrada na lacuna **L-07** da `ESPECIFICACAO.md`.
 
 ### W4 — Títulos e aportes
@@ -286,16 +286,35 @@ hover)`. Vale também para as pílulas do filtro da W4 e resolve o `rf-choice` p
 Passos: imagem Nginx com proxy para a API; `docker-compose.yml` com PostgreSQL, API e front; release no GHCR com smoke
 e `latest` só depois dele (D-16); README com o projeto.
 
-- [ ] Um merge na `main` publica a imagem com a tag do SHA e move `latest` só depois do smoke
-- [ ] `docker compose up` sobe a stack completa e as três jornadas passam contra ela
-- [ ] `actionlint` e `zizmor` limpos, actions por SHA, Dependabot configurado
+- [ ] Um merge na `main` publica a imagem com a tag do SHA e move `latest` só depois do smoke: **pendente do primeiro
+  merge**. Marcar com o link do run e o digest igual nas duas tags
+- [x] `docker compose up` sobe a stack completa e as três jornadas passam contra ela: `npm run smoke` com a imagem
+  construída na máquina, J-01 a J-03 contra o `docker-compose.yml`
+- [x] `actionlint` e `zizmor` limpos, actions por SHA, Dependabot configurado: as duas ferramentas rodam no CI
+
+Evidência em `VALIDACAO-W6.md` (22/12/2026, APROVADA na reverificação, com o critério do merge pendente): 1164 testes
+Vitest, 38 de scripts, `test:e2e` 399, `e2e:api` 160, seis smokes verdes em seis, bundle inicial de 102.918 B. A primeira
+verificação reprovou: com a API parada e o endereço dela em cache, o Nginx segurava o pedido por 60 s. Corrigido com
+`proxy_connect_timeout 3s` e teste. Uma das rodadas falhou porque o Banco Central não respondeu em 3 minutos (L-06): pode
+acontecer na release, e "Re-run failed jobs" repete só o que falhou.
 
 Pendência vinda da W5 (P2): o `npm run build` gera os números da Sobre o projeto a partir dos ROADMAPs dos dois
 repositórios (`scripts/project-numbers.mjs`). O build da imagem (`docker build`) precisa dos `docs/` da API, lidos no
 SHA do `e2e/compose.yml` (`RENDE_API_DOCS`), ou do `project-numbers.json` já gerado dentro do contexto do build; sem um
 dos dois, o build da imagem falha. **Parte já fechada (P2, 15/12/2026):** o CI baixa os `docs/` da API no SHA do
-`e2e/compose.yml` e o `scripts/project-numbers.mjs` roda nos pre-hooks. Falta a W6: ainda não há Dockerfile, e o
-`docker build` precisa escolher uma das duas fontes.
+`e2e/compose.yml` e o `scripts/project-numbers.mjs` roda nos pre-hooks. **Fechada na W6 (22/12/2026):** o
+`project-numbers.json` entra pronto no contexto; sem ele, o `docker build` falha dizendo para rodar `npm run numbers`.
+
+Pendências que a W6 deixa (22/12/2026):
+
+- **Tornar o pacote `renda-fixa-web` público no GHCR**, à mão, depois do primeiro merge: ele nasce privado, e até lá o
+  `docker compose up` do README falha para quem não tem login. Conferir com um pull anônimo (`docker logout ghcr.io` e
+  `docker compose pull web`).
+- **Adotar a F16 da API**, logo em seguida (decisão 2 da spec): snapshot do contrato, `fields` do envelope no lugar dos prefixos de mensagem
+  (`investment-field-errors.ts` e `deposit-field-errors.ts`), SHA novo nos dois Composes e o servidor falso do Banco
+  Central no ponta a ponta (`Sgs:BaseUrl`, L-06). Até lá, depois que a F16 for publicada, o `e2e-latest.yml` falha em
+  `taxa-acima-do-teto`, `exclusao` e `falha-parcial`, que comparam os textos antigos. O CI do PR, a release e o Compose não
+  mudam, porque fixam a API pelo SHA da F15.
 
 ## Plano de corte
 
