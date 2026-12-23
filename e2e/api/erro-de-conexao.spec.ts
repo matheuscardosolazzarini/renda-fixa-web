@@ -7,7 +7,7 @@ import { APP_URL } from '../support/servers';
 // T-166: com a rede da API cortada, a Início mostra a mensagem de conexão e "Tentar de novo".
 //
 // A API completa não tem um 400 de "data sem cotação" que se consiga reproduzir (o `reference-date` que o CDI não cobre
-// seria sempre um dado do Banco Central); por isso o estado de erro no navegador é provado cortando a rede com
+// seria sempre um dado das cotações importadas); por isso o estado de erro no navegador é provado cortando a rede com
 // `route.abort()`, que não falsifica valor nenhum. A mensagem que a API manda num 400 é provada pelo T-136 (Vitest).
 
 // O texto é o do DESIGN §7.2 ("Erro de rede"), não o da constante do app: o teste vale também se alguém mudar a constante.

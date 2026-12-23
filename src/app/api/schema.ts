@@ -762,6 +762,7 @@ export interface components {
             readonly success?: boolean;
             readonly message?: string | null;
             data?: components["schemas"]["AssetProjectionResponse"];
+            readonly fields?: string[] | null;
         };
         AssetResponse: {
             /** Format: uuid */
@@ -783,6 +784,7 @@ export interface components {
             readonly success?: boolean;
             readonly message?: string | null;
             data?: components["schemas"]["AssetResponse"];
+            readonly fields?: string[] | null;
         };
         AssetResponseIEnumerableApiResponse: {
             /** Format: int32 */
@@ -790,6 +792,7 @@ export interface components {
             readonly success?: boolean;
             readonly message?: string | null;
             readonly data?: components["schemas"]["AssetResponse"][] | null;
+            readonly fields?: string[] | null;
         };
         AssetSummaryResponse: {
             /** Format: uuid */
@@ -861,6 +864,7 @@ export interface components {
             readonly success?: boolean;
             readonly message?: string | null;
             data?: components["schemas"]["IndexAccumulationResponse"];
+            readonly fields?: string[] | null;
         };
         IndexMonthlyItemResponse: {
             /** Format: date */
@@ -889,6 +893,7 @@ export interface components {
             readonly success?: boolean;
             readonly message?: string | null;
             data?: components["schemas"]["IndexMonthlyVariationResponse"];
+            readonly fields?: string[] | null;
         };
         IndexRateResponse: {
             indexType?: components["schemas"]["IndexType"];
@@ -903,6 +908,7 @@ export interface components {
             readonly success?: boolean;
             readonly message?: string | null;
             readonly data?: components["schemas"]["IndexRateResponse"][] | null;
+            readonly fields?: string[] | null;
         };
         /** @enum {string} */
         IndexType: "PreFixed" | "Cdi" | "Ipca";
@@ -912,6 +918,7 @@ export interface components {
             readonly success?: boolean;
             readonly message?: string | null;
             readonly data?: unknown;
+            readonly fields?: string[] | null;
         };
         PortfolioPositionResponse: {
             projection?: components["schemas"]["PositionProjectionResponse"];
@@ -947,6 +954,7 @@ export interface components {
             readonly success?: boolean;
             readonly message?: string | null;
             data?: components["schemas"]["PortfolioSummaryResponse"];
+            readonly fields?: string[] | null;
         };
         PositionProjectionResponse: {
             /** Format: uuid */
@@ -994,6 +1002,7 @@ export interface components {
             readonly success?: boolean;
             readonly message?: string | null;
             data?: components["schemas"]["PositionProjectionResponse"];
+            readonly fields?: string[] | null;
         };
         PositionResponse: {
             /** Format: uuid */
@@ -1011,6 +1020,7 @@ export interface components {
             readonly success?: boolean;
             readonly message?: string | null;
             data?: components["schemas"]["PositionResponse"];
+            readonly fields?: string[] | null;
         };
         PositionResponseIEnumerableApiResponse: {
             /** Format: int32 */
@@ -1018,6 +1028,7 @@ export interface components {
             readonly success?: boolean;
             readonly message?: string | null;
             readonly data?: components["schemas"]["PositionResponse"][] | null;
+            readonly fields?: string[] | null;
         };
         UpdateAssetRequest: {
             name?: string | null;

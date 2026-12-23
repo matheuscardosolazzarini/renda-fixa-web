@@ -1,7 +1,9 @@
 <h2 #title class="rf-detail-maturity__title">No vencimento</h2>
-@switch (state()) { @case ('error') {
+@switch (state()) { @case ('outOfRange') {
+<rf-notice>{{ outOfRangeNotice }}</rf-notice>
+} @case ('failed') {
 <rf-notice tone="error">
-  {{ errorMessage() }}
+  {{ failedMessage }}
   <button rfNoticeAction rf-button variant="secondary" type="button" (click)="retryReading()">Tentar de novo</button>
 </rf-notice>
 } @case ('loading') {

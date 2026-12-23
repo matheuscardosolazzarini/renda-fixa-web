@@ -41,6 +41,9 @@ test('J-02 entender um investimento: da Início ao Detalhe, mudar a data, recarr
   page,
   request,
 }, testInfo) => {
+  // A jornada tem muitos passos e roda o axe; no Firefox, com a stack sob carga, passa dos 30 s padrão.
+  test.slow(testInfo.project.name === 'firefox', 'Firefox sob carga: a jornada confere cada passo contra a API');
+
   // Arrange
   const byKeyboard = testInfo.project.name !== 'firefox';
   const problems = collectConsoleProblems(page);

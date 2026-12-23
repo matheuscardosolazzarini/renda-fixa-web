@@ -12,24 +12,27 @@ import {
   yearOf,
   type IndexType,
 } from '../support/indices';
-import { collectConsoleProblems } from '../support/navegacao';
+import { expectPeriod } from '../support/indicadores';
+import { collectConsoleProblems, isBrowserLogOf400 } from '../support/navegacao';
 import { APP_URL } from '../support/servers';
 
-// CDI e inflação contra a API de verdade (W5, P10). Nenhuma resposta é inventada (L-06): os períodos abaixo são escolhidos
-// de modo que a própria API produza o corte (CA-22), o período sem cotação (CA-23) e o 400, e cada teste confere antes, com
-// a API, que o período é mesmo o que ele diz ser. Os períodos futuros partem de hoje, para o teste valer em qualquer data.
+// CDI e inflação contra a API de verdade (W5, P10). As cotações vêm do servidor falso do SGS (L-06), mas nenhuma resposta
+// da API é inventada: os períodos abaixo são escolhidos de modo que a própria API produza o corte (CA-22), o período sem
+// cotação (CA-23) e o 400, e cada teste confere antes, com a API, que o período é mesmo o que ele diz ser. Os períodos
+// futuros partem de hoje, para o teste valer em qualquer data.
 
 test.use({ viewport: { width: 1280, height: 900 } });
-
-/** A linha que o navegador escreve no console quando a API responde 400 (um pedido que o teste sabe que falha). */
-function isBrowserLogOf400(problem: string): boolean {
-  return problem.startsWith('Failed to load resource') && problem.includes('status of 400');
-}
 
 const CARD = { Cdi: 'O CDI rendeu', Ipca: 'A inflação foi de' } as const;
 
 function cardOf(page: Page, kind: IndexType): Locator {
   return page.getByRole('group', { name: CARD[kind] });
+}
+
+/** `aaaa-mm` do mês seguinte ao da data; em dezembro, janeiro do ano que vem. Só texto. */
+function nextMonth(date: string): string {
+  const month = Number(date.slice(5, 7));
+  return month === 12 ? `${String(yearOf(date) + 1)}-01` : `${date.slice(0, 4)}-${String(month + 1).padStart(2, '0')}`;
 }
 
 test.describe('T-305 CA-22: período que passa da última cotação', () => {
@@ -99,10 +102,13 @@ test.describe('T-306 CA-23: período só depois da última cotação', () => {
     // Arrange: a API responde 400 em `/accumulated` e 200 sem meses em `/monthly`
     const problems = collectConsoleProblems(page);
     const { from, to } = nextYearPeriod();
+    const apiMessages: string[] = [];
     for (const kind of ['Cdi', 'Ipca'] as const) {
       const accumulated = await readAccumulated(request, kind, from, to);
       const monthly = await readMonthly(request, kind, from, to);
       expect(accumulated.status, `${kind} /accumulated ${from} a ${to}`).toBe(400);
+      expect(accumulated.message, `${kind} /accumulated ${from} a ${to} sem mensagem`).toBeTruthy();
+      apiMessages.push(String(accumulated.message));
       expect(monthly.status, `${kind} /monthly ${from} a ${to}`).toBe(200);
       expect(monthly.data?.months, `${kind} /monthly ${from} a ${to}`).toEqual([]);
     }
@@ -124,7 +130,9 @@ test.describe('T-306 CA-23: período só depois da última cotação', () => {
     await expect(page.getByRole('table')).toHaveCount(0);
     await expect(page.getByText('Ver em tabela')).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await expect(page.getByText('Não há cotação')).toHaveCount(0);
+    for (const message of apiMessages) {
+      await expect(page.getByText(message)).toHaveCount(0);
+    }
     await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0);
     await expectNoViolations(page);
     // O `/accumulated` sem cotação responde 400 de verdade (a tela decide pelo `/monthly` vazio e ignora essa resposta): o
@@ -159,10 +167,11 @@ test.describe('T-306 CA-23: período só depois da última cotação', () => {
     page,
     request,
   }) => {
-    // Arrange: do dia 1 ao dia 28 do mês corrente (o IBGE divulga cada mês no mês seguinte)
+    // Arrange: do dia 1 do mês corrente ao dia 28 do mês seguinte, para o período passar sempre da última cotação do CDI (o
+    // IBGE divulga cada mês no mês seguinte, então nenhum dos dois meses tem IPCA)
     const today = todayInSaoPaulo();
     const from = `${today.slice(0, 8)}01`;
-    const to = `${today.slice(0, 8)}28`;
+    const to = `${nextMonth(today)}-28`;
     const cdi = await readMonthly(request, 'Cdi', from, to);
     test.skip(
       cdi.data === null || cdi.data.months.length === 0,
@@ -181,6 +190,30 @@ test.describe('T-306 CA-23: período só depois da última cotação', () => {
     await expect(page.getByRole('img', { name: /^Gráfico de barras do CDI/ })).toHaveCount(1);
     await expect(page.getByText('Sem barras para este período.')).toHaveCount(1);
     await expect(page.getByRole('alert')).toHaveCount(0);
+  });
+});
+
+test.describe('T-336 "Este ano" em janeiro, antes de o ano ter cotação', () => {
+  test('mostra o estado vazio dos dois indicadores, sem alerta', async ({ page, request }) => {
+    // Arrange: o relógio do navegador em 15 de janeiro do ano que vem; a API continua no dia de hoje
+    const problems = collectConsoleProblems(page);
+    const year = yearOf(todayInSaoPaulo()) + 1;
+    const from = `${String(year)}-01-01`;
+    const to = `${String(year)}-01-15`;
+    await page.clock.setFixedTime(`${to}T12:00:00-03:00`);
+    const requested = page.waitForRequest(/\/api\/Indexes\/Cdi\/monthly\?/);
+
+    // Act
+    await page.goto(`${APP_URL}/cdi-e-inflacao?periodo=este-ano`);
+
+    // Assert: a tela pediu o ano que o relógio do navegador diz
+    const query = new URL((await requested).url()).searchParams;
+    expect({ from: query.get('from'), to: query.get('to') }).toEqual({ from, to });
+    await expect(page.getByRole('radio', { name: 'Este ano' })).toBeChecked();
+    const empty = await expectPeriod(page, request, from, to, true, { allowEmpty: true });
+    expect(empty, 'indicadores sem cotação').toBe(2);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(problems.filter((problem) => !isBrowserLogOf400(problem))).toEqual([]);
   });
 });
 

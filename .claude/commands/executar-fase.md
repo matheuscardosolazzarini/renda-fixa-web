@@ -1,5 +1,5 @@
 ---
-description: Conduz uma fase do front (W1 a W6) do início ao fim, com spec revisada, testes antes do código, revisões e verificação independente.
+description: Conduz uma fase do front (W1 a W7) do início ao fim, com spec revisada, testes antes do código, revisões e verificação independente.
 argument-hint: W1
 ---
 

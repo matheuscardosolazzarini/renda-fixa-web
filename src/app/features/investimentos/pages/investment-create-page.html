@@ -31,7 +31,7 @@
   } @else { @if (errorMessage()) {
   <rf-notice #errorNotice tone="error" focusable>{{ errorMessage() }}</rf-notice>
   }
-  <rf-investment-form [loading]="saving()" (submitted)="create($event)">
+  <rf-investment-form [loading]="saving()" (submitAttempted)="errorMessage.set(null)" (submitted)="create($event)">
     <div class="investment-create-page__intro" form-intro>
       <a class="investment-create-page__back" rf-button variant="link" routerLink="/investimentos">
         ← Meus investimentos

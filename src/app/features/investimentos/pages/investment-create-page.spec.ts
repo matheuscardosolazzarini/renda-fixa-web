@@ -14,7 +14,10 @@ import { InvestmentCreatePage } from './investment-create-page';
 class DestinationPage {}
 
 const ASSET_ID = '24e7dc84-5fd4-4f14-91de-7a2e4156cade';
-const RATE_ERROR = 'Rate deve ser no máximo 500 para títulos indexados a Cdi.';
+const RATE_ERROR = 'A taxa pode ser no máximo 500% do CDI.';
+const DEPOSIT_DATE_ERROR =
+  'A data do depósito precisa estar entre a emissão (01/01/2026) e o vencimento (01/01/2027) do investimento.';
+const NEUTRAL_ERROR = 'Confira e tente de novo.';
 
 describe('InvestmentCreatePage', () => {
   let httpMock: HttpTestingController;
@@ -107,7 +110,7 @@ describe('InvestmentCreatePage', () => {
     const request = httpMock.expectOne('/api/Assets');
 
     // Act
-    request.flush(errorEnvelope(400, RATE_ERROR), { status: 400, statusText: 'Bad Request' });
+    request.flush(errorEnvelope(400, RATE_ERROR, ['rate']), { status: 400, statusText: 'Bad Request' });
     await settle(harness);
 
     // Assert
@@ -116,6 +119,94 @@ describe('InvestmentCreatePage', () => {
     expect(text(root.querySelector('.rf-field__error'))).toBe(RATE_ERROR);
     expect(field(root, 'Como você quer chamar este investimento').value).toBe('Reserva');
     expect(document.activeElement).toBe(field(root, 'Quanto do CDI, em % do CDI'));
+  });
+
+  async function refuseCreation(fields: readonly string[]): Promise<HTMLElement> {
+    const { harness, root } = await open();
+    await fillValidForm(harness, root);
+    root.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    await settle(harness);
+    httpMock
+      .expectOne('/api/Assets')
+      .flush(errorEnvelope(400, NEUTRAL_ERROR, fields), { status: 400, statusText: 'Bad Request' });
+    await settle(harness);
+    return root;
+  }
+
+  function shownErrors(root: HTMLElement): string[] {
+    return Array.from(root.querySelectorAll('.rf-field__error, .rf-choice__error')).map((error) => text(error));
+  }
+
+  it.each(['name', 'issuer', 'rate', 'issueDate', 'maturityDate'])(
+    'T-330 mostra o 400 no campo %s indicado por fields, com foco e aria-invalid',
+    async (name) => {
+      // Arrange e Act
+      const root = await refuseCreation([name]);
+
+      // Assert
+      const input = root.querySelector<HTMLInputElement>(`input[data-field="${name}"]`);
+      expect(input?.getAttribute('aria-invalid')).toBe('true');
+      expect(text(input?.closest('rf-field')?.querySelector('.rf-field__error') ?? null)).toBe(NEUTRAL_ERROR);
+      expect(shownErrors(root)).toEqual([NEUTRAL_ERROR]);
+      expect(document.activeElement).toBe(input);
+      expect(text(root.querySelector('[role="alert"]'))).toBe('');
+    },
+  );
+
+  it.each([
+    ['assetType', 'Tipo'],
+    ['indexType', 'Como ele rende'],
+  ])('T-330 mostra o 400 no grupo %s indicado por fields, com foco e aria-invalid', async (name, legend) => {
+    // Arrange e Act
+    const root = await refuseCreation([name]);
+
+    // Assert
+    const group = Array.from(root.querySelectorAll('rf-choice')).find(
+      (choice) => text(choice.querySelector('legend')) === legend,
+    );
+    const checked = group?.querySelector<HTMLInputElement>('input[type="radio"]:checked');
+    expect(checked?.getAttribute('aria-invalid')).toBe('true');
+    expect(text(group?.querySelector('.rf-choice__error') ?? null)).toBe(NEUTRAL_ERROR);
+    expect(shownErrors(root)).toEqual([NEUTRAL_ERROR]);
+    expect(document.activeElement).toBe(checked);
+    expect(text(root.querySelector('[role="alert"]'))).toBe('');
+  });
+
+  it.each([[[]], [['rate', 'assetId']]])(
+    'T-330 leva o 400 ao aviso do topo quando fields não aponta só campos da tela (%j)',
+    async (fields) => {
+      // Arrange e Act
+      const root = await refuseCreation(fields);
+
+      // Assert
+      expect(text(root.querySelector('[role="alert"]'))).toBe(NEUTRAL_ERROR);
+      expect(shownErrors(root)).toEqual([]);
+      expect(document.activeElement).toBe(root.querySelector('[role="alert"]'));
+    },
+  );
+
+  it('o envio que para na validação local limpa o aviso do topo da tentativa anterior', async () => {
+    // Arrange
+    const { harness, root } = await open();
+    await fillValidForm(harness, root);
+    root.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    await settle(harness);
+    httpMock.expectOne('/api/Assets').flush(errorEnvelope(500, 'Falha'), { status: 500, statusText: 'Server Error' });
+    await settle(harness);
+    expect(root.querySelector('[role="alert"]')).not.toBeNull();
+    const name = field(root, 'Como você quer chamar este investimento');
+    name.value = '';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+
+    // Act
+    root.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    await settle(harness);
+
+    // Assert
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(name.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(name);
+    httpMock.expectNone('/api/Assets');
   });
 
   it('T-208 limpa e foca o aviso do topo para erro geral e anuncia novamente erro repetido', async () => {
@@ -206,7 +297,7 @@ describe('InvestmentCreatePage', () => {
     await settle(harness);
     httpMock
       .expectOne('/api/Positions')
-      .flush(errorEnvelope(400, 'Data de aporte inválida.'), { status: 400, statusText: 'Bad Request' });
+      .flush(errorEnvelope(400, DEPOSIT_DATE_ERROR, ['applicationDate']), { status: 400, statusText: 'Bad Request' });
     await settle(harness);
 
     // Act
@@ -218,7 +309,7 @@ describe('InvestmentCreatePage', () => {
     // Assert
     expect(text(root.querySelector('h1'))).toBe('Investimento salvo');
     expect(text(root.querySelector('[role="alert"]'))).toContain(
-      'O investimento foi salvo, mas o depósito não. Data de aporte inválida. Registre o depósito de novo.',
+      `O investimento foi salvo, mas o depósito não. ${DEPOSIT_DATE_ERROR} Registre o depósito de novo.`,
     );
     const depositUrl = new URL(depositLink?.getAttribute('href') ?? '', 'http://x');
     expect(depositUrl.pathname).toBe('/depositos/novo');
@@ -285,9 +376,10 @@ describe('InvestmentCreatePage', () => {
     await settle(harness);
 
     // Act
-    httpMock
-      .expectOne('/api/Positions')
-      .flush(errorEnvelope(404, 'Não encontrado'), { status: 404, statusText: 'Not Found' });
+    httpMock.expectOne('/api/Positions').flush(errorEnvelope(404, 'Não encontramos este investimento.', ['assetId']), {
+      status: 404,
+      statusText: 'Not Found',
+    });
     await settle(harness);
 
     // Assert
@@ -336,9 +428,15 @@ describe('InvestmentCreatePage', () => {
     if (failure === 'connection') {
       request.error(new ProgressEvent('error'), { status: 0 });
     } else if (failure === 'not-found') {
-      request.flush(errorEnvelope(404, 'Não encontrado'), { status: 404, statusText: 'Not Found' });
+      request.flush(errorEnvelope(404, 'Não encontramos este investimento.', ['assetId']), {
+        status: 404,
+        statusText: 'Not Found',
+      });
     } else {
-      request.flush(errorEnvelope(400, 'Data de aporte inválida.'), { status: 400, statusText: 'Bad Request' });
+      request.flush(errorEnvelope(400, DEPOSIT_DATE_ERROR, ['applicationDate']), {
+        status: 400,
+        statusText: 'Bad Request',
+      });
     }
     await settle(harness);
   }

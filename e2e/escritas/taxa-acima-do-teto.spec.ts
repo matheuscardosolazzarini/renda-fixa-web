@@ -27,6 +27,6 @@ test('T-239 apresenta no campo da taxa a resposta real da API para 600% do CDI',
   const describedBy = (await rate.getAttribute('aria-describedby')) ?? '';
   const errorId = describedBy.split(' ').find((id) => id.endsWith('-error'));
   if (!errorId) throw new Error('O campo da taxa não apontou para a mensagem de erro.');
-  await expect(page.locator(`#${errorId}`)).toHaveText('Rate deve ser no máximo 500 para títulos indexados a Cdi.');
+  await expect(page.locator(`#${errorId}`)).toHaveText('A taxa pode ser no máximo 500% do CDI.');
   expect((await getAssets(request)).some((asset) => asset.name === name)).toBe(false);
 });

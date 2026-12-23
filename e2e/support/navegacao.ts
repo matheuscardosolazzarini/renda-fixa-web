@@ -24,6 +24,11 @@ export function collectConsoleProblems(page: Page): string[] {
   return problems;
 }
 
+/** A linha que o navegador escreve no console quando a API responde 400 (um pedido que o teste sabe que falha). */
+export function isBrowserLogOf400(problem: string): boolean {
+  return problem.startsWith('Failed to load resource') && problem.includes('status of 400');
+}
+
 /**
  * Leva o foco ao elemento só com a tecla Tab, como quem usa o teclado: aperta Tab, a partir de onde o foco está, até ele chegar nele. Falha se não
  * chegar em `limit` toques, o que também prova que o elemento está na ordem de foco.

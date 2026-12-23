@@ -388,7 +388,7 @@ describe('InvestmentDetailPage', () => {
     });
   });
 
-  describe('vencimento (CA-14, T-141 a T-144)', () => {
+  describe('vencimento (CA-14, T-141 a T-143 e T-333)', () => {
     it('T-141 pede a projeção do vencimento com referenceDate igual ao maturityDate assim que o investimento chega, sem esperar a de hoje', async () => {
       // Arrange
       const { harness } = await open(`/investimentos/${ASSET_ID}`);
@@ -507,47 +507,78 @@ describe('InvestmentDetailPage', () => {
       expect(text(root)).not.toContain('Venceu em');
     });
 
-    it('T-144 400 só na projeção do vencimento: erro no cartão com "Tentar de novo" próprio, e o resto da tela continua', async () => {
-      // Arrange
-      const { harness, root } = await open(`/investimentos/${ASSET_ID}`);
+    const OUT_OF_RANGE = 'Este investimento vence depois do período que conseguimos calcular.';
+    const FAILED = 'Não conseguimos calcular o valor no vencimento.';
+    /** Uma mensagem que não diz qual é o caso: o cartão só pode decidir por `status` e `fields`. */
+    const API_MESSAGE = 'Mensagem de exemplo da API.';
+
+    /** O investimento e a projeção de hoje chegam; a do vencimento fica pendente. */
+    async function openAwaitingMaturity(): Promise<{ harness: RouterTestingHarness; root: HTMLElement }> {
+      const opened = await open(`/investimentos/${ASSET_ID}`);
       assetRequest().flush(successEnvelope(exampleAsset()));
       projectionRequest(null).flush(successEnvelope(exampleAssetProjectionWithTwoDeposits()));
-      await settle(harness);
-      const message = 'Não há cotação do CDI para 01/06/2027.';
+      await settle(opened.harness);
+      return opened;
+    }
+
+    function failWith(request: TestRequest, status: number, fields: readonly string[] = []): void {
+      request.flush(errorEnvelope(status, API_MESSAGE, fields), { status, statusText: 'Erro' });
+    }
+
+    function cardButtons(root: HTMLElement): string[] {
+      return Array.from(maturityCard(root)?.querySelectorAll('button') ?? []).map((button) => text(button));
+    }
+
+    it('T-333 400 com referenceDate em fields: o cartão diz que vence depois do período, sem alerta nem botão', async () => {
+      // Arrange
+      const { harness, root } = await openAwaitingMaturity();
 
       // Act
       const [maturity] = maturityRequests();
-      maturity.flush(errorEnvelope(400, message), { status: 400, statusText: 'Bad Request' });
+      failWith(maturity, 400, ['referenceDate']);
+      await settle(harness);
+
+      // Assert: aviso de informação com o texto exato, e o resto da tela continua
+      const card = maturityCard(root);
+      const notice = card?.querySelector('rf-notice') ?? null;
+      expect(text(notice)).toBe(OUT_OF_RANGE);
+      expect(notice?.classList).toContain('rf-notice--info');
+      expect(card?.querySelector('[role="alert"]')).toBeNull();
+      expect(cardButtons(root)).toEqual([]);
+      expect(card?.querySelector('rf-amount')).toBeNull();
+      expect(text(card)).not.toContain(API_MESSAGE);
+      expect(root.querySelector('rf-detail-projection-chart')).toBeNull();
+      expect(spoken(heroAmount(root))).toBe(money('1.587,71'));
+      expect(rows(root)).toHaveLength(2);
+    });
+
+    it.each([
+      { caso: '400 sem campo', status: 400, fields: [] },
+      { caso: '400 com outro campo', status: 400, fields: ['id'] },
+      { caso: '404, mesmo com referenceDate em fields', status: 404, fields: ['referenceDate'] },
+      { caso: '500', status: 500, fields: [] },
+    ])('T-333 $caso: o cartão diz que não conseguiu calcular, com "Tentar de novo"', async ({ status, fields }) => {
+      // Arrange
+      const { harness, root } = await openAwaitingMaturity();
+
+      // Act
+      const [maturity] = maturityRequests();
+      failWith(maturity, status, fields);
       await settle(harness);
 
       // Assert
       const card = maturityCard(root);
-      expect(text(card?.querySelector('[role="alert"]') ?? null)).toBe(message);
+      expect(text(card?.querySelector('[role="alert"]') ?? null)).toBe(FAILED);
+      expect(cardButtons(root)).toEqual(['Tentar de novo']);
       expect(card?.querySelector('rf-amount')).toBeNull();
+      expect(text(card)).not.toContain(API_MESSAGE);
+      expect(root.querySelector('rf-detail-projection-chart')).toBeNull();
       expect(spoken(heroAmount(root))).toBe(money('1.587,71'));
-      expect(rows(root)).toHaveLength(2);
-
-      // Act: o "Tentar de novo" do cartão pede só a projeção do vencimento
-      const retry = Array.from(card?.querySelectorAll('button') ?? []).find(
-        (button) => text(button) === 'Tentar de novo',
-      );
-      retry?.click();
-      await settle(harness);
-
-      // Assert
-      httpMock.expectNone(ASSET_URL);
-      const [again] = maturityRequests();
-      again.flush(successEnvelope(exampleMaturityProjection()));
-      await settle(harness);
-      expect(spoken(maturityCard(root)?.querySelector('rf-amount'))).toBe(`cerca de ${money('1.673,40')}`);
     });
 
-    it('R-04 erro de conexão só na projeção do vencimento: o cartão diz que não conseguiu calcular o valor no vencimento', async () => {
+    it('T-333 sem conexão (R-04): o cartão diz que não conseguiu calcular, com "Tentar de novo"', async () => {
       // Arrange
-      const { harness, root } = await open(`/investimentos/${ASSET_ID}`);
-      assetRequest().flush(successEnvelope(exampleAsset()));
-      projectionRequest(null).flush(successEnvelope(exampleAssetProjectionWithTwoDeposits()));
-      await settle(harness);
+      const { harness, root } = await openAwaitingMaturity();
 
       // Act
       const [maturity] = maturityRequests();
@@ -556,11 +587,56 @@ describe('InvestmentDetailPage', () => {
 
       // Assert: texto próprio do cartão, não o da lista de investimentos; o resto da tela continua
       const card = maturityCard(root);
-      expect(text(card?.querySelector('[role="alert"]') ?? null)).toBe(
-        'Não conseguimos calcular o valor no vencimento.',
-      );
+      expect(text(card?.querySelector('[role="alert"]') ?? null)).toBe(FAILED);
+      expect(cardButtons(root)).toEqual(['Tentar de novo']);
       expect(text(card)).not.toContain('seus investimentos');
       expect(spoken(heroAmount(root))).toBe(money('1.587,71'));
+    });
+
+    it('T-333 "Tentar de novo" repete só o vencimento e leva o foco ao título do cartão', async () => {
+      // Arrange
+      const { harness, root } = await openAwaitingMaturity();
+      const [maturity] = maturityRequests();
+      failWith(maturity, 500);
+      await settle(harness);
+
+      const firstAlert = maturityCard(root)?.querySelector('[role="alert"]');
+
+      // Act
+      maturityCard(root)?.querySelector<HTMLButtonElement>('button')?.click();
+      await settle(harness);
+
+      // Assert: só a projeção do vencimento é pedida de novo
+      expect(document.activeElement).toBe(maturityCard(root)?.querySelector('h2'));
+      httpMock.expectNone(ASSET_URL);
+      expect(httpMock.match((req) => req.url === PROJECTION_URL && !req.params.has('referenceDate'))).toHaveLength(0);
+      const again = maturityRequests();
+      expect(again).toHaveLength(1);
+
+      // Assert: com a resposta presa, o cartão está carregando, sem o alerta anterior nem o botão
+      expect(text(maturityCard(root))).toContain('Carregando o valor no vencimento');
+      expect(maturityCard(root)?.querySelector('rf-skeleton')).not.toBeNull();
+      expect(maturityCard(root)?.querySelector('[role="alert"]')).toBeNull();
+      expect(cardButtons(root)).toEqual([]);
+
+      // Act: a segunda tentativa também falha
+      failWith(again[0], 500);
+      await settle(harness);
+
+      // Assert: o alerta nasce de novo, para o leitor de tela anunciar, e o foco continua no título do cartão
+      const secondAlert = maturityCard(root)?.querySelector('[role="alert"]') ?? null;
+      expect(text(secondAlert)).toBe(FAILED);
+      expect(secondAlert).not.toBe(firstAlert);
+      expect(document.activeElement).toBe(maturityCard(root)?.querySelector('h2'));
+
+      // Act: a terceira responde
+      maturityCard(root)?.querySelector<HTMLButtonElement>('button')?.click();
+      await settle(harness);
+      maturityRequests()[0].flush(successEnvelope(exampleMaturityProjection()));
+      await settle(harness);
+
+      // Assert
+      expect(spoken(maturityCard(root)?.querySelector('rf-amount'))).toBe(`cerca de ${money('1.673,40')}`);
     });
 
     it('enquanto o vencimento carrega, o cartão mostra o esqueleto e o resto da tela já aparece', async () => {
@@ -1038,7 +1114,7 @@ describe('InvestmentDetailPage', () => {
     it('I1b não reserva o cabeçalho do investimento quando a página é um 404', async () => {
       // Arrange
       const { harness, root } = await open(`/investimentos/${ASSET_ID}`);
-      const notFound = errorEnvelope(404, `Título com id ${ASSET_ID} não encontrado.`);
+      const notFound = errorEnvelope(404, 'Não encontramos este investimento.');
 
       // Act
       assetRequest().flush(notFound, { status: 404, statusText: 'Not Found' });
@@ -1095,7 +1171,7 @@ describe('InvestmentDetailPage', () => {
       // Arrange
       const { harness, root } = await open(`/investimentos/${ASSET_ID}`);
       const before = root.querySelector('h1');
-      const notFound = errorEnvelope(404, `Título com id ${ASSET_ID} não encontrado.`);
+      const notFound = errorEnvelope(404, 'Não encontramos este investimento.');
 
       // Act
       assetRequest().flush(notFound, { status: 404, statusText: 'Not Found' });
@@ -1149,7 +1225,8 @@ describe('InvestmentDetailPage', () => {
   });
 
   describe('erro de leitura (CA-05, T-145)', () => {
-    const MESSAGE = 'Não há cotação do CDI para 02/11/2026. Escolha outra data.';
+    const MESSAGE =
+      'Não foi possível calcular o investimento "Reserva". Não temos a cotação do CDI de 30/10/2026. Escolha uma data até esse dia.';
 
     function failWith400(request: TestRequest): void {
       request.flush(errorEnvelope(400, MESSAGE), { status: 400, statusText: 'Bad Request' });
@@ -1256,6 +1333,95 @@ describe('InvestmentDetailPage', () => {
 
       // Assert
       expect(text(root.querySelector('[role="alert"]'))).toBe(MESSAGE);
+    });
+
+    it('"Tentar de novo" com a resposta presa mostra o esqueleto, sem alerta nem botão; a segunda falha cria um alerta novo', async () => {
+      // Arrange
+      const { harness, root } = await openWithFailedToday(`/investimentos/${ASSET_ID}`);
+      const heading = root.querySelector('h1');
+      const input = dateInput(root);
+      const firstAlert = root.querySelector('[role="alert"]');
+
+      // Act
+      const retry = buttonNamed(root, 'Tentar de novo');
+      retry?.focus();
+      retry?.click();
+      await settle(harness);
+
+      // Assert: enquanto relê, só o esqueleto; o título e o seletor são os mesmos, e o foco fica no título
+      const expectLoading = (): void => {
+        expect(root.querySelector('rf-detail-skeleton')).not.toBeNull();
+        expect(root.querySelector('[role="alert"]')).toBeNull();
+        expect(buttonNamed(root, 'Tentar de novo')).toBeUndefined();
+        expect(root.querySelector('h1')).toBe(heading);
+        expect(dateInput(root)).toBe(input);
+        expect(document.activeElement).toBe(heading);
+      };
+      expectLoading();
+
+      // Act: só o investimento responde
+      assetRequest().flush(successEnvelope(exampleAsset()));
+      await settle(harness);
+      maturityRequests();
+
+      // Assert
+      expectLoading();
+
+      // Act: a projeção falha de novo
+      failWith400(projectionRequest(null));
+      await settle(harness);
+
+      // Assert: um alerta novo, para o leitor de tela anunciar
+      const secondAlert = root.querySelector('[role="alert"]');
+      expect(text(secondAlert)).toBe(MESSAGE);
+      expect(secondAlert).not.toBe(firstAlert);
+      expect(document.activeElement).toBe(heading);
+
+      // Act: a terceira responde
+      buttonNamed(root, 'Tentar de novo')?.click();
+      await settle(harness);
+      assetRequest().flush(successEnvelope(exampleAsset()));
+      projectionRequest(null).flush(successEnvelope(exampleAssetProjectionWithTwoDeposits()));
+      await settle(harness);
+      maturityRequests().forEach((request) => {
+        request.flush(successEnvelope(exampleMaturityProjection()));
+      });
+      await settle(harness);
+
+      // Assert
+      expect(spoken(heroAmount(root))).toBe(money('1.587,71'));
+      expect(root.querySelector('[role="alert"]')).toBeNull();
+      expect(root.querySelector('h1')).toBe(heading);
+      expect(dateInput(root)).toBe(input);
+      expect(document.activeElement).toBe(heading);
+    });
+
+    it('com as duas leituras em erro, o alerta só volta quando nenhuma está a caminho', async () => {
+      // Arrange
+      const { harness, root } = await open(`/investimentos/${ASSET_ID}`);
+      assetRequest().error(new ProgressEvent('error'));
+      projectionRequest(null).error(new ProgressEvent('error'));
+      await settle(harness);
+      buttonNamed(root, 'Tentar de novo')?.click();
+      await settle(harness);
+
+      // Act: o investimento falha de novo, com a projeção ainda presa
+      assetRequest().error(new ProgressEvent('error'));
+      await settle(harness);
+
+      // Assert
+      expect(root.querySelector('rf-detail-skeleton')).not.toBeNull();
+      expect(root.querySelector('[role="alert"]')).toBeNull();
+      expect(buttonNamed(root, 'Tentar de novo')).toBeUndefined();
+
+      // Act
+      projectionRequest(null).error(new ProgressEvent('error'));
+      await settle(harness);
+
+      // Assert
+      expect(text(root.querySelector('[role="alert"]'))).toBe(
+        'Não conseguimos carregar seus investimentos. Seus dados continuam salvos.',
+      );
     });
 
     it('anuncia "Valores de dd/mm/aaaa" quando "Tentar de novo" dá certo', async () => {

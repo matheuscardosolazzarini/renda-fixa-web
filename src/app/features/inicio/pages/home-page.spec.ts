@@ -744,7 +744,8 @@ describe('HomePage', () => {
   });
 
   describe('erro (CA-05, T-136, T-137)', () => {
-    const MESSAGE = 'Não há cotação do CDI para 02/11/2026. Escolha outra data.';
+    const MESSAGE =
+      'Não foi possível calcular o investimento "Reserva". Não temos a cotação do CDI de 30/10/2026. Escolha uma data até esse dia.';
 
     function failWith400(request: TestRequest): void {
       request.flush(errorEnvelope(400, MESSAGE), { status: 400, statusText: 'Bad Request' });

@@ -38,7 +38,10 @@ const SCREENS: readonly Screen[] = [
     name: 'CDI e inflação de "Este ano"',
     open: async (page) => {
       await page.goto(`${APP_URL}/cdi-e-inflacao?periodo=este-ano`);
-      await expect(page.getByRole('img', { name: /^Gráfico de barras do CDI/ })).toBeVisible({ timeout: 15_000 });
+      // Nos primeiros dias de janeiro o ano ainda não tem CDI: a seção mostra a frase do vazio.
+      const section = page.getByRole('region', { name: 'CDI mês a mês' });
+      const chart = section.getByRole('img', { name: /^Gráfico de barras do CDI/ });
+      await expect(chart.or(section.getByText('Sem barras para este período.'))).toBeVisible({ timeout: 15_000 });
       await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     },
   },

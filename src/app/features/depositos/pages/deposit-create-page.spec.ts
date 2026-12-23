@@ -15,7 +15,10 @@ class DetailStub {}
 const ASSET_ID = '24e7dc84-5fd4-4f14-91de-7a2e4156cade';
 const ASSETS_PATH = '/api/Assets';
 const POSITIONS_PATH = '/api/Positions';
-const RN05_MESSAGE = 'ApplicationDate deve estar entre a emissão e o vencimento do título.';
+const RN05_MESSAGE =
+  'A data do depósito precisa estar entre a emissão (01/06/2026) e o vencimento (01/06/2027) do investimento.';
+const NOT_FOUND_ERROR = 'Não encontramos este investimento.';
+const NEUTRAL_ERROR = 'Confira e tente de novo.';
 
 function text(element: Element | null | undefined): string {
   return (element?.textContent ?? '').replace(/[ \t\r\n]+/g, ' ').trim();
@@ -177,7 +180,7 @@ describe('DepositCreatePage', () => {
     httpMock.expectNone(POSITIONS_PATH);
   });
 
-  it('T-230 valida a data depois do vencimento, associa 400 da API e revalida ao trocar o investimento', async () => {
+  it('T-230 T-332 valida a data depois do vencimento, associa 400 da API e revalida ao trocar o investimento', async () => {
     // Arrange
     const { harness, root } = await open(`/depositos/novo?investimento=${ASSET_ID}&dataDoDeposito=2028-08-21`);
     assetsRequest().flush(
@@ -205,14 +208,14 @@ describe('DepositCreatePage', () => {
     await settle(harness);
     expect(fieldError(root, 'applicationDate')).toBeNull();
 
-    // Act: mensagem conhecida da API no campo da data
+    // Act: a RN-05 da API, apontada por fields, vai ao campo da data
     select.value = ASSET_ID;
     select.dispatchEvent(new Event('input', { bubbles: true }));
     select.dispatchEvent(new Event('change', { bubbles: true }));
     fill(field(root, 'Data do depósito'), '2026-11-03');
     fill(field(root, 'Valor, em reais'), '10,00');
     await submit(root, harness);
-    httpMock.expectOne(POSITIONS_PATH).flush(errorEnvelope(400, RN05_MESSAGE), {
+    httpMock.expectOne(POSITIONS_PATH).flush(errorEnvelope(400, RN05_MESSAGE, ['applicationDate']), {
       status: 400,
       statusText: 'Bad Request',
     });
@@ -220,6 +223,195 @@ describe('DepositCreatePage', () => {
 
     // Assert
     expect(text(fieldError(root, 'applicationDate'))).toBe(RN05_MESSAGE);
+  });
+
+  async function refuseDeposit(
+    status: number,
+    fields: readonly string[],
+    message = NEUTRAL_ERROR,
+  ): Promise<{ harness: RouterTestingHarness; root: HTMLElement }> {
+    const result = await open(`/depositos/novo?investimento=${ASSET_ID}`);
+    await loadAsset(result.harness, result.root);
+    fill(field(result.root, 'Valor, em reais'), '10,00');
+    fill(field(result.root, 'Data do depósito'), '2026-11-03');
+    await submit(result.root, result.harness);
+    httpMock.expectOne(POSITIONS_PATH).flush(errorEnvelope(status, message, fields), { status, statusText: 'Error' });
+    await settle(result.harness);
+    return result;
+  }
+
+  function control(root: HTMLElement, fieldName: string): HTMLElement | null {
+    return root.querySelector<HTMLElement>(`[data-field="${fieldName}"]`);
+  }
+
+  it.each(['assetId', 'investedAmount', 'applicationDate'])(
+    'T-332 mostra o 400 no campo %s indicado por fields, com foco e aria-invalid',
+    async (name) => {
+      // Arrange e Act
+      const { root } = await refuseDeposit(400, [name]);
+
+      // Assert
+      expect(control(root, name)?.getAttribute('aria-invalid')).toBe('true');
+      expect(text(fieldError(root, name))).toBe(NEUTRAL_ERROR);
+      expect(root.querySelectorAll('.rf-field__error')).toHaveLength(1);
+      expect(document.activeElement).toBe(control(root, name));
+      expect(text(root.querySelector('[role="alert"]'))).toBe('');
+    },
+  );
+
+  it('T-332 mostra a mensagem em todos os campos de fields, com o foco no primeiro da tela', async () => {
+    // Arrange e Act
+    const { root } = await refuseDeposit(400, ['applicationDate', 'investedAmount']);
+
+    // Assert
+    expect(text(fieldError(root, 'investedAmount'))).toBe(NEUTRAL_ERROR);
+    expect(text(fieldError(root, 'applicationDate'))).toBe(NEUTRAL_ERROR);
+    expect(document.activeElement).toBe(control(root, 'investedAmount'));
+  });
+
+  it('T-332 trocar o investimento limpa o erro dele e o da data', async () => {
+    // Arrange
+    const { harness, root } = await refuseDeposit(400, ['assetId', 'applicationDate']);
+    const select = root.querySelector<HTMLSelectElement>('select');
+    if (!select) throw new Error('Seletor de investimento não encontrado');
+    expect(text(fieldError(root, 'assetId'))).toBe(NEUTRAL_ERROR);
+
+    // Act
+    select.dispatchEvent(new Event('input', { bubbles: true }));
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(harness);
+
+    // Assert
+    expect(fieldError(root, 'assetId')).toBeNull();
+    expect(fieldError(root, 'applicationDate')).toBeNull();
+  });
+
+  it('T-332 no 404 do POST, que traz assetId em fields, mostra o aviso do topo e não marca o campo', async () => {
+    // Arrange e Act
+    const { root } = await refuseDeposit(404, ['assetId'], NOT_FOUND_ERROR);
+
+    // Assert
+    expect(text(root.querySelector('[role="alert"]'))).toBe(
+      'Este investimento não existe mais. Ele pode ter sido excluído em outra aba.',
+    );
+    expect(root.querySelectorAll('.rf-field__error')).toHaveLength(0);
+  });
+
+  it.each([[[]], [['investedAmount', 'referenceDate']]])(
+    'T-332 leva o 400 ao aviso do topo quando fields não aponta só campos da tela (%j)',
+    async (fields) => {
+      // Arrange e Act
+      const { root } = await refuseDeposit(400, fields);
+
+      // Assert
+      expect(text(root.querySelector('[role="alert"]'))).toBe(NEUTRAL_ERROR);
+      expect(root.querySelectorAll('.rf-field__error')).toHaveLength(0);
+    },
+  );
+
+  /** O que o leitor de tela encontra no instante em que o foco chega a um campo. */
+  function watchFocus(root: HTMLElement): { target: Element; invalid: string | null; description: string }[] {
+    const seen: { target: Element; invalid: string | null; description: string }[] = [];
+    root.addEventListener('focusin', (event) => {
+      const target = event.target as HTMLElement;
+      const ids = (target.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id !== '');
+      seen.push({
+        target,
+        invalid: target.getAttribute('aria-invalid'),
+        description: ids.map((id) => text(root.querySelector(`#${id}`))).join(' '),
+      });
+    });
+    return seen;
+  }
+
+  it('o campo recusado pela API já está marcado e descrito quando recebe o foco', async () => {
+    // Arrange
+    const { harness, root } = await open(`/depositos/novo?investimento=${ASSET_ID}`);
+    await loadAsset(harness, root);
+    fill(field(root, 'Valor, em reais'), '10,00');
+    fill(field(root, 'Data do depósito'), '2026-11-03');
+    await submit(root, harness);
+    const seen = watchFocus(root);
+
+    // Act
+    httpMock
+      .expectOne(POSITIONS_PATH)
+      .flush(errorEnvelope(400, NEUTRAL_ERROR, ['investedAmount']), { status: 400, statusText: 'Bad Request' });
+    await settle(harness);
+
+    // Assert
+    const amount = seen.find((item) => item.target === control(root, 'investedAmount'));
+    expect(amount?.invalid).toBe('true');
+    expect(amount?.description).toContain(NEUTRAL_ERROR);
+  });
+
+  it('no envio recusado pela validação local, o campo já está marcado e descrito quando recebe o foco', async () => {
+    // Arrange
+    const { harness, root } = await open(`/depositos/novo?investimento=${ASSET_ID}`);
+    await loadAsset(harness, root);
+    fill(field(root, 'Valor, em reais'), '10,00');
+    const seen = watchFocus(root);
+
+    // Act: sem o `detectChanges()` do `submit()`, que renderizaria o erro antes do foco, coisa que o navegador não faz
+    root.querySelector('form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await harness.fixture.whenStable();
+
+    // Assert
+    expect(seen).toHaveLength(1);
+    expect(seen[0].target).toBe(control(root, 'applicationDate'));
+    expect(seen[0].invalid).toBe('true');
+    expect(seen[0].description).toContain('Preencha a data.');
+  });
+
+  it('o envio que para na validação local limpa o aviso do topo da tentativa anterior', async () => {
+    // Arrange
+    const { harness, root } = await refuseDeposit(429, []);
+    expect(root.querySelector('[role="alert"]')).not.toBeNull();
+    fill(field(root, 'Valor, em reais'), '');
+
+    // Act
+    await submit(root, harness);
+
+    // Assert
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(fieldError(root, 'investedAmount')).not.toBeNull();
+    httpMock.expectNone(POSITIONS_PATH);
+  });
+
+  it('QA-W7-08 trocar o investimento limpa o aviso do topo da tentativa anterior', async () => {
+    // Arrange: o 404 de um investimento excluído em outra aba
+    const { harness, root } = await open(`/depositos/novo?investimento=${ASSET_ID}`);
+    const otherId = '45e7dc84-5fd4-4f14-91de-7a2e4156cade';
+    assetsRequest().flush(successEnvelope([exampleAsset(), { ...exampleAsset(), id: otherId, name: 'Outro' }]));
+    await settle(harness);
+    fill(field(root, 'Valor, em reais'), '10,00');
+    fill(field(root, 'Data do depósito'), '2026-11-03');
+    await submit(root, harness);
+    httpMock
+      .expectOne(POSITIONS_PATH)
+      .flush(errorEnvelope(404, NOT_FOUND_ERROR, ['assetId']), { status: 404, statusText: 'Not Found' });
+    await settle(harness);
+
+    // Act: mexer no valor e na data não limpa o aviso, que fala do investimento
+    fill(field(root, 'Valor, em reais'), '20,00');
+    fill(field(root, 'Data do depósito'), '2026-11-04');
+    await settle(harness);
+
+    // Assert
+    expect(root.querySelector('[role="alert"]')).not.toBeNull();
+
+    // Act
+    const select = root.querySelector<HTMLSelectElement>('select');
+    if (!select) throw new Error('Seletor de investimento não encontrado');
+    select.value = otherId;
+    select.dispatchEvent(new Event('input', { bubbles: true }));
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    await settle(harness);
+
+    // Assert: o aviso some, o que foi digitado fica e a lista não é lida de novo (`verify` no fim)
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(field(root, 'Valor, em reais').value).toBe('20,00');
+    expect(field(root, 'Data do depósito').value).toBe('2026-11-04');
   });
 
   it('T-231 envia dinheiro como string decimal sem passar por number', async () => {

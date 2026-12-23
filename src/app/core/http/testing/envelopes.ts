@@ -3,14 +3,14 @@ import { ApiEnvelope } from '../api-error';
 
 type AssetResponse = components['schemas']['AssetResponse'];
 
-/** Envelope de sucesso no formato real da API: `{ statusCode, success, message, data }`. */
+/** Envelope de sucesso no formato real da API: `{ statusCode, success, message, data, fields }`. */
 export function successEnvelope(data: unknown, statusCode = 200): ApiEnvelope {
-  return { statusCode, success: true, message: null, data };
+  return { statusCode, success: true, message: null, data, fields: [] };
 }
 
 /** Envelope de erro no formato real da API (`data` nulo). */
-export function errorEnvelope(statusCode: number, message: string): ApiEnvelope {
-  return { statusCode, success: false, message, data: null };
+export function errorEnvelope(statusCode: number, message: string, fields: readonly string[] = []): ApiEnvelope {
+  return { statusCode, success: false, message, data: null, fields: [...fields] };
 }
 
 /** Título do exemplo real da API (GET /api/Assets). */

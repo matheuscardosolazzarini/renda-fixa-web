@@ -191,7 +191,8 @@ Pendências herdadas da W4 (decididas pelo Matheus em 08/12/2026, na aprovação
   mensagens de 400 das escritas como a API manda ("Rate deve ser no máximo 500 para títulos indexados a Cdi.",
   "ApplicationDate deve estar entre a emissão e o vencimento do título.", "Título possui aportes e não pode ser
   removido."). A `renda-fixa-api` precisa de mensagens para a pessoa, como "A taxa pode ser no máximo 500% do CDI.", a
-  tratar numa fase da API (D-01: fluxo da própria API, nunca a partir deste repositório).
+  tratar numa fase da API (D-01: fluxo da própria API, nunca a partir deste repositório). **Fechada na W7 (22/12/2026):** a
+  F16 da API reescreveu as mensagens (RN-21).
 - **QA-W4-05** (Baixa): valores a partir de 2^53 (16 dígitos ou mais) perdem dígitos na leitura do JSON. Um depósito
   de 9.999.999.999.999.999,99 aparece como R$ 10.000.000.000.000.000,00. O contrato manda `number`. A saída é a API
   ter um valor máximo (junto da L-07), ou o front ler decimais com mais precisão que o `number`.
@@ -202,7 +203,8 @@ Pendências herdadas da W4 (decididas pelo Matheus em 08/12/2026, na aprovação
   - **R-03**: sem idempotência. Quando o app diz "não tivemos resposta" e a API gravou, reenviar duplica. A chave de
     idempotência depende da API.
   - **R-04**: a mesma causa aparece com dois textos: o da API, em inglês, na falha parcial, e a frase do front, em
-    português, no registro do depósito. Resolve-se com a L-07.
+    português, no registro do depósito. Resolve-se com a L-07. **Fechado na W7 (22/12/2026):** os dois textos estão em
+    português, sem nome de campo. A frase ainda difere: a da API diz o período, e a do front, qual limite a data passou.
   - **R-05**: possível leitura dupla do aviso que recebe o foco (inserção e foco com 1 ms de diferença). Não foi
     confirmada com leitor de tela, porque não havia NVDA.
   - **R-06**: o botão em "Carregando" não é anunciado no clique.
@@ -269,7 +271,8 @@ hover)`. Vale também para as pílulas do filtro da W4 e resolve o `rf-choice` p
     números dependem da importação do Banco Central, que não é do front.
   - **K09**: `Depósito no vencimento` não tem gráfico nem explicação, por desenho (sem ponto antes do vencimento).
   - **K10**: `Vence 2052`: o 400 do calendário é determinístico e "Tentar de novo" sempre falha nesse título; o texto cru
-    do 400 é a L-07, já aceita.
+    do 400 é a L-07, já aceita. **Fechado na W7 (22/12/2026):** o cartão diz que o investimento vence depois do período que
+    conseguimos calcular, sem o botão.
   - **K11**: a seção de destino de uma âncora recebe o foco por script, não por Tab, e fica sem anel (`outline: none`),
     como o `<main>`.
   - **K12**: alvos de 39 px nas pílulas e a barra de abas fixa (cerca de 16% da altura a 360x800) só com a fonte em 200%;
@@ -286,14 +289,16 @@ hover)`. Vale também para as pílulas do filtro da W4 e resolve o `rf-choice` p
 Passos: imagem Nginx com proxy para a API; `docker-compose.yml` com PostgreSQL, API e front; release no GHCR com smoke
 e `latest` só depois dele (D-16); README com o projeto.
 
-- [ ] Um merge na `main` publica a imagem com a tag do SHA e move `latest` só depois do smoke: **pendente do primeiro
-  merge**. Marcar com o link do run e o digest igual nas duas tags
+- [x] Um merge na `main` publica a imagem com a tag do SHA e move `latest` só depois do smoke: merge `c806b41`,
+  [run 51167543372](https://github.com/matheuscardosolazzarini/renda-fixa-web/actions/runs/51167543372). Conferido em
+  22/12/2026 com pull sem credencial: a `latest` e a tag `c806b41a5ac9794bd7ade6c61b668d38ecf15bb2` têm o mesmo digest,
+  `sha256:c1b0e4007976ea849865b3b1f96b8c220a71e3426c5e77309e573a172028eb0e`
 - [x] `docker compose up` sobe a stack completa e as três jornadas passam contra ela: `npm run smoke` com a imagem
   construída na máquina, J-01 a J-03 contra o `docker-compose.yml`
 - [x] `actionlint` e `zizmor` limpos, actions por SHA, Dependabot configurado: as duas ferramentas rodam no CI
 
-Evidência em `VALIDACAO-W6.md` (22/12/2026, APROVADA na reverificação, com o critério do merge pendente): 1164 testes
-Vitest, 38 de scripts, `test:e2e` 399, `e2e:api` 160, seis smokes verdes em seis, bundle inicial de 102.918 B. A primeira
+Evidência em `VALIDACAO-W6.md` (22/12/2026, APROVADA na reverificação; o critério do merge foi fechado depois):
+1164 testes Vitest, 38 de scripts, `test:e2e` 399, `e2e:api` 160, seis smokes verdes em seis, bundle inicial de 102.918 B. A primeira
 verificação reprovou: com a API parada e o endereço dela em cache, o Nginx segurava o pedido por 60 s. Corrigido com
 `proxy_connect_timeout 3s` e teste. Uma das rodadas falhou porque o Banco Central não respondeu em 3 minutos (L-06): pode
 acontecer na release, e "Re-run failed jobs" repete só o que falhou.
@@ -307,14 +312,57 @@ dos dois, o build da imagem falha. **Parte já fechada (P2, 15/12/2026):** o CI 
 
 Pendências que a W6 deixa (22/12/2026):
 
-- **Tornar o pacote `renda-fixa-web` público no GHCR**, à mão, depois do primeiro merge: ele nasce privado, e até lá o
-  `docker compose up` do README falha para quem não tem login. Conferir com um pull anônimo (`docker logout ghcr.io` e
-  `docker compose pull web`).
-- **Adotar a F16 da API**, logo em seguida (decisão 2 da spec): snapshot do contrato, `fields` do envelope no lugar dos prefixos de mensagem
+- **Fechada (22/12/2026): pacote `renda-fixa-web` público no GHCR.** O pull da `latest` funciona sem login, e o
+  `docker compose up` do README sobe a stack.
+- **Fechada na W7: adotar a F16 da API**, logo em seguida (decisão 2 da spec): snapshot do contrato, `fields` do envelope no lugar dos prefixos de mensagem
   (`investment-field-errors.ts` e `deposit-field-errors.ts`), SHA novo nos dois Composes e o servidor falso do Banco
   Central no ponta a ponta (`Sgs:BaseUrl`, L-06), que substitui o reinício provisório da API (`scripts/index-import.mjs`). Até lá, depois que a F16 for publicada, o `e2e-latest.yml` falha em
   `taxa-acima-do-teto`, `exclusao` e `falha-parcial`, que comparam os textos antigos. O CI do PR, a release e o Compose não
   mudam, porque fixam a API pelo SHA da F15.
+
+### W7 — Adoção da F16 da API
+
+Escopo: a pendência "Adotar a F16 da API" da W6, com a API no SHA `d29710ba5109ecf4ce47625f04b774f020515a29`. A F16
+(RN-21) reescreve as mensagens de erro, acrescenta `fields` ao envelope e lê o endereço do SGS de `Sgs:BaseUrl`.
+
+Passos, nesta ordem: servidor falso do SGS, com cotações fixas, no ponta a ponta e no smoke, no lugar do reinício
+provisório da API; SHA novo nos dois Composes, com snapshot e tipos; erros por campo lidos de `fields`, no lugar dos
+prefixos de mensagem; cartão "No vencimento" sem pedir para escolher uma data (RA3 do QA da F16).
+
+- [x] Nenhum teste do PR ou da release depende do Banco Central: `e2e:api`, `smoke` e `smoke -- --http` passam com o
+  servidor falso e sem acesso a `api.bcb.gov.br`, e o reinício provisório (`scripts/index-import.mjs`) sai
+- [x] O `docker compose up` de quem usa o app continua com o Banco Central real, sem o servidor falso
+- [x] Os dois Composes usam a API no SHA `d29710b`, e o snapshot e os tipos são os dessa imagem
+- [x] O erro 400 de formulário vai para os campos de `fields`, inclusive os da RN-06, e nenhum código do front
+  decide pelo texto da mensagem da API. Exceção (decisão 4 da spec): na RN-06 sem nenhuma data alterada pela pessoa, a
+  mensagem vai para o aviso do topo
+- [x] O cartão "No vencimento" não pede para escolher uma data em nenhum erro da API
+- [x] As jornadas J-01 a J-03 e os testes de escrita passam contra a API nova, com as mensagens da RN-21
+
+Evidência em `VALIDACAO-W7.md` (23/12/2026, APROVADA, com reverificação depois do QA) e `QA-W7.md` (nove bugs corrigidos):
+1229 testes Vitest, 70 de scripts, `test:e2e` 399, `e2e:api` 163, os dois smokes verdes, bundle inicial de 102.973 B. O
+primeiro critério foi provado na máquina; no runner do GitHub, a prova é o CI do PR e a release.
+
+Pendências que a W7 deixa (23/12/2026, achadas na revisão da spec e no QA; quase todas já existiam antes da fase):
+
+- **Dica e erro que se contradizem na data do depósito:** num investimento emitido antes de 2020, a dica diz "Entre
+  <emissão> e <vencimento>", e a API recusa datas antes de 2020.
+- **Enter dentro do campo recusado:** quem usa leitor de tela e envia com Enter no próprio campo que a API recusa pode não
+  ouvir o erro, porque o foco já está nele. Suspeita sem prova, por falta de leitor de tela.
+- **RN-06 no topo até recarregar:** quando um depósito entra por outra aba, quem muda só o nome lê que as datas não podem
+  mudar, e o aviso volta a cada envio até o F5. Aceito: é a decisão 4 da spec, e exige duas abas.
+- **Investimento excluído continua na lista do depósito:** depois do "Este investimento não existe mais", a lista não é
+  relida, porque isso apagaria o que a pessoa digitou (UI-11). Aceito: escolhê-lo de novo mostra o mesmo aviso.
+- **Palavras que quebram no meio em 360 px com a fonte em 200%:** no texto novo do cartão "No vencimento" e na barra de
+  baixo. Aceito: nada é cortado e não há rolagem horizontal.
+- **Taxa com 7 casas:** a validação local diz "Digite a taxa, como 110 ou 6,5." e não cita o limite de 6 casas.
+- **"De novo" repetido na falha parcial com erro 500:** é a soma dos dois textos previstos no `DESIGN.md` §8.
+- **Título da aba na tela "Investimento salvo":** continua "Cadastrar investimento — Rende".
+- **"Venceu em" com data futura:** no Detalhe, com uma data de cálculo depois do vencimento, o cabeçalho usa o passado.
+- **Limite do período na API:** ela calcula até 02/01/2051, pelo menos, e a mensagem diz 31/12/2050. É do contrato (D-01):
+  tratar na API.
+- **`npm audit`:** 20 alertas (18 na W6, sem mudança no lock), nenhum em dependência de produção. Tratar com os PRs do
+  Dependabot.
 
 ## Plano de corte
 

@@ -68,7 +68,7 @@ test.describe('Início com dados', () => {
   });
 
   test('T-167 sem ?data= a linha da data mostra o referenceDate que a API devolveu', async ({ page, request }) => {
-    // Arrange: a importação do Banco Central pode mudar a data padrão entre a chamada e a tela; as duas leituras a cercam
+    // Arrange: a importação das cotações pode mudar a data padrão entre a chamada e a tela; as duas leituras a cercam
     const before = await getSummary(request, null);
 
     // Act

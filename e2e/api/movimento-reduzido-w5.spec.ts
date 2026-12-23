@@ -41,6 +41,13 @@ test.describe('com movimento reduzido', () => {
     await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
     await settle(page);
     const afterChange = await listAnimations(page);
+    // Nos primeiros dias de janeiro "Este ano" não tem barras nem "Ver em tabela": a tabela é aberta em "12 meses".
+    await page.getByText('12 meses', { exact: true }).click();
+    await expect(page).toHaveURL(`${APP_URL}/cdi-e-inflacao`);
+    await expect(page.getByRole('img', { name: /^Gráfico de barras do CDI/ })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
+    await settle(page);
+    const afterReturn = await listAnimations(page);
     await page.locator('rf-monthly-bars summary').first().click();
     await page.getByRole('button', { name: 'Escolher datas' }).hover();
     await page.mouse.down();
@@ -50,6 +57,7 @@ test.describe('com movimento reduzido', () => {
     // Assert
     expect(loaded).toEqual([]);
     expect(afterChange).toEqual([]);
+    expect(afterReturn).toEqual([]);
     expect(afterPress).toEqual([]);
   });
 

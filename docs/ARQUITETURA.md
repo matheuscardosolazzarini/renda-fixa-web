@@ -64,12 +64,15 @@ uma feature não importa a outra:
 - `core/deposits`: `deposit-rules.ts`, as regras do depósito (vigência pela string ISO, a frase da RN-05 e as mensagens
   do valor).
 - `core/http/write-error-message.ts`: o texto de cada falha de escrita (D-06).
+- `core/http/form-fields.ts`: os campos da tela que um erro 400 aponta, lidos de `fields` (D-06, revisto em 22/12/2026, W7).
+- `core/layout/focus-after-render.ts`: leva o foco ao campo recusado só depois de o erro estar ligado a ele (W7).
 - `core/portfolio`: a descrição do investimento e a regra do ganho (`gain.ts`), que a Início e Meus investimentos usam.
 
 Em `shared`: os parsers do campo de dinheiro e da taxa (`parseMoney`, `parseDecimal` e `formatDecimalInput`, em
 `shared/format/decimal-input.ts`, funções puras que nunca passam por `number`) e os componentes `rf-confirm-dialog`
 (diálogo de confirmação sobre o `Dialog` do CDK) e `rf-checkbox`, em `shared/ui`. Os serviços de escrita de cada
-feature (`investment-writer.ts`, `deposit-writer.ts`) e as tabelas de erro por campo ficam em `data/`.
+feature (`investment-writer.ts`, `deposit-writer.ts`) ficam em `data/`, com a regra da RN-06 na edição
+(`edit-error-fields.ts`, W7). As tabelas de erro por campo da W4, que liam o começo da mensagem, saíram na W7 (D-06).
 
 Dentro de cada feature: `pages/` (componentes de rota), `components/` (componentes da feature) e `data/` (serviços e
 modelos da feature). O store da carteira fica no `core` porque várias features o usam, e uma feature não importa outra.
@@ -125,15 +128,20 @@ Regras de dependência, verificadas pelo ESLint (`eslint-plugin-boundaries`), co
 - Revisto em 15/12/2026 (W5): o snapshot passa a ser o da F15 da API (PR #24, `GET /api/indexes/{indexType}/monthly`,
   RN-20). O SHA da imagem no `e2e/compose.yml` passa a ser `4a78c1924e4f7742b2d4b613d4d1dc92fce30b08`, na imagem da API
   e na `-migrator`.
+- Revisto em 22/12/2026 (W7): o snapshot passa a ser o da F16 da API (PR #25), que acrescenta `fields` ao envelope. O SHA
+  passa a ser `d29710ba5109ecf4ce47625f04b774f020515a29`, nos dois Composes. O snapshot sai da **imagem desse SHA**, num
+  contêiner avulso (os comandos estão em `scripts/api-snapshot.mjs`), e não da API do Compose na 8080, que é construída na
+  máquina e pode ser de outro commit.
 
 ### D-06 — Envelope `ApiResponse` e erros
 
-A API responde sempre `{ statusCode, success, message, data }`.
+A API responde sempre `{ statusCode, success, message, data, fields }` (`fields` desde a F16, W7).
 
 - Uma função do `core` desembrulha `data` nas respostas de sucesso; nenhum componente lê o envelope.
 - A exclusão de título responde 204 sem corpo: é sucesso sem `data`, e o desembrulho precisa aceitar isso.
-- Erros viram um tipo `ApiError` com `status`, `message` e `connection`. A `message` da API já vem em português e é
-  mostrada ao usuário.
+- Erros viram um tipo `ApiError` com `status`, `message`, `connection` e `fields`. A `message` da API já vem em português
+  e é mostrada ao usuário. `fields` são os nomes dos campos do pedido que causaram um 4xx; nulo, ausente ou fora do
+  formato vira lista vazia. **Nenhum código decide pelo texto da mensagem** (revisto em 22/12/2026, W7).
 - Sem resposta (rede, timeout, 502 a 504 sem envelope): mensagem própria em português e `ApiError.connection`
   verdadeiro (revisto em 09/12/2026, W4), para a tela distinguir "sem resposta" sem comparar texto. Nas leituras vale a
   `CONNECTION_ERROR_MESSAGE` ("Seus dados continuam salvos."). Nas escritas, `writeErrorMessage(error, operation)`, em
@@ -141,9 +149,13 @@ A API responde sempre `{ statusCode, success, message, data }`.
   `delete-investment` ou `create-deposit`), que não diz que os dados estão salvos nem que não estão, porque a escrita
   pode ter acontecido. A mesma função traz os textos do 404, do 409 e do 429. 500: mensagem genérica, sem detalhe
   técnico.
-- Erro 400 de formulário aparece junto do formulário: no campo, quando a `message` começa com um dos textos da tabela da
-  feature (`data/*-field-errors.ts`), e no aviso do topo nos outros casos. Erro de leitura aparece no lugar do conteúdo,
-  com opção de tentar de novo.
+- Erro 400 de formulário aparece junto do formulário: em cada campo de `fields`, com o foco no primeiro na ordem da tela
+  (`formFieldsForError`, em `core/http/form-fields.ts`), e no aviso do topo quando `fields` vem vazio ou traz algum campo
+  que a tela não mostra. Revisto em 22/12/2026 (W7, F16 da API): antes, o campo era descoberto pelo começo da mensagem.
+- Na edição, o erro da RN-06 aponta a emissão e o vencimento e vai só para a data que a pessoa mudou, ou para as duas se
+  mudou as duas. Se não mudou nenhuma (outra aba mudou), vai para o aviso do topo (decisão 4 da spec da W7).
+- Erro de leitura aparece no lugar do conteúdo, com opção de tentar de novo. Exceção: o cartão "No vencimento" tem textos
+  próprios, porque a mensagem da API pede para escolher uma data, e ele não tem campo de data (decisão 1 da spec da W7).
 
 ### D-07 — O front não calcula dinheiro e não converte datas com fuso
 
@@ -249,6 +261,11 @@ Só pt-BR, sem biblioteca de i18n. Textos da interface em português. Identifica
   disparável à mão) roda o mesmo ponta a ponta com `RENDE_API_TAG=latest` e pega a divergência entre o snapshot do contrato
   e a API publicada (D-05). Inclui `axe` em cada tela. Roda com `locale: 'pt-BR'`, `timezoneId: 'America/Sao_Paulo'`,
   `colorScheme: 'dark'` e `reducedMotion: 'reduce'`, para que números, datas e capturas sejam iguais em qualquer máquina.
+- **Cotações de um servidor falso do SGS (22/12/2026, W7).** O `e2e/compose.sgs.yml`, sempre como segundo `-f`, sobe o
+  `e2e/sgs` no lugar do Banco Central e aponta a API para ele (`Sgs__BaseUrl`), com `api.bcb.gov.br` bloqueado. Vale para o
+  `e2e:api`, o smoke e o job semanal. As cotações são reais, gravadas uma vez; as datas acompanham o dia do pedido, e o
+  último valor gravado se repete depois dele. Motivo: o SGS real, que às vezes não responde, derrubou a primeira release.
+  Consequência aceita: nenhum teste automático do front toca o Banco Central.
 - **Verificação visual durante a construção:** o Claude Code usa três servidores MCP do `.mcp.json` (`angular-cli`,
   `playwright` e `chrome-devtools`) e a skill oficial `angular-developer`. Toda tela pronta é capturada em 1280 px e
   390 px, comparada com o artboard do canvas e passa por auditoria de acessibilidade do Lighthouse (`CLAUDE.md`).
@@ -297,6 +314,8 @@ nome a cada 10 segundos, então sobe sem a API e reencontra a API recriada. Um c
   - O `docker-compose.yml` fixa a API **pelo SHA**, o mesmo do `e2e/compose.yml`, e não pela `latest`. A API não aplica
     migrations ao subir, e a imagem de migração só existe como `<sha>-migrator`: com a API em `latest`, a stack não
     subiria. O `scripts/api-sha.mjs` falha se os dois arquivos divergirem.
+  - Desde a W7 (22/12/2026), o smoke junta o `e2e/compose.sgs.yml` ao `docker-compose.yml`: as cotações vêm do servidor
+    falso (D-13). Quem usa o app sobe só o `docker-compose.yml`, com o Banco Central real.
   - Os números da Sobre o projeto entram prontos no contexto do `docker build`.
   - O smoke da release são as jornadas J-01 a J-03 contra a imagem publicada. A `latest` recebe o mesmo digest que passou.
     No PR, o CI constrói a imagem e testa só o que o Nginx entrega e repassa.

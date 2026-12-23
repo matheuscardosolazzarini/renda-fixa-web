@@ -75,7 +75,7 @@ describe('apiEnvelopeInterceptor', () => {
 
   it('entrega um ApiError com status 400 e a mensagem da API quando a API responde 400', async () => {
     // Arrange
-    const message = 'Título possui aportes e não pode ser removido.';
+    const message = 'Este investimento tem depósitos e não pode ser excluído.';
     const result = firstValueFrom(http.delete(ASSET_URL));
 
     // Act
@@ -89,7 +89,7 @@ describe('apiEnvelopeInterceptor', () => {
 
   it('entrega um ApiError com status 404 e a mensagem da API quando a API responde 404', async () => {
     // Arrange
-    const message = `Título com id ${ASSET_ID} não encontrado.`;
+    const message = 'Não encontramos este investimento.';
     const result = firstValueFrom(http.get(ASSET_URL));
 
     // Act
@@ -224,7 +224,7 @@ describe('apiEnvelopeInterceptor', () => {
 
   it('entrega o error() de um httpResource como ApiError com a mensagem da API quando ela responde 400', async () => {
     // Arrange
-    const message = 'Título possui aportes e não pode ser removido.';
+    const message = 'Este investimento tem depósitos e não pode ser excluído.';
     const resource = TestBed.runInInjectionContext(() => httpResource(() => ASSET_URL));
     TestBed.tick();
 

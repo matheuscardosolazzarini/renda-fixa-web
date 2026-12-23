@@ -2,9 +2,10 @@ name: E2E com a API publicada (latest)
 
 # O CI do PR roda o ponta a ponta com a imagem da API fixada por SHA (e2e/compose.yml), para ser reproduzível. Este job
 # semanal roda o mesmo ponta a ponta com a `latest`, para pegar a divergência entre o snapshot do contrato
-# (openapi/renda-fixa-api.json) e a API publicada. Se ele falhar sem mudança no front, a API mudou: atualize o snapshot
-# (`npm run api:snapshot` e `npm run api:types`) e troque o SHA do
-# e2e/compose.yml e do docker-compose.yml. Decisão de 01/12/2026 (D-05, D-13).
+# (openapi/renda-fixa-api.json) e a API publicada. Se ele falhar sem mudança no front, a API mudou: troque o SHA do
+# e2e/compose.yml e do docker-compose.yml, baixe o snapshot da imagem desse SHA (comandos em scripts/api-snapshot.mjs) e rode
+# `npm run api:types`. Decisão de 01/12/2026 (D-05, D-13). As cotações vêm do servidor falso do SGS
+# (e2e/compose.sgs.yml): uma falha aqui não é do Banco Central.
 on:
   schedule:
     # Segunda-feira, 06:00 UTC (03:00 em São Paulo).

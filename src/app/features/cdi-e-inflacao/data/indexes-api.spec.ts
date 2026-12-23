@@ -313,7 +313,10 @@ describe('IndexesApi', () => {
 
         // Act
         twelveMonths('Cdi', 'monthly').flush(
-          errorEnvelope(400, 'O período não pode passar de 120 meses.'),
+          errorEnvelope(
+            400,
+            'O período pode ter no máximo 10 anos. Começando em 01/01/2016, a data final vai até 01/01/2026.',
+          ),
           BAD_REQUEST,
         );
         await settle();
@@ -324,7 +327,7 @@ describe('IndexesApi', () => {
         expect(view.error).toBeInstanceOf(ApiError);
         expect(view.error).toMatchObject({
           status: 400,
-          message: 'O período não pode passar de 120 meses.',
+          message: 'O período pode ter no máximo 10 anos. Começando em 01/01/2016, a data final vai até 01/01/2026.',
           connection: false,
         });
         expect(view.monthly).toBeNull();
@@ -364,12 +367,18 @@ describe('IndexesApi', () => {
 
         // Act
         twelveMonths('Cdi', 'monthly').flush(successEnvelope(exampleCdiMonthly()));
-        twelveMonths('Cdi', 'accumulated').flush(errorEnvelope(400, 'Cotação de CDI ausente.'), BAD_REQUEST);
+        twelveMonths('Cdi', 'accumulated').flush(
+          errorEnvelope(400, 'Não temos a cotação do CDI de 02/01/2026. Escolha outro período.'),
+          BAD_REQUEST,
+        );
         await settle();
 
         // Assert
         expect(indexes.cdi().status).toBe('error');
-        expect(indexes.cdi().error).toMatchObject({ status: 400, message: 'Cotação de CDI ausente.' });
+        expect(indexes.cdi().error).toMatchObject({
+          status: 400,
+          message: 'Não temos a cotação do CDI de 02/01/2026. Escolha outro período.',
+        });
       });
 
       it('T-281 o acumulado que falha primeiro não vira erro até o mês a mês dizer que há meses', async () => {
@@ -430,9 +439,12 @@ describe('IndexesApi', () => {
         // Act
         twelveMonths('Cdi', 'monthly').error(new ProgressEvent('error'));
         twelveMonths('Cdi', 'accumulated').error(new ProgressEvent('error'));
-        twelveMonths('Ipca', 'monthly').flush(errorEnvelope(400, 'Cotação de IPCA ausente para 2019-01.'), BAD_REQUEST);
+        twelveMonths('Ipca', 'monthly').flush(
+          errorEnvelope(400, 'Só temos a inflação (IPCA) a partir de janeiro de 2020.'),
+          BAD_REQUEST,
+        );
         twelveMonths('Ipca', 'accumulated').flush(
-          errorEnvelope(400, 'Cotação de IPCA ausente para 2019-01.'),
+          errorEnvelope(400, 'Só temos a inflação (IPCA) a partir de janeiro de 2020.'),
           BAD_REQUEST,
         );
         await settle();
@@ -596,7 +608,10 @@ describe('IndexesApi', () => {
       await settle();
 
       // Act
-      thisYear('Cdi', 'monthly').flush(errorEnvelope(400, 'Cotação de CDI ausente.'), BAD_REQUEST);
+      thisYear('Cdi', 'monthly').flush(
+        errorEnvelope(400, 'Não temos a cotação do CDI de 02/01/2026. Escolha outro período.'),
+        BAD_REQUEST,
+      );
       await settle();
 
       // Assert
@@ -613,8 +628,14 @@ describe('IndexesApi', () => {
       await connectWithTwelveMonths();
       period.set(thisYearPeriod(TODAY_VALUE));
       await settle();
-      thisYear('Cdi', 'monthly').flush(errorEnvelope(400, 'Cotação de CDI ausente.'), BAD_REQUEST);
-      thisYear('Cdi', 'accumulated').flush(errorEnvelope(400, 'Cotação de CDI ausente.'), BAD_REQUEST);
+      thisYear('Cdi', 'monthly').flush(
+        errorEnvelope(400, 'Não temos a cotação do CDI de 02/01/2026. Escolha outro período.'),
+        BAD_REQUEST,
+      );
+      thisYear('Cdi', 'accumulated').flush(
+        errorEnvelope(400, 'Não temos a cotação do CDI de 02/01/2026. Escolha outro período.'),
+        BAD_REQUEST,
+      );
       thisYear('Ipca', 'monthly').flush(successEnvelope(exampleIpcaMonthlyThisYear()));
       thisYear('Ipca', 'accumulated').flush(successEnvelope(exampleIpcaAccumulationThisYear()));
       await settle();

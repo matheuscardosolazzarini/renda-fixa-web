@@ -1151,6 +1151,14 @@
           },
           "data": {
             "$ref": "#/components/schemas/AssetProjectionResponse"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -1212,6 +1220,14 @@
           },
           "data": {
             "$ref": "#/components/schemas/AssetResponse"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -1237,6 +1253,14 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AssetResponse"
+            },
+            "nullable": true,
+            "readOnly": true
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
             },
             "nullable": true,
             "readOnly": true
@@ -1416,6 +1440,14 @@
           },
           "data": {
             "$ref": "#/components/schemas/IndexAccumulationResponse"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -1493,6 +1525,14 @@
           },
           "data": {
             "$ref": "#/components/schemas/IndexMonthlyVariationResponse"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -1538,6 +1578,14 @@
             },
             "nullable": true,
             "readOnly": true
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -1568,6 +1616,14 @@
             "readOnly": true
           },
           "data": {
+            "nullable": true,
+            "readOnly": true
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
             "nullable": true,
             "readOnly": true
           }
@@ -1671,6 +1727,14 @@
           },
           "data": {
             "$ref": "#/components/schemas/PortfolioSummaryResponse"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -1781,6 +1845,14 @@
           },
           "data": {
             "$ref": "#/components/schemas/PositionProjectionResponse"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -1826,6 +1898,14 @@
           },
           "data": {
             "$ref": "#/components/schemas/PositionResponse"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -1851,6 +1931,14 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PositionResponse"
+            },
+            "nullable": true,
+            "readOnly": true
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
             },
             "nullable": true,
             "readOnly": true

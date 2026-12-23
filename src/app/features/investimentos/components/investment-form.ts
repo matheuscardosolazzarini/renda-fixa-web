@@ -1,7 +1,9 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
   computed,
   inject,
   input,
@@ -14,6 +16,7 @@ import { FormField, form, hidden, submit, validate } from '@angular/forms/signal
 import { RouterLink } from '@angular/router';
 import type { components } from '../../../api/schema';
 import { depositAmountError, depositDateError } from '../../../core/deposits/deposit-rules';
+import { focusAfterRender } from '../../../core/layout/focus-after-render';
 import { parseDecimal, parseMoney } from '../../../shared/format/decimal-input';
 import { RfDateOnlyPipe } from '../../../shared/format/rf-date-only.pipe';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
@@ -43,7 +46,7 @@ export type InvestmentFormSubmission = Omit<CreateInvestmentRequest, 'assetType'
   applicationDate?: string;
 };
 export type InvestmentExternalError = {
-  field: 'name' | 'issuer' | 'rate' | 'issueDate' | 'maturityDate' | 'investedAmount' | 'applicationDate';
+  field: Exclude<keyof InvestmentFormValue, 'firstDeposit'>;
   message: string;
 };
 
@@ -102,8 +105,12 @@ export class InvestmentForm {
   /** Para onde o Cancelar leva: a lista no cadastro, o Detalhe na edição. */
   readonly cancelLink = input('/investimentos');
   readonly submitted = output<InvestmentFormSubmission>();
+  /** Toda tentativa de envio, também a que para na validação: a tela limpa o aviso da tentativa anterior. */
+  readonly submitAttempted = output();
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly attempted = signal(false);
   private readonly model = linkedSignal<InvestmentFormValue>(() => this.createInitialValue());
   private readonly externalErrors = signal<Partial<Record<keyof InvestmentFormValue, string>>>({});
@@ -212,6 +219,7 @@ export class InvestmentForm {
   protected async onSubmit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (this.loading()) return;
+    this.submitAttempted.emit();
     this.attempted.set(true);
     this.externalErrors.set({});
     const valid = await submit(this.investmentForm, () => Promise.resolve(undefined));
@@ -245,10 +253,6 @@ export class InvestmentForm {
       payload.applicationDate = value.applicationDate;
     }
     this.submitted.emit(payload);
-  }
-
-  showExternalError(error: InvestmentExternalError): void {
-    this.showExternalErrors([error]);
   }
 
   /** Mostra cada erro no seu campo e leva o foco ao primeiro. */
@@ -298,7 +302,13 @@ export class InvestmentForm {
     if (field) this.focusField(field);
   }
 
-  private focusField(field: keyof InvestmentFormValue | 'indexType' | 'assetType'): void {
+  private focusField(field: keyof InvestmentFormValue): void {
+    focusAfterRender(this.document, this.injector, () => {
+      this.focusNow(field);
+    });
+  }
+
+  private focusNow(field: keyof InvestmentFormValue): void {
     if (field === 'assetType') {
       this.assetTypeChoice()?.focus();
       return;

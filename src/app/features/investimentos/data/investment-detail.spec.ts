@@ -194,7 +194,7 @@ describe('InvestmentDetail', () => {
     connect();
     httpMock
       .expectOne(ASSET_URL)
-      .flush(errorEnvelope(404, 'Título não encontrado.'), { status: 404, statusText: 'Not Found' });
+      .flush(errorEnvelope(404, 'Não encontramos este investimento.'), { status: 404, statusText: 'Not Found' });
     await settle();
 
     // Assert
@@ -208,7 +208,7 @@ describe('InvestmentDetail', () => {
     connect();
     httpMock
       .expectOne(ASSET_URL)
-      .flush(errorEnvelope(404, 'Título não encontrado.'), { status: 404, statusText: 'Not Found' });
+      .flush(errorEnvelope(404, 'Não encontramos este investimento.'), { status: 404, statusText: 'Not Found' });
     await settle();
 
     // Assert: sem investimento não há vencimento a pedir, e a falta dele não vira um erro do cartão do vencimento
@@ -260,15 +260,25 @@ describe('InvestmentDetail', () => {
     // Act
     query.set({ id: ASSET_ID, referenceDate: '2026-10-31' });
     TestBed.tick();
-    projectionRequest('2026-10-31').flush(errorEnvelope(400, 'Não há cotação para 31/10/2026.'), {
-      status: 400,
-      statusText: 'Bad Request',
-    });
+    projectionRequest('2026-10-31').flush(
+      errorEnvelope(
+        400,
+        'Não foi possível calcular o investimento "Reserva". Não temos a cotação do CDI de 30/10/2026. Escolha uma data até esse dia.',
+      ),
+      {
+        status: 400,
+        statusText: 'Bad Request',
+      },
+    );
     await settle();
 
     // Assert
     expect(detail.todayValue()).toBeNull();
-    expect(detail.today.error()).toMatchObject({ status: 400, message: 'Não há cotação para 31/10/2026.' });
+    expect(detail.today.error()).toMatchObject({
+      status: 400,
+      message:
+        'Não foi possível calcular o investimento "Reserva". Não temos a cotação do CDI de 30/10/2026. Escolha uma data até esse dia.',
+    });
   });
 
   it('descarta a projeção de outro investimento quando o id muda', async () => {
