@@ -215,7 +215,7 @@ describe('PresentationPage', () => {
         'O Rende me diz onde investir?',
       ]);
       expect(details.every((item) => !item.open)).toBe(true);
-      expect(text(details[1] as HTMLElement)).toContain(
+      expect(text(details[1])).toContain(
         'O CDI vem do Banco Central e a inflação, do IBGE. O Imposto de Renda e o IOF seguem as tabelas da Receita Federal, e os dias úteis seguem o calendário da ANBIMA.',
       );
     });
