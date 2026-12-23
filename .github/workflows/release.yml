@@ -117,8 +117,8 @@ jobs:
     name: Smoke da imagem publicada
     needs: publicar
     runs-on: ubuntu-latest
-    # A importação do Banco Central (L-06, até 5 tentativas de 45 s, com a API reiniciada entre elas) e as três jornadas
-    # levam alguns minutos.
+    # A stack completa, com o servidor falso do SGS no lugar do Banco Central (L-06), e as três jornadas levam alguns
+    # minutos.
     timeout-minutes: 45
     permissions:
       contents: read

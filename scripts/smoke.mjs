@@ -2,7 +2,10 @@
 // contra o Nginx e derruba tudo no fim, com ou sem falha.
 //
 // Uso: RENDE_WEB_IMAGE=<imagem> node scripts/smoke.mjs          (comportamento da imagem e as três jornadas)
-//      RENDE_WEB_IMAGE=<imagem> node scripts/smoke.mjs --http   (sem as jornadas, que dependem do Banco Central: o do PR)
+//      RENDE_WEB_IMAGE=<imagem> node scripts/smoke.mjs --http   (sem as jornadas: o do PR)
+//
+// O `e2e/compose.sgs.yml` vai junto: a API importa o CDI e o IPCA de um servidor falso do SGS, e não do Banco Central
+// (L-06). Antes de derrubar a stack, o script imprime os pedidos que o servidor falso recebeu.
 //
 // O `-p rende-smoke` é fixo: o `down -v` daqui nunca alcança o volume do projeto `rende`, que guarda os dados de quem usa
 // o Compose. Só módulos nativos do Node.
@@ -12,11 +15,10 @@ import { dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-import { saveComposeLogs } from './compose-logs.mjs';
-import { readMissing, waitForIndexImport } from './index-import.mjs';
+import { printSgsRequests, saveComposeLogs } from './compose-logs.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const composeFile = join(root, 'docker-compose.yml');
+const composeFiles = [join(root, 'docker-compose.yml'), join(root, 'e2e', 'compose.sgs.yml')];
 const PROJECT = 'rende-smoke';
 const PORT = 18090;
 const APP_URL = `http://127.0.0.1:${String(PORT)}`;
@@ -37,7 +39,9 @@ const env = {
 };
 
 function compose(args, options = { stdio: 'inherit' }) {
-  return spawnSync('docker', ['compose', '-f', composeFile, '-p', PROJECT, ...args], {
+  // Os caminhos relativos dos dois arquivos partem da raiz do repositório.
+  const files = composeFiles.flatMap((file) => ['-f', file]);
+  return spawnSync('docker', ['compose', '--project-directory', root, ...files, '-p', PROJECT, ...args], {
     cwd: root,
     env,
     ...options,
@@ -85,6 +89,7 @@ function tearDown() {
     return;
   }
   tornDown = true;
+  printSgsRequests(compose);
   console.log(`\nDerrubando a stack ${PROJECT} (down -v)...`);
   compose(['down', '-v', '--remove-orphans']);
 }
@@ -104,12 +109,6 @@ try {
 
   playwright('--project=imagem');
   if (!httpOnly) {
-    await waitForIndexImport({
-      readMissing: () => readMissing(APP_URL),
-      restartApi: () => {
-        mustCompose('restart', '--no-deps', 'api');
-      },
-    });
     // `jornadas` filtra o `chromium-api`; as dependências dele (`api-pronta`, `api-vazia`, `j01`, `api-dados`) rodam
     // inteiras, porque o filtro de arquivo não vale para elas.
     playwright('--project=chromium-api', 'jornadas');

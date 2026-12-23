@@ -2,7 +2,7 @@
 // começa vazia (`e2e/compose.yml`, sem volume).
 //
 // Todas as comparações usam `FIXED_DATE`: uma data no passado com cotação de CDI e de IPCA conhecidas. A data padrão
-// (hoje) muda a cada importação do Banco Central e só é testada em T-167. Nenhum valor de dinheiro esperado está escrito
+// (hoje) muda com as cotações importadas e só é testada em T-167. Nenhum valor de dinheiro esperado está escrito
 // aqui: os testes pedem os números à API.
 
 /** Uma terça-feira útil, com CDI e IPCA publicados. */

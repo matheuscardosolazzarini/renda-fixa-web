@@ -27,7 +27,7 @@ describe('unwrapEnvelope', () => {
 
   it('lança ApiError genérico com o status real quando um 2xx traz success falso', () => {
     // Arrange
-    const body = errorEnvelope(400, 'Título possui aportes e não pode ser removido.');
+    const body = errorEnvelope(400, 'Este investimento tem depósitos e não pode ser excluído.');
 
     // Act
     let error: unknown;

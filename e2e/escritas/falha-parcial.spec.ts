@@ -39,7 +39,7 @@ test('T-240 mostra a falha parcial do 400 real e mantém o investimento salvo', 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Investimento salvo');
   // A causa (a mensagem que a API devolveu para a data fora da vigência) vem antes da instrução (DESIGN §8).
   await expect(page.getByRole('alert')).toContainText(
-    /O investimento foi salvo, mas o depósito não\. ApplicationDate deve estar entre .+ Registre o depósito de novo\./,
+    'O investimento foi salvo, mas o depósito não. A data do depósito precisa estar entre a emissão (02/01/2025) e o vencimento (02/01/2035) do investimento. Registre o depósito de novo.',
   );
   await expect(page.locator('main rf-notice').getByRole('link', { name: 'Registrar o depósito' })).toBeVisible();
   await expect(page.locator('main rf-notice').getByRole('link', { name: 'Ver o investimento' })).toBeVisible();

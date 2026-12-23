@@ -3,13 +3,16 @@ import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, signal,
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiError, toApiError } from '../../../core/http/api-error';
+import { formFieldsForError } from '../../../core/http/form-fields';
 import { writeErrorMessage } from '../../../core/http/write-error-message';
 import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
 import { RfNotice } from '../../../shared/ui/rf-notice/rf-notice';
-import { fieldForApiMessage } from '../data/investment-field-errors';
 import { InvestmentWriter } from '../data/investment-writer';
 import { InvestmentForm, type InvestmentFormSubmission } from '../components/investment-form';
+
+/** Os campos do investimento nesta tela, na ordem em que aparecem. */
+const ASSET_FIELDS = ['name', 'assetType', 'issuer', 'indexType', 'rate', 'issueDate', 'maturityDate'] as const;
 
 const CONNECTION_MESSAGE =
   'O investimento foi salvo. Não tivemos resposta sobre o depósito: confira no investimento se ele já aparece antes de registrar de novo.';
@@ -68,7 +71,6 @@ export class InvestmentCreatePage {
     if (this.saving()) return;
     if (submission.assetType === undefined || submission.indexType === undefined) return;
     this.saving.set(true);
-    this.errorMessage.set(null);
     try {
       const assetRequest = {
         name: submission.name,
@@ -106,9 +108,9 @@ export class InvestmentCreatePage {
       }
     } catch (error: unknown) {
       const apiError = toApiError(error);
-      const field = apiError.status === 400 ? fieldForApiMessage(apiError.message) : null;
-      if (field !== null) {
-        this.form()?.showExternalError({ field, message: apiError.message });
+      const fields = formFieldsForError(apiError, ASSET_FIELDS);
+      if (fields.length > 0) {
+        this.form()?.showExternalErrors(fields.map((field) => ({ field, message: apiError.message })));
       } else {
         this.errorMessage.set(writeErrorMessage(apiError, 'create-investment'));
       }

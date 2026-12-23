@@ -41,7 +41,7 @@ for (const path of ['/api', '/api/x.json']) {
     expect(await response.json()).toMatchObject({
       statusCode: 404,
       success: false,
-      message: 'Recurso não encontrado.',
+      message: 'Não encontramos o que você procura.',
     });
   });
 }
@@ -67,7 +67,7 @@ test('T-314 o corpo de um POST chega à API, e o 400 dela volta com o envelope',
   expect(await response.json()).toMatchObject({
     statusCode: 400,
     success: false,
-    message: 'O corpo da requisição está ausente ou malformado.',
+    message: 'Não conseguimos ler os dados enviados. Confira e tente de novo.',
   });
 });
 
@@ -80,6 +80,7 @@ test('T-314 o 400 de uma consulta inválida passa intacto', async ({ request }) 
   expect(await response.json()).toMatchObject({
     statusCode: 400,
     success: false,
-    message: "O valor do campo 'referenceDate' é inválido.",
+    message: 'Confira a data: o valor enviado não é válido.',
+    fields: ['referenceDate'],
   });
 });

@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 import { API_ORIGIN, APP_PORT, EXTERNAL_APP_URL, STORYBOOK_PORT } from './e2e/support/servers';
 
-// Os projetos com API dependem uns dos outros (P11): `api-pronta` espera a importação do Banco Central, `api-vazia` roda
-// enquanto o banco ainda está vazio, `j01` grava o primeiro investimento, `api-dados` cadastra os dados `E2E-`, e então
+// Os projetos com API dependem uns dos outros (P11): `api-pronta` espera a importação das cotações (do servidor falso do
+// SGS), `api-vazia` roda enquanto o banco ainda está vazio, `j01` grava o primeiro investimento, `api-dados` cadastra os dados `E2E-`, e então
 // rodam as leituras no `chromium-api` e no `firefox`; por fim, `escritas` roda as gravações reais. Quem pede
 // `--project=chromium-api`, `--project=firefox` ou `--project=escritas` recebe a cadeia necessária; `--project=chromium`
 // não precisa da stack. Subir e derrubar a stack é do `npm run e2e:api` (scripts/e2e-api.mjs).

@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -5,6 +6,7 @@ import {
   effect,
   ElementRef,
   inject,
+  Injector,
   signal,
   viewChild,
 } from '@angular/core';
@@ -15,7 +17,9 @@ import { AssetsApi } from '../../../core/assets/assets.api';
 import type { InvestmentAsset } from '../../../core/assets/asset.models';
 import { depositAmountError, depositDateError } from '../../../core/deposits/deposit-rules';
 import { ApiError, toApiError } from '../../../core/http/api-error';
+import { formFieldsForError } from '../../../core/http/form-fields';
 import { writeErrorMessage } from '../../../core/http/write-error-message';
+import { focusAfterRender } from '../../../core/layout/focus-after-render';
 import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
 import { describeInvestment, investmentTypeLabel } from '../../../core/portfolio/investment-description';
 import { parseReferenceDate } from '../../../core/portfolio/reference-date';
@@ -25,7 +29,6 @@ import { RfButton } from '../../../shared/ui/rf-button/rf-button';
 import { RfField, RfFieldControl } from '../../../shared/ui/rf-field/rf-field';
 import { RfNotice } from '../../../shared/ui/rf-notice/rf-notice';
 import { RfSkeleton } from '../../../shared/ui/rf-skeleton/rf-skeleton';
-import { fieldForApiMessage } from '../data/deposit-field-errors';
 import { DepositWriter } from '../data/deposit-writer';
 
 interface DepositFormValue {
@@ -35,6 +38,9 @@ interface DepositFormValue {
 }
 
 type DepositField = keyof DepositFormValue;
+
+/** Os campos do depósito, na ordem em que aparecem na tela. */
+const DEPOSIT_FIELDS: readonly DepositField[] = ['assetId', 'investedAmount', 'applicationDate'];
 
 @Component({
   selector: 'rf-deposit-create-page',
@@ -51,6 +57,8 @@ export class DepositCreatePage {
   private readonly route = inject(ActivatedRoute);
   private readonly portfolio = inject(PortfolioStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly errorNotice = viewChild(RfNotice);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly dateOnly = new RfDateOnlyPipe();
@@ -85,9 +93,11 @@ export class DepositCreatePage {
   });
 
   protected readonly depositForm = form(this.model, (path) => {
-    validate(path.assetId, ({ value }) =>
-      value() ? undefined : { kind: 'required', message: 'Escolha um investimento.' },
-    );
+    validate(path.assetId, ({ value }) => {
+      const serverError = this.externalErrors().assetId;
+      if (serverError) return { kind: 'server', message: serverError };
+      return value() ? undefined : { kind: 'required', message: 'Escolha um investimento.' };
+    });
     validate(path.investedAmount, ({ value }) => {
       const serverError = this.externalErrors().investedAmount;
       if (serverError) return { kind: 'server', message: serverError };
@@ -158,6 +168,7 @@ export class DepositCreatePage {
   protected async onSubmit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     if (this.saving()) return;
+    this.errorMessage.set(null);
     this.attempted.set(true);
     this.externalErrors.set({});
     const valid = await submit(this.depositForm, () => Promise.resolve(undefined));
@@ -170,7 +181,6 @@ export class DepositCreatePage {
     const investedAmount = parseMoney(value.investedAmount);
     if (investedAmount === null) return;
     this.saving.set(true);
-    this.errorMessage.set(null);
     try {
       await firstValueFrom(
         this.writer.create({
@@ -185,10 +195,10 @@ export class DepositCreatePage {
       });
     } catch (error: unknown) {
       const apiError = toApiError(error);
-      const field = apiError.status === 400 ? fieldForApiMessage(apiError.message) : null;
-      if (field) {
-        this.externalErrors.update((errors) => ({ ...errors, [field]: apiError.message }));
-        this.focusField(field);
+      const fields = formFieldsForError(apiError, DEPOSIT_FIELDS);
+      if (fields.length > 0) {
+        this.externalErrors.set(Object.fromEntries(fields.map((field) => [field, apiError.message])));
+        this.focusField(fields[0]);
       } else {
         this.errorMessage.set(writeErrorMessage(apiError, 'create-deposit'));
       }
@@ -204,9 +214,7 @@ export class DepositCreatePage {
   }
 
   private focusFirstError(): void {
-    const field = (['assetId', 'investedAmount', 'applicationDate'] as const).find((name) =>
-      this.depositForm[name]().invalid(),
-    );
+    const field = DEPOSIT_FIELDS.find((name) => this.depositForm[name]().invalid());
     if (field) this.focusField(field);
   }
 
@@ -216,6 +224,8 @@ export class DepositCreatePage {
       investedAmount: '[data-field="investedAmount"]',
       applicationDate: '[data-field="applicationDate"]',
     };
-    this.host.querySelector<HTMLElement>(selector[field])?.focus();
+    focusAfterRender(this.document, this.injector, () => {
+      this.host.querySelector<HTMLElement>(selector[field])?.focus();
+    });
   }
 }

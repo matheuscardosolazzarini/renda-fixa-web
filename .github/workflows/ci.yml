@@ -3,8 +3,8 @@ name: CI
 # Duas camadas (D-16, decisão de 03/12/2026):
 # - `rapido` roda em todo push de qualquer branch, no PR e na main: retorno em poucos minutos enquanto se trabalha.
 # - `completo` (o check exigido pelo ruleset da main, de nome "Build e testes") só roda no PR para a main e no push
-#   para a main: Storybook e ponta a ponta, inclusive contra a API com a importação do Banco Central (L-06), que
-#   pesam demais para cada push de trabalho.
+#   para a main: Storybook e ponta a ponta, inclusive contra a API, com a importação vinda do servidor falso do SGS
+#   (L-06), que pesam demais para cada push de trabalho.
 # Com o PR aberto, um push na branch roda o `rapido` duas vezes (push e pull_request) e o `completo` uma vez (no
 # pull_request, que testa o resultado do merge com a main).
 on:
@@ -142,9 +142,8 @@ jobs:
     # Só no PR para a main e na main (push ou chamada pelo release). Em push de branch de trabalho, fica de fora.
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Teto de segurança: o pull das imagens do GHCR, a espera pela importação do Banco Central (L-06) e o Firefox somam
-    # tempo. O job leva de 7 a 15 minutos; as 5 tentativas de 45 s, com os reinícios da API, somam no máximo uns 5. Um
-    # travamento ainda não consome o runner por horas.
+    # Teto de segurança: o pull das imagens do GHCR e o Firefox somam tempo. O job leva de 7 a 15 minutos. Um travamento
+    # ainda não consome o runner por horas.
     timeout-minutes: 45
     env:
       # Onde o `scripts/project-numbers.mjs` (e os pre-hooks do npm) leem os docs da API baixados abaixo.
@@ -222,8 +221,8 @@ jobs:
 
       # Sobe a stack do `e2e/compose.yml` (PostgreSQL e a API pela tag do SHA, no GHCR público), roda os projetos com a
       # API (`api-pronta`, `api-vazia`, `api-dados`, `chromium-api` e `firefox`) e derruba a stack com `down -v` no fim,
-      # com ou sem falha (`scripts/e2e-api.mjs`). Antes dos testes, reinicia a API se a importação do Banco Central não
-      # vier (L-06). O projeto `rnf-05` (medição) fica fora do CI. A imagem é a do SHA fixo,
+      # com ou sem falha (`scripts/e2e-api.mjs`). O CDI e o IPCA vêm de um servidor falso do SGS (`e2e/compose.sgs.yml`),
+      # e não do Banco Central (L-06). O projeto `rnf-05` (medição) fica fora do CI. A imagem é a do SHA fixo,
       # para o PR ser reproduzível; o workflow `e2e-latest.yml` (semanal) roda o mesmo teste com a `latest` (D-13).
       - name: Testes ponta a ponta com a API
         run: npm run e2e:api

@@ -216,13 +216,91 @@ describe('InvestmentForm', () => {
     const rate = input(root, 'input[inputmode="decimal"]');
 
     // Act
-    fixture.componentInstance.showExternalError({ field: 'rate', message: 'Rate deve ser no máximo 500.' });
+    fixture.componentInstance.showExternalErrors([
+      { field: 'rate', message: 'A taxa pode ser no máximo 500% do CDI.' },
+    ]);
     await fixture.whenStable();
 
     // Assert
-    expect(root.textContent).toContain('Rate deve ser no máximo 500.');
+    expect(root.textContent).toContain('A taxa pode ser no máximo 500% do CDI.');
     expect(rate.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(rate);
+  });
+
+  interface FocusSnapshot {
+    target: Element;
+    invalid: string | null;
+    description: string;
+  }
+
+  /** O que o leitor de tela encontra no instante em que o foco chega a um elemento (o grupo descreve os seus rádios). */
+  function watchFocus(root: HTMLElement): FocusSnapshot[] {
+    const seen: FocusSnapshot[] = [];
+    root.addEventListener('focusin', (event) => {
+      const target = event.target as HTMLElement;
+      const holder = target.closest('fieldset') ?? target;
+      const ids = (holder.getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id !== '');
+      seen.push({
+        target,
+        invalid: target.getAttribute('aria-invalid'),
+        description: ids.map((id) => root.querySelector(`#${id}`)?.textContent.trim() ?? '').join(' '),
+      });
+    });
+    return seen;
+  }
+
+  it('o campo recusado pela API já está marcado e descrito quando recebe o foco', async () => {
+    // Arrange
+    const { fixture, root } = await render();
+    const rate = input(root, 'input[inputmode="decimal"]');
+    const seen = watchFocus(root);
+
+    // Act
+    fixture.componentInstance.showExternalErrors([
+      { field: 'rate', message: 'A taxa pode ser no máximo 500% do CDI.' },
+    ]);
+    await fixture.whenStable();
+
+    // Assert
+    expect(seen).toHaveLength(1);
+    expect(seen[0].target).toBe(rate);
+    expect(seen[0].invalid).toBe('true');
+    expect(seen[0].description).toContain('A taxa pode ser no máximo 500% do CDI.');
+  });
+
+  it('no envio recusado pela validação local, o primeiro campo já está marcado e descrito quando recebe o foco', async () => {
+    // Arrange
+    const { fixture, root, form } = await render();
+    const seen = watchFocus(root);
+
+    // Act
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+
+    // Assert
+    expect(seen).toHaveLength(1);
+    expect(seen[0].target).toBe(input(root, 'input[data-field="name"]'));
+    expect(seen[0].invalid).toBe('true');
+    expect(seen[0].description).toContain('Preencha este campo.');
+  });
+
+  it('no grupo recusado, o rádio já está marcado e o grupo descrito quando recebe o foco', async () => {
+    // Arrange
+    const { fixture, root, form } = await render();
+    const name = input(root, 'input[data-field="name"]');
+    name.value = 'Reserva';
+    name.dispatchEvent(new Event('input', { bubbles: true }));
+    const seen = watchFocus(root);
+
+    // Act
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+
+    // Assert
+    expect(seen).toHaveLength(1);
+    expect(seen[0].target).toBe(input(root, 'input[value="Cdb"]'));
+    expect(seen[0].invalid).toBe('true');
+    expect(seen[0].description).toContain('Escolha uma opção.');
   });
 
   it('T-205 sem indexador escolhido, o erro fica só no grupo Como ele rende e não no campo da taxa', async () => {
@@ -248,12 +326,15 @@ describe('InvestmentForm', () => {
   it('T-207 mudar a emissão limpa o erro externo da data do depósito, como o vencimento', async () => {
     // Arrange
     const { fixture, root } = await render();
-    fixture.componentInstance.showExternalError({
-      field: 'applicationDate',
-      message: 'ApplicationDate deve estar entre a emissão e o vencimento do título.',
-    });
+    fixture.componentInstance.showExternalErrors([
+      {
+        field: 'applicationDate',
+        message:
+          'A data do depósito precisa estar entre a emissão (01/01/2026) e o vencimento (01/01/2027) do investimento.',
+      },
+    ]);
     await fixture.whenStable();
-    expect(root.textContent).toContain('ApplicationDate deve estar entre');
+    expect(root.textContent).toContain('A data do depósito precisa estar entre');
     const issueDate = input(root, 'input[data-field="issueDate"]');
 
     // Act
@@ -262,7 +343,7 @@ describe('InvestmentForm', () => {
     await fixture.whenStable();
 
     // Assert
-    expect(root.textContent).not.toContain('ApplicationDate deve estar entre');
+    expect(root.textContent).not.toContain('A data do depósito precisa estar entre');
   });
 
   it('T-202 o divisor do primeiro depósito agrupa a caixa de marcação e o bloco de campos', async () => {

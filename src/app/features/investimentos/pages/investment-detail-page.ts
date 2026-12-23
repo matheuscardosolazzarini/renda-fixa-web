@@ -13,13 +13,12 @@ import {
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
-import { ApiError, CONNECTION_ERROR_MESSAGE, toApiError } from '../../../core/http/api-error';
+import { ApiError, toApiError } from '../../../core/http/api-error';
 import { HOME_LINK_LABEL } from '../../../core/layout/navigation-texts';
 import { describeInvestment } from '../../../core/portfolio/investment-description';
 import { isMatured, isTreasuryBeforeMaturity, maturityText } from '../../../core/portfolio/investment-status';
 import {
   estimatedNotice,
-  MATURITY_ERROR_MESSAGE,
   maturedNotice,
   projectedNotice,
   valuesAnnouncement,
@@ -34,7 +33,7 @@ import { RfNotice } from '../../../shared/ui/rf-notice/rf-notice';
 import { RfReferenceDate } from '../../../shared/ui/rf-reference-date/rf-reference-date';
 import { RfSkeleton } from '../../../shared/ui/rf-skeleton/rf-skeleton';
 import { DetailDeposits } from '../components/detail-deposits';
-import { DetailMaturity } from '../components/detail-maturity';
+import { DetailMaturity, type MaturityError } from '../components/detail-maturity';
 import { DetailProjectionChart } from '../components/detail-projection-chart';
 import { DetailRuler } from '../components/detail-ruler';
 import { DetailSkeleton } from '../components/detail-skeleton';
@@ -116,16 +115,28 @@ export class InvestmentDetailPage {
 
   private readonly assetError = computed<ApiError | null>(() => this.toError(this.detail.asset.error()));
   private readonly todayError = computed<ApiError | null>(() => this.toError(this.detail.today.error()));
-  protected readonly maturityError = computed<ApiError | null>(() => this.toError(this.detail.maturity.error()));
 
-  /** A mensagem do cartão do vencimento: a de conexão vira a do cartão (R-04); a que a API mandou num 400 fica como veio. */
-  protected readonly maturityErrorMessage = computed(() => {
-    const message = this.maturityError()?.message ?? null;
-    return message === CONNECTION_ERROR_MESSAGE ? MATURITY_ERROR_MESSAGE : message;
+  /**
+   * O erro do cartão do vencimento (CA-14). Um 400 com `referenceDate` é o próprio vencimento fora do período que a API
+   * calcula; o resto é falha. A mensagem da API não vai para o cartão, que não tem campo de data.
+   *
+   * No "Tentar de novo" o `httpResource` guarda o erro anterior até a resposta chegar: enquanto carrega não há erro, o
+   * cartão mostra o esqueleto e, numa nova falha, o alerta nasce de novo e o leitor de tela o anuncia.
+   */
+  protected readonly maturityError = computed<MaturityError | null>(() => {
+    const error = this.detail.maturity.isLoading() ? null : this.toError(this.detail.maturity.error());
+    if (error === null) {
+      return null;
+    }
+    return error.status === 400 && error.fields.includes('referenceDate') ? 'outOfRange' : 'failed';
   });
 
-  /** O erro da leitura do investimento ou da projeção de hoje (o que o "Tentar de novo" da tela repete). */
-  protected readonly readError = computed(() => this.assetError() ?? this.todayError());
+  /**
+   * O erro da leitura do investimento ou da projeção de hoje (o que o "Tentar de novo" da tela repete). Com uma das duas
+   * a caminho não há erro: o `httpResource` guarda o anterior até a resposta chegar, e a tela mostra o esqueleto. Numa
+   * nova falha o alerta nasce de novo, e o leitor de tela o anuncia. O "não encontrado" não passa por aqui.
+   */
+  protected readonly readError = computed(() => (this.busy() ? null : (this.assetError() ?? this.todayError())));
 
   protected readonly view = computed<View>(() => {
     if (this.detail.invalidId() || this.assetError()?.status === NOT_FOUND_STATUS) {

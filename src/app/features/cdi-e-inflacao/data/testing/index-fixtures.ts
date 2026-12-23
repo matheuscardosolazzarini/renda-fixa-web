@@ -126,4 +126,4 @@ export function exampleCdiMonthlyWithoutQuotes(): IndexMonthlyVariationResponse 
 }
 
 /** Mensagem do 400 de `GET /api/indexes/Cdi/accumulated?from=2026-12-20&to=2026-12-30` (período sem cotação). */
-export const CDI_WITHOUT_QUOTES_MESSAGE = 'Não há cotação de CDI publicada no período de 2026-12-20 a 2026-12-30.';
+export const CDI_WITHOUT_QUOTES_MESSAGE = 'Não há cotação do CDI entre 20/12/2026 e 29/12/2026. Escolha outro período.';

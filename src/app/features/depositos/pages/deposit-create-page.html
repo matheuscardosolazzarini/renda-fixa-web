@@ -42,7 +42,7 @@
             rfFieldControl
             data-field="assetId"
             [formField]="depositForm.assetId"
-            (change)="clearExternalError('applicationDate')"
+            (change)="clearExternalError('assetId'); clearExternalError('applicationDate'); errorMessage.set(null)"
           >
             <option value="">Escolha um investimento</option>
             @for (asset of assets(); track asset.id) {

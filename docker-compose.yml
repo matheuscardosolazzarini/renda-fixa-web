@@ -5,7 +5,8 @@
 # `<sha>-migrator`, sem tag `latest`, e o front roda com a API contra a qual foi testado.
 #
 # Nunca rode `down -v` neste projeto (`rende`): o volume `db-data` guarda os dados de quem usa. O smoke
-# (`scripts/smoke.mjs`) usa o mesmo arquivo com outro nome de projeto (`rende-smoke`) e outra porta.
+# (`scripts/smoke.mjs`) usa o mesmo arquivo com outro nome de projeto (`rende-smoke`) e outra porta, e junta o
+# `e2e/compose.sgs.yml`, que troca o Banco Central por um servidor falso só no teste (W7).
 name: rende
 
 services:
@@ -25,7 +26,7 @@ services:
 
   # A API não aplica migrations ao subir: a imagem de migração, do mesmo commit, roda uma vez e sai.
   migrator:
-    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-4a78c1924e4f7742b2d4b613d4d1dc92fce30b08}-migrator}
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-d29710ba5109ecf4ce47625f04b774f020515a29}-migrator}
     environment:
       ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
     depends_on:
@@ -35,7 +36,7 @@ services:
 
   # Sem porta publicada: só o Nginx fala com a API, e o Swagger não fica exposto.
   api:
-    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-4a78c1924e4f7742b2d4b613d4d1dc92fce30b08}
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-d29710ba5109ecf4ce47625f04b774f020515a29}
     environment:
       ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
       # CDI e IPCA vêm do Banco Central: sem isso, os investimentos não têm como ser calculados.

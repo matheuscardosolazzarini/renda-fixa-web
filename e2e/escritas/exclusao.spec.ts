@@ -41,7 +41,9 @@ test('T-238 exclui um investimento sem depósito e mantém o investimento com de
   await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir investimento' }).click();
 
   // Assert
-  await expect(page.getByText('Título possui aportes e não pode ser removido.', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Este investimento tem depósitos e não pode ser excluído.', { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Editar investimento');
   expect((await getAssets(request)).some((asset) => asset.id === retained.id)).toBe(true);

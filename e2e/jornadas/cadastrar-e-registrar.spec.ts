@@ -8,7 +8,10 @@ import { APP_URL } from '../support/servers';
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
-test('cadastrar sem depósito e registrar a partir do Detalhe no Firefox', async ({ page }) => {
+test('cadastrar sem depósito e registrar a partir do Detalhe no Firefox', async ({ page }, testInfo) => {
+  // A jornada grava duas vezes e passa por quatro telas; no Firefox, com a stack sob carga, passa dos 30 s padrão.
+  test.slow(testInfo.project.name === 'firefox', 'Firefox sob carga: a jornada grava e confere em quatro telas');
+
   // Act: cadastrar uma LCA sem primeiro depósito
   await page.goto(`${APP_URL}/investimentos/novo`);
   await page.getByLabel('Como você quer chamar este investimento').fill(FIREFOX_ASSET_NAME);

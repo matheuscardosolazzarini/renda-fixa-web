@@ -15,6 +15,7 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { readInvestmentAsset } from '../../../core/assets/asset.models';
 import { ApiError, toApiError } from '../../../core/http/api-error';
+import { formFieldsForError } from '../../../core/http/form-fields';
 import { writeErrorMessage } from '../../../core/http/write-error-message';
 import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
 import { formatDecimalInput } from '../../../shared/format/decimal-input';
@@ -22,12 +23,14 @@ import { RfButton } from '../../../shared/ui/rf-button/rf-button';
 import { RfConfirm } from '../../../shared/ui/rf-confirm-dialog/rf-confirm-dialog';
 import { RfNotice } from '../../../shared/ui/rf-notice/rf-notice';
 import { RfSkeleton } from '../../../shared/ui/rf-skeleton/rf-skeleton';
-import { fieldsForApiMessage } from '../data/investment-field-errors';
+import { editErrorFields, type EditField } from '../data/edit-error-fields';
 import { isInvestmentId } from '../data/investment-detail';
 import { InvestmentWriter } from '../data/investment-writer';
 import { InvestmentForm, type InvestmentFormSubmission, type InvestmentFormValue } from '../components/investment-form';
 
 const NOT_FOUND_STATUS = 404;
+/** Os campos que a edição envia, na ordem em que aparecem; tipo e indexador são só leitura. */
+const EDIT_FIELDS: readonly EditField[] = ['name', 'issuer', 'rate', 'issueDate', 'maturityDate'];
 
 @Component({
   selector: 'rf-investment-edit-page',
@@ -64,7 +67,8 @@ export class InvestmentEditPage {
   });
   protected readonly notFound = computed(() => this.invalidId() || this.assetError()?.status === NOT_FOUND_STATUS);
   protected readonly title = computed(() => (this.notFound() ? 'Investimento não encontrado' : 'Editar investimento'));
-  protected readonly readError = computed(() => (this.notFound() ? null : this.assetError()));
+  /** Ao reler, o `httpResource` guarda o erro anterior: enquanto carrega não há erro, e a tela mostra o esqueleto. */
+  protected readonly readError = computed(() => (this.notFound() || this.asset.isLoading() ? null : this.assetError()));
   protected readonly value = computed(() => (this.asset.hasValue() ? this.asset.value() : null));
   protected readonly initialValue = computed<Partial<InvestmentFormValue>>(() => {
     const asset = this.value();
@@ -86,6 +90,7 @@ export class InvestmentEditPage {
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly errorStatus = signal<number | null>(null);
   protected readonly deleteErrorMessage = signal<string | null>(null);
+  protected readonly deleteErrorStatus = signal<number | null>(null);
   protected readonly view = computed(() => {
     if (this.notFound()) return 'notFound';
     if (this.readError() !== null) return 'error';
@@ -122,11 +127,15 @@ export class InvestmentEditPage {
     this.headingFocused = event.target === this.heading()?.nativeElement;
   }
 
+  /** O aviso do topo é da tentativa anterior: cada envio começa sem ele, mesmo o que para na validação do formulário. */
+  protected clearWriteError(): void {
+    this.errorMessage.set(null);
+    this.errorStatus.set(null);
+  }
+
   protected async save(submission: InvestmentFormSubmission): Promise<void> {
     if (this.saving() || this.deleting()) return;
     this.saving.set(true);
-    this.errorMessage.set(null);
-    this.errorStatus.set(null);
     try {
       const result = await firstValueFrom(
         this.writer.update(this.id(), {
@@ -145,9 +154,7 @@ export class InvestmentEditPage {
       const apiError = toApiError(error);
       const loadedAsset = this.value();
       const fields =
-        apiError.status === 400 && loadedAsset !== null
-          ? fieldsForApiMessage(apiError.message, loadedAsset, submission)
-          : [];
+        loadedAsset === null ? [] : editErrorFields(formFieldsForError(apiError, EDIT_FIELDS), loadedAsset, submission);
       if (fields.length > 0) {
         this.form()?.showExternalErrors(fields.map((field) => ({ field, message: apiError.message })));
       } else {
@@ -183,7 +190,9 @@ export class InvestmentEditPage {
         state: { confirmation: `O investimento ${name} foi excluído.` },
       });
     } catch (error: unknown) {
-      this.deleteErrorMessage.set(writeErrorMessage(toApiError(error), 'delete-investment'));
+      const apiError = toApiError(error);
+      this.deleteErrorStatus.set(apiError.status);
+      this.deleteErrorMessage.set(writeErrorMessage(apiError, 'delete-investment'));
     } finally {
       this.deleting.set(false);
     }

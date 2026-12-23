@@ -107,7 +107,7 @@ describe('networkRetryInterceptor', () => {
 
   it.each([
     { status: 400, statusText: 'Bad Request', body: errorEnvelope(400, 'Dados inválidos.') },
-    { status: 404, statusText: 'Not Found', body: errorEnvelope(404, 'Título não encontrado.') },
+    { status: 404, statusText: 'Not Found', body: errorEnvelope(404, 'Não encontramos este investimento.') },
     { status: 500, statusText: 'Internal Server Error', body: errorEnvelope(500, 'Erro interno.') },
   ])('não repete o GET que recebe $status', async ({ status, statusText, body }) => {
     // Arrange
@@ -209,7 +209,7 @@ describe('networkRetryInterceptor', () => {
 
   it('entrega o 400 com envelope como ApiError com a mensagem da API, sem repetir (ordem dos interceptors)', async () => {
     // Arrange
-    const message = 'Título possui aportes e não pode ser removido.';
+    const message = 'Este investimento tem depósitos e não pode ser excluído.';
     const request = track(firstValueFrom(http.get(URL)));
 
     // Act

@@ -6,7 +6,7 @@ import { errorEnvelope } from './testing/envelopes';
 describe('toApiError', () => {
   it('devolve o mesmo ApiError que recebeu', () => {
     // Arrange
-    const original = new ApiError(404, 'Título com id 24e7dc84-5fd4-4f14-91de-7a2e4156cade não encontrado.');
+    const original = new ApiError(404, 'Não encontramos este investimento.');
 
     // Act
     const result = toApiError(original);
@@ -62,7 +62,7 @@ describe('toApiError', () => {
 
   it('mantém a mensagem da API sem alteração para um 4xx com envelope', () => {
     // Arrange
-    const message = 'Título possui aportes e não pode ser removido.';
+    const message = 'Este investimento tem depósitos e não pode ser excluído.';
     const httpError = new HttpErrorResponse({ status: 400, error: errorEnvelope(400, message) });
 
     // Act
@@ -85,4 +85,50 @@ describe('toApiError', () => {
       expect(result).toMatchObject({ status: 400, message: GENERIC_ERROR_MESSAGE, connection: false });
     },
   );
+
+  it('T-328 entrega os campos do envelope num 4xx', () => {
+    // Arrange
+    const body = errorEnvelope(400, 'Confira e tente de novo.', ['issueDate', 'maturityDate']);
+    const httpError = new HttpErrorResponse({ status: 400, error: body });
+
+    // Act
+    const result = toApiError(httpError);
+
+    // Assert
+    expect(result).toMatchObject({ status: 400, fields: ['issueDate', 'maturityDate'] });
+  });
+
+  it.each([
+    ['nulo', { fields: null }],
+    ['ausente', {}],
+    ['um texto', { fields: 'rate' }],
+    ['um objeto', { fields: { rate: true } }],
+    ['uma lista com algo que não é texto', { fields: ['rate', 1] }],
+  ])('T-328 usa uma lista vazia quando fields é %s', (_case, override) => {
+    // Arrange
+    const body = { statusCode: 400, success: false, message: 'Confira e tente de novo.', data: null, ...override };
+    const httpError = new HttpErrorResponse({ status: 400, error: body });
+
+    // Act
+    const result = toApiError(httpError);
+
+    // Assert
+    expect(result).toMatchObject({ status: 400, fields: [] });
+  });
+
+  it('T-328 nasce sem campos quando o erro não é um 4xx com envelope', () => {
+    // Arrange
+    const errors = [
+      new ApiError(400, 'Confira e tente de novo.'),
+      new HttpErrorResponse({ status: 500, error: errorEnvelope(500, 'Falha.', ['rate']) }),
+      new HttpErrorResponse({ status: 0 }),
+      new TypeError('falha qualquer'),
+    ];
+
+    // Act
+    const results = errors.map(toApiError);
+
+    // Assert
+    expect(results).toMatchObject([{ fields: [] }, { fields: [] }, { fields: [] }, { fields: [] }]);
+  });
 });
