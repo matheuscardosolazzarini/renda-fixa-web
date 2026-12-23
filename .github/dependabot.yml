@@ -12,7 +12,14 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-    # Cada pacote entra no primeiro grupo que casar, então o `angular` vem antes do `demais`.
+      # O Angular fica fora do cooldown. No `platform-browser-dynamic` e no `build-angular`, o time do Angular marca como
+      # depreciada toda versão que não é a `latest`, e o Dependabot ignora versão depreciada. Com a `latest` dentro dos 7
+      # dias, não sobrava nenhuma do major atual, os dois ficavam para trás e o `npm ci` do PR falhava (#11). A exceção
+      # vale para o conjunto, e não só para os dois, porque eles exigem a mesma versão exata dos outros.
+      exclude:
+        - '@angular/*'
+        - '@angular-devkit/*'
+    # Cada pacote entra no primeiro grupo que casar, então o `angular` e o `storybook` vêm antes do `demais`.
     groups:
       angular:
         patterns:
@@ -23,6 +30,12 @@ updates:
         update-types:
           - minor
           - patch
+      # Sem `update-types`: o major também vem agrupado. Os pacotes do Storybook exigem a mesma versão entre si, e um PR
+      # por pacote (#13 a #16) não instala.
+      storybook:
+        patterns:
+          - 'storybook'
+          - '@storybook/*'
       demais:
         patterns:
           - '*'
