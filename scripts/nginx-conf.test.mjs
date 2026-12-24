@@ -57,3 +57,34 @@ describe('nginx/default.conf.template (T-322)', () => {
     assert.deepEqual(linhas, ['    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;']);
   });
 });
+
+/** Os blocos do template, na ordem. Um "server" começa e termina na coluna zero. */
+const servers = () => [...config().matchAll(/^server \{\r?\n([\s\S]*?)^\}/gm)].map((match) => match[1]);
+
+describe('nomes aceitos pelo Nginx (T-340)', () => {
+  it('o servidor padrão recusa com 421, sem arquivo do app nem proxy', () => {
+    const padrao = servers().filter((server) => /^\s*listen 8080 default_server;/m.test(server));
+
+    assert.equal(padrao.length, 1);
+    assert.match(padrao[0], /return 421 /);
+    assert.doesNotMatch(padrao[0], /\b(root|alias|try_files|proxy_pass)\b/);
+  });
+
+  it('o servidor do app só atende os nomes de RENDE_ALLOWED_HOSTS', () => {
+    const app = servers().filter((server) => server.includes('proxy_pass'));
+
+    assert.equal(app.length, 1);
+    assert.deepEqual(app[0].match(/server_name .*/g), ['server_name ${RENDE_ALLOWED_HOSTS};']);
+    assert.doesNotMatch(app[0], /default_server/);
+  });
+
+  it('o padrão da imagem e o do Compose são só os nomes locais', () => {
+    const dockerfile = readFileSync(join(ROOT, 'Dockerfile'), 'utf8');
+    const compose = readFileSync(join(ROOT, 'docker-compose.yml'), 'utf8');
+
+    assert.match(dockerfile, /RENDE_ALLOWED_HOSTS='localhost 127\.0\.0\.1 \[::1\]'/);
+    assert.match(dockerfile, /NGINX_ENVSUBST_FILTER='\^\(.*\bRENDE_ALLOWED_HOSTS\b.*\)\$'/);
+    // Com "-", e não ":-", a lista vazia chega vazia ao contêiner, que não sobe, em vez de virar o padrão em silêncio.
+    assert.match(compose, /RENDE_ALLOWED_HOSTS: '\$\{RENDE_ALLOWED_HOSTS-localhost 127\.0\.0\.1 \[::1\]\}'/);
+  });
+});

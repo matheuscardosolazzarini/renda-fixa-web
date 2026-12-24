@@ -533,7 +533,7 @@ describe('DetailProjectionChart', () => {
 
     it('T-297 erro: "Não conseguimos carregar o gráfico." com "Tentar de novo", que pede para repetir', () => {
       // Arrange
-      fixture.componentRef.setInput('chart', { status: 'error' } satisfies ChartState);
+      fixture.componentRef.setInput('chart', { status: 'error', rateLimited: false } satisfies ChartState);
       const retry = vi.fn();
       fixture.componentInstance.retry.subscribe(retry);
       const root = render();
@@ -548,6 +548,24 @@ describe('DetailProjectionChart', () => {
       expect(root.querySelector('svg[role="img"]')).toBeNull();
       expect(retry).toHaveBeenCalledTimes(1);
       expect(document.activeElement).toBe(root.querySelector('h2'));
+    });
+
+    it('T-339 recusado pelo limite de leituras: diz para esperar um minuto, com o mesmo "Tentar de novo"', () => {
+      // Arrange
+      fixture.componentRef.setInput('chart', { status: 'error', rateLimited: true } satisfies ChartState);
+      const retry = vi.fn();
+      fixture.componentInstance.retry.subscribe(retry);
+      const root = render();
+
+      // Act
+      const button = all(root, 'button').find((candidate) => text(candidate) === 'Tentar de novo');
+      button?.click();
+
+      // Assert
+      const notice = text(root.querySelector('rf-notice'));
+      expect(notice).toContain('Muitas consultas em pouco tempo. Espere um minuto e tente de novo.');
+      expect(notice).not.toContain('Não conseguimos carregar o gráfico.');
+      expect(retry).toHaveBeenCalledTimes(1);
     });
 
     it('sem pontos não desenha SVG nem tabela', () => {

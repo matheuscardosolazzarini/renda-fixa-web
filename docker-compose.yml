@@ -26,7 +26,7 @@ services:
 
   # A API não aplica migrations ao subir: a imagem de migração, do mesmo commit, roda uma vez e sai.
   migrator:
-    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-d29710ba5109ecf4ce47625f04b774f020515a29}-migrator}
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-36a1f788764cc1136bfcec919a319b4b096fac01}-migrator}
     environment:
       ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
     depends_on:
@@ -36,7 +36,7 @@ services:
 
   # Sem porta publicada: só o Nginx fala com a API, e o Swagger não fica exposto.
   api:
-    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-d29710ba5109ecf4ce47625f04b774f020515a29}
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-36a1f788764cc1136bfcec919a319b4b096fac01}
     environment:
       ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
       # CDI e IPCA vêm do Banco Central: sem isso, os investimentos não têm como ser calculados.
@@ -52,6 +52,9 @@ services:
     image: ${RENDE_WEB_IMAGE:-ghcr.io/matheuscardosolazzarini/renda-fixa-web:latest}
     environment:
       RENDE_API_URL: http://api:8080
+      # Os nomes aceitos no endereço, separados por espaço, em qualquer porta. Os outros recebem 421. Com `-`, e não `:-`: a
+      # lista vazia chega vazia, e o contêiner não sobe.
+      RENDE_ALLOWED_HOSTS: '${RENDE_ALLOWED_HOSTS-localhost 127.0.0.1 [::1]}'
     ports:
       # Só no loopback: é uma stack de uso local.
       - '127.0.0.1:${RENDE_WEB_PORT:-8090}:8080'

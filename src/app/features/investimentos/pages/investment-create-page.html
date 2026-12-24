@@ -8,6 +8,12 @@
     <ng-container ngProjectAs="[rfNoticeAction]">
       <a rfNoticeAction rf-button routerLink="/investimentos">Meus investimentos</a>
     </ng-container>
+    } @else if (depositRefused()) {
+    <ng-container ngProjectAs="[rfNoticeAction]">
+      <a rfNoticeAction rf-button [routerLink]="['/investimentos', depositLinkQuery()['investimento']]"
+        >Ver o investimento</a
+      >
+    </ng-container>
     } @else if (depositConnection()) {
     <ng-container ngProjectAs="[rfNoticeAction]">
       <a rfNoticeAction rf-button [routerLink]="['/investimentos', depositLinkQuery()['investimento']]"

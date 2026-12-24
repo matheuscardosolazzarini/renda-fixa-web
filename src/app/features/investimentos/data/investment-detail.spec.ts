@@ -481,7 +481,7 @@ describe('InvestmentDetail', () => {
       await settle();
 
       // Assert
-      expect(detail.chart()).toEqual({ status: 'error' });
+      expect(detail.chart()).toEqual({ status: 'error', rateLimited: false });
 
       // Act
       detail.reloadPoints();
@@ -493,6 +493,29 @@ describe('InvestmentDetail', () => {
       expect(retried[0].request.params.get('referenceDate')).toBe('2026-09-01');
       httpMock.expectNone(ASSET_URL);
       flushPoints(retried);
+      await settle();
+      expect(detail.chart().status).toBe('ready');
+    });
+
+    it('T-339 uma leitura recusada com 429 marca o limite, mesmo com outra falha antes dela, e a repetição o limpa', async () => {
+      // Arrange
+      const requests = await openUntilPoints();
+      const [failing, limited] = [requests[2], requests[5]];
+      flushPoints(requests.filter((request) => request !== failing && request !== limited));
+      failing.flush(errorEnvelope(500, 'Falha.'), { status: 500, statusText: 'Server Error' });
+
+      // Act
+      limited.flush(errorEnvelope(429, 'Foram muitas consultas em pouco tempo. Espere um minuto e tente de novo.'), {
+        status: 429,
+        statusText: 'Too Many Requests',
+      });
+      await settle();
+
+      // Assert
+      expect(detail.chart()).toEqual({ status: 'error', rateLimited: true });
+      detail.reloadPoints();
+      TestBed.tick();
+      flushPoints(pointRequests());
       await settle();
       expect(detail.chart().status).toBe('ready');
     });

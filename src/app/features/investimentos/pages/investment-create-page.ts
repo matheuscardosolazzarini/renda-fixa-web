@@ -18,12 +18,18 @@ const CONNECTION_MESSAGE =
   'O investimento foi salvo. Não tivemos resposta sobre o depósito: confira no investimento se ele já aparece antes de registrar de novo.';
 const GONE_MESSAGE = 'O investimento foi salvo, mas foi excluído antes do registro do depósito.';
 
+/** Recusa sem campo (a carteira cheia, por exemplo): nada do que a pessoa digitou resolve, então repetir não adianta. */
+function isRefusedWithoutField(error: ApiError): boolean {
+  return error.status === 400 && error.fields.length === 0;
+}
+
 /** A causa vem antes da instrução: quem lê já sabe o que houve quando chega em "Registre o depósito de novo". */
 function partialFailureMessage(error: ApiError): string {
   if (error.connection) return CONNECTION_MESSAGE;
   if (error.status === 404) return GONE_MESSAGE;
   const cause = error.status === 400 ? error.message : writeErrorMessage(error, 'partial-deposit');
-  return `O investimento foi salvo, mas o depósito não. ${cause} Registre o depósito de novo.`;
+  const message = `O investimento foi salvo, mas o depósito não. ${cause}`;
+  return isRefusedWithoutField(error) ? message : `${message} Registre o depósito de novo.`;
 }
 
 @Component({
@@ -49,6 +55,8 @@ export class InvestmentCreatePage {
   protected readonly partialFailure = signal(false);
   protected readonly depositErrorMessage = signal<string | null>(null);
   protected readonly depositConnection = signal(false);
+  /** A API recusou o depósito sem apontar um campo: a tela não oferece registrá-lo de novo. */
+  protected readonly depositRefused = signal(false);
   /** O depósito voltou 404: o investimento foi excluído em outra aba, então não há para onde levar o link. */
   protected readonly investmentGone = signal(false);
   protected readonly depositLinkQuery = signal<Record<string, string>>({});
@@ -122,6 +130,7 @@ export class InvestmentCreatePage {
   private showPartialFailure(error: ApiError, assetId: string, submission: InvestmentFormSubmission): void {
     this.reloadPortfolio();
     this.depositConnection.set(error.connection);
+    this.depositRefused.set(isRefusedWithoutField(error));
     this.investmentGone.set(!error.connection && error.status === 404);
     this.depositErrorMessage.set(partialFailureMessage(error));
     this.depositLinkQuery.set({

@@ -16,6 +16,8 @@ import {
 } from '../data/projection-points';
 
 const BASE_NOTE = 'Cada ponto é o que você receberia se resgatasse naquele dia. A linha só liga os pontos.';
+const ERROR_MESSAGE = 'Não conseguimos carregar o gráfico.';
+const RATE_LIMIT_MESSAGE = 'Muitas consultas em pouco tempo. Espere um minuto e tente de novo.';
 const DASHED_NOTE =
   'A parte tracejada supõe que o CDI e a inflação mais recentes se mantêm até o vencimento. É uma estimativa, não uma garantia.';
 
@@ -130,6 +132,11 @@ export class DetailProjectionChart {
   protected readonly dashedNote = DASHED_NOTE;
   protected readonly treasuryNote = TREASURY_NOTE;
   protected readonly status = computed(() => this.chart().status);
+
+  protected readonly errorMessage = computed(() => {
+    const chart = this.chart();
+    return chart.status === 'error' && chart.rateLimited ? RATE_LIMIT_MESSAGE : ERROR_MESSAGE;
+  });
 
   protected readonly estimatedText = computed(() => estimatedNotice([this.assetName()]));
 

@@ -51,6 +51,33 @@ test('T-240 mostra a falha parcial do 400 real e mantém o investimento salvo', 
   }
 });
 
+test('T-338 com a carteira cheia, mostra só o motivo e leva ao investimento salvo', async ({ page }) => {
+  // Arrange: a API só chega ao teto com mil depósitos, então a resposta dela é simulada, como ela a manda (sem campo).
+  const reason = 'Sua carteira chegou ao limite de 1.000 depósitos e não aceita novos.';
+  await page.route('**/api/Positions', async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    return route.fulfill({
+      status: 400,
+      json: { statusCode: 400, success: false, message: reason, data: null, fields: [] },
+    });
+  });
+  await fillNewInvestment(page, `E2E-Escrita carteira cheia ${String(Date.now())}`);
+
+  // Act
+  await page.getByRole('button', { name: 'Cadastrar investimento' }).click();
+
+  // Assert
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Investimento salvo');
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText(`O investimento foi salvo, mas o depósito não. ${reason}`);
+  await expect(alert).not.toContainText('Registre o depósito de novo');
+  await expect(page.locator('main rf-notice').getByRole('link')).toHaveText(['Ver o investimento']);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectNoViolations(page);
+  }
+});
+
 test('T-260 mostra a falha parcial sem resposta e mantém o investimento salvo', async ({ page, request }) => {
   // Arrange
   const name = `E2E-Escrita falha parcial rede ${String(Date.now())}`;
