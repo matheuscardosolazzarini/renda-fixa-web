@@ -302,6 +302,19 @@ padrão: um 302 para `/pagina-nao-encontrada`, com `Location` sem host nem porta
 contêiner (decisão do Matheus). A pessoa vê a "Página não encontrada"; um nome recusado termina no 421. A API recebe `api`
 como `Host`, que está na lista dela: quem mudar `RENDE_API_URL` precisa pôr o nome novo no `AllowedHosts` da API.
 
+Revisto em 24/12/2026 (rodada de segurança do front):
+
+- Toda resposta do Nginx, inclusive os erros e o que vem da API, leva `Content-Security-Policy: frame-ancestors 'none'`,
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` e `Referrer-Policy: same-origin`. Eles são declarados uma vez,
+  no topo do template, e o `add_header_inherit merge` os soma aos dos `location`. A diretiva existe desde o Nginx 1.29.3:
+  uma imagem base anterior não sobe.
+- `/api` e `/health` respondem 403 quando o navegador diz, no `Sec-Fetch-Site`, que o pedido veio de outro site ou de
+  outra origem do mesmo site. O próprio app, o endereço digitado e quem não manda o cabeçalho (`curl`, monitoramento)
+  continuam passando.
+- O valor e a data de um depósito não vão para a URL: seguem no `state` do roteador (`core/deposits/deposit-draft.ts`), que
+  sobrevive ao recarregar, mas não a abrir o link em outra aba.
+- O servidor dos testes (`scripts/serve-static.mjs`) aceita os mesmos nomes que o Nginx.
+
 ### D-16 — Entrega igual à da API
 
 - CI em duas camadas (decisão de 03/12/2026). O job `rapido` (formatação, lint, Stylelint, tipos, contrato, Vitest com

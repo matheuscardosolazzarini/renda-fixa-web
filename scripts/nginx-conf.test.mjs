@@ -88,3 +88,61 @@ describe('nomes aceitos pelo Nginx (T-340)', () => {
     assert.match(compose, /RENDE_ALLOWED_HOSTS: '\$\{RENDE_ALLOWED_HOSTS-localhost 127\.0\.0\.1 \[::1\]\}'/);
   });
 });
+
+/** O que fica fora dos blocos `server` e `map`: vale para todos os servidores. */
+const topo = () => config().replace(/^(?:server|map) [\s\S]*?^\}/gm, '');
+
+/** Os `location` de todos os servidores, na ordem: o cabeçalho e o corpo de cada um. */
+const locations = () =>
+  [...config().matchAll(/^ {4}location (.*) \{\r?\n([\s\S]*?)^ {4}\}/gm)].map(([, path, body]) => ({ path, body }));
+
+const CABECALHOS_DE_SEGURANCA = [
+  'Content-Security-Policy "frame-ancestors \'none\'"',
+  'X-Frame-Options DENY',
+  'X-Content-Type-Options nosniff',
+  'Referrer-Policy same-origin',
+];
+
+describe('cabeçalhos de segurança do Nginx (T-342)', () => {
+  it('são declarados uma vez, fora dos servidores, e valem também para os erros', () => {
+    for (const cabecalho of CABECALHOS_DE_SEGURANCA) {
+      const linha = `add_header ${cabecalho} always;`;
+
+      assert.ok(topo().includes(linha), `Falta \`${linha}\` no topo do template.`);
+      assert.equal(config().split(`add_header ${cabecalho.split(' ')[0]} `).length - 1, 1, cabecalho);
+    }
+  });
+
+  // Sem o `merge`, um `location` com `add_header` próprio perderia os de cima. Um valor diferente mais embaixo também.
+  it('o add_header_inherit é merge, no topo, e nada o muda depois', () => {
+    assert.match(topo(), /^add_header_inherit merge;/m);
+    assert.equal(config().match(/add_header_inherit/g).length, 1);
+  });
+});
+
+describe('pedidos de outro site para a API (T-343)', () => {
+  it('só cross-site e same-site são recusados; sem o cabeçalho, o pedido passa', () => {
+    const map = /^map \$http_sec_fetch_site \$rende_outro_site \{\r?\n([\s\S]*?)^\}/m.exec(config());
+
+    assert.ok(map, 'Falta o map do Sec-Fetch-Site.');
+    assert.deepEqual(
+      map[1]
+        .split('\n')
+        .map((linha) => linha.trim())
+        .filter(Boolean),
+      ['default 0;', '"cross-site" 1;', '"same-site" 1;'],
+    );
+  });
+
+  it('todo location que repassa para a API recusa antes do proxy_pass', () => {
+    const daApi = locations().filter(({ body }) => body.includes('proxy_pass'));
+
+    assert.deepEqual(
+      daApi.map(({ path }) => path),
+      ['= /api', '^~ /api/', '= /health'],
+    );
+    for (const { path, body } of daApi) {
+      assert.match(body, /^\s*if \(\$rende_outro_site\) \{\s*return 403;\s*\}\s*proxy_pass /, path);
+    }
+  });
+});

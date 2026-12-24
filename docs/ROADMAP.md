@@ -212,7 +212,8 @@ Pendências herdadas da W4 (decididas pelo Matheus em 08/12/2026, na aprovação
   - **R-08**: **o 429 real e o cabeçalho `Retry-After` não foram testados.** O cenário S29 ficou fora da versão
     enxuta e a stack com o limite padrão não foi subida. Só o texto do 429 foi visto, com a resposta forçada.
   - **R-09**: um GUID em maiúsculas em `?investimento=` é ignorado.
-  - **R-10**: `?valor` aceita 5000 dígitos. A API recusa depois, com a mensagem no campo.
+  - **R-10**: `?valor` aceita 5000 dígitos. A API recusa depois, com a mensagem no campo. **Fechado em 24/12/2026:** a tela
+    não lê mais o valor da URL.
 
 ### W5 — Indexadores e gráficos
 
@@ -383,6 +384,28 @@ com a API parada), bundle inicial de 103.580 B, acessibilidade 100 no Lighthouse
 passou inteiro. O limite de leituras não explica a falha: o pico medido foi de cerca de 530 por minuto, contra 1200.
 
 Pendência: um código de erro no envelope da API (L-08), pelo fluxo dela.
+
+### Rodada de segurança — Front (24/12/2026)
+
+Rodada curta, sem spec de fase. As decisões estão na D-15.
+
+- [x] Toda resposta do Nginx leva os quatro cabeçalhos de segurança: 200, 302, 400, 403, 404, 421, 502 ou 504, arquivos e
+  API (T-342)
+- [x] `/api` e `/health` respondem 403 a pedidos que o navegador marca como de outro site (T-343)
+- [x] O valor e a data do depósito saíram da URL; o preenchimento depois da falha parcial continua, e um valor ou uma data
+  inválidos viram campo vazio (T-344, T-210, T-227, T-228)
+- [x] O `scripts/serve-static.mjs` só atende `localhost`, `127.0.0.1` e `[::1]` (T-345)
+
+Evidência: cada item teve um teste que falhou antes do código. Vitest com 1.267 testes (99% das instruções e 96,95% dos
+desvios), 90 testes dos scripts, 399 no navegador sem API, 166 contra a API e o smoke da imagem com 95 (79 da imagem, 13
+das jornadas e 3 com a API parada), todos verdes. O smoke confere os cabeçalhos em cada tipo de resposta e o 403. Bundle
+inicial em 103.578 B. A tela do depósito, conferida em 1280 e 390 px, teve 100 no Lighthouse e nenhum erro no console. Na
+primeira passada contra a API, o T-344 falhou por um seletor do próprio teste; com ele corrigido, o conjunto rodou inteiro de
+novo.
+
+Pendência: a `Content-Security-Policy` completa (origem de scripts, estilos, fontes e conexões). O build embute o CSS
+crítico no `index.html` e aplica o resto por um `<script>` embutido, então a política precisa de um ajuste no build ou
+de hashes, com teste em todas as telas.
 
 ## Plano de corte
 

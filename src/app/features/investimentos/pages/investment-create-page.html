@@ -10,25 +10,32 @@
     </ng-container>
     } @else if (depositRefused()) {
     <ng-container ngProjectAs="[rfNoticeAction]">
-      <a rfNoticeAction rf-button [routerLink]="['/investimentos', depositLinkQuery()['investimento']]"
-        >Ver o investimento</a
-      >
+      <a rfNoticeAction rf-button [routerLink]="['/investimentos', savedAssetId()]">Ver o investimento</a>
     </ng-container>
     } @else if (depositConnection()) {
     <ng-container ngProjectAs="[rfNoticeAction]">
-      <a rfNoticeAction rf-button [routerLink]="['/investimentos', depositLinkQuery()['investimento']]"
-        >Ver o investimento</a
-      >
-      <a rfNoticeAction rf-button variant="link" routerLink="/depositos/novo" [queryParams]="depositLinkQuery()"
+      <a rfNoticeAction rf-button [routerLink]="['/investimentos', savedAssetId()]">Ver o investimento</a>
+      <a
+        rfNoticeAction
+        rf-button
+        variant="link"
+        routerLink="/depositos/novo"
+        [queryParams]="{ investimento: savedAssetId() }"
+        [state]="depositLinkState()"
         >Registrar o depósito</a
       >
     </ng-container>
     } @else {
     <ng-container ngProjectAs="[rfNoticeAction]">
-      <a rfNoticeAction rf-button routerLink="/depositos/novo" [queryParams]="depositLinkQuery()"
+      <a
+        rfNoticeAction
+        rf-button
+        routerLink="/depositos/novo"
+        [queryParams]="{ investimento: savedAssetId() }"
+        [state]="depositLinkState()"
         >Registrar o depósito</a
       >
-      <a rfNoticeAction rf-button variant="link" [routerLink]="['/investimentos', depositLinkQuery()['investimento']]"
+      <a rfNoticeAction rf-button variant="link" [routerLink]="['/investimentos', savedAssetId()]"
         >Ver o investimento</a
       >
     </ng-container>

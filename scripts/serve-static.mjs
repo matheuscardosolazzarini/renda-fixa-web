@@ -2,7 +2,8 @@
 // Uso: node scripts/serve-static.mjs <pasta> <porta> [--spa] [--proxy <url>]
 // Com --spa, rota sem arquivo volta para o index.html (rotas do Angular).
 // Com --proxy, `/api` e `/health` vão para a API em <url> (D-15: o front fala com a API pelo mesmo endereço, sem CORS),
-// e o resto continua estático. Só módulos nativos do Node.
+// e o resto continua estático. Só atende os nomes desta máquina, em qualquer porta, como o Nginx da imagem.
+// Só módulos nativos do Node.
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, request as httpRequest } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
@@ -45,6 +46,9 @@ const MIME = {
   '.map': 'application/json; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
 };
+
+/** Os nomes aceitos no `Host`, com ou sem porta: os mesmos do padrão de `RENDE_ALLOWED_HOSTS`. */
+const LOCAL_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i;
 
 function isFile(path) {
   return existsSync(path) && statSync(path).isFile();
@@ -120,6 +124,11 @@ function readPathname(rawUrl) {
 }
 
 createServer((request, response) => {
+  if (!LOCAL_HOST.test(request.headers.host ?? '')) {
+    response.writeHead(421, { 'Content-Type': 'text/plain; charset=utf-8' });
+    response.end('Este endereço não é aceito. Use localhost.');
+    return;
+  }
   const pathname = readPathname(request.url ?? '/');
   if (pathname === null) {
     response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });

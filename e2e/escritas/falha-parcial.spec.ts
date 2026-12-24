@@ -51,6 +51,43 @@ test('T-240 mostra a falha parcial do 400 real e mantém o investimento salvo', 
   }
 });
 
+test('T-344 depois da falha parcial, o depósito abre preenchido, sem valor nem data na URL, e registra', async ({
+  page,
+  request,
+}) => {
+  // Arrange: só o primeiro POST do depósito falha.
+  const name = `E2E-Escrita rascunho do depósito ${String(Date.now())}`;
+  let failed = false;
+  await page.route('**/api/Positions', async (route) => {
+    if (route.request().method() !== 'POST' || failed) return route.continue();
+    failed = true;
+    return route.fulfill({
+      status: 500,
+      json: { statusCode: 500, success: false, message: 'Falha', data: null, fields: [] },
+    });
+  });
+  await fillNewInvestment(page, name);
+  await page.getByRole('button', { name: 'Cadastrar investimento' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Investimento salvo');
+  const saved = (await getAssets(request)).find((asset) => asset.name === name);
+  const depositUrl = `${APP_URL}/depositos/novo?investimento=${saved?.id ?? ''}`;
+
+  // Act
+  await page.locator('main rf-notice').getByRole('link', { name: 'Registrar o depósito' }).click();
+
+  // Assert: recarregar mantém o que a pessoa digitou.
+  for (const step of ['ao abrir', 'depois de recarregar']) {
+    await expect(page.getByLabel('Investimento', { exact: true }), step).toHaveValue(saved?.id ?? '');
+    await expect(page.getByLabel('Valor, em reais'), step).toHaveValue('10,00');
+    await expect(page.getByLabel('Data do depósito'), step).toHaveValue(W4_DEPOSIT_DATE);
+    expect(page.url(), step).toBe(depositUrl);
+    if (step === 'ao abrir') await page.reload();
+  }
+  await page.getByRole('button', { name: 'Registrar depósito' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+  await expect(page.locator('main').getByText('Depósito registrado.')).toBeVisible();
+});
+
 test('T-338 com a carteira cheia, mostra só o motivo e leva ao investimento salvo', async ({ page }) => {
   // Arrange: a API só chega ao teto com mil depósitos, então a resposta dela é simulada, como ela a manda (sem campo).
   const reason = 'Sua carteira chegou ao limite de 1.000 depósitos e não aceita novos.';

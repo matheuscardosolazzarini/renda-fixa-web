@@ -15,6 +15,7 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AssetsApi } from '../../../core/assets/assets.api';
 import type { InvestmentAsset } from '../../../core/assets/asset.models';
+import { readDepositDraft } from '../../../core/deposits/deposit-draft';
 import { depositAmountError, depositDateError } from '../../../core/deposits/deposit-rules';
 import { ApiError, toApiError } from '../../../core/http/api-error';
 import { formFieldsForError } from '../../../core/http/form-fields';
@@ -22,7 +23,6 @@ import { writeErrorMessage } from '../../../core/http/write-error-message';
 import { focusAfterRender } from '../../../core/layout/focus-after-render';
 import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
 import { describeInvestment, investmentTypeLabel } from '../../../core/portfolio/investment-description';
-import { parseReferenceDate } from '../../../core/portfolio/reference-date';
 import { parseMoney } from '../../../shared/format/decimal-input';
 import { RfDateOnlyPipe } from '../../../shared/format/rf-date-only.pipe';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
@@ -64,6 +64,8 @@ export class DepositCreatePage {
   private readonly dateOnly = new RfDateOnlyPipe();
 
   private readonly incomingAssetId = this.route.snapshot.queryParamMap.get('investimento');
+  /** Lido já na criação: depois de a lista carregar, a navegação terminou. Ao recarregar, o roteador repõe o `state`. */
+  private readonly draft = readDepositDraft(this.router.currentNavigation()?.extras.state);
   private initializedFromQuery = false;
   private readonly attempted = signal(false);
   private readonly externalErrors = signal<Partial<Record<DepositField, string>>>({});
@@ -121,16 +123,8 @@ export class DepositCreatePage {
     effect(() => {
       if (!this.assetsApi.list.hasValue() || this.initializedFromQuery) return;
       this.initializedFromQuery = true;
-      const params = this.route.snapshot.queryParamMap;
-      const requestedId = params.get('investimento') ?? '';
-      const assetId = this.assets().some((asset) => asset.id === requestedId) ? requestedId : '';
-      const rawAmount = params.get('valor') ?? '';
-      const rawDate = params.get('dataDoDeposito') ?? undefined;
-      this.model.set({
-        assetId,
-        investedAmount: parseMoney(rawAmount) === null ? '' : rawAmount,
-        applicationDate: parseReferenceDate(rawDate) ?? '',
-      });
+      const assetId = this.returnAsset()?.id ?? '';
+      this.model.set({ assetId, ...this.draft });
     });
     effect(() => {
       const notice = this.errorNotice();
