@@ -364,6 +364,26 @@ Pendências que a W7 deixa (23/12/2026, achadas na revisão da spec e no QA; qua
 - **`npm audit`:** 20 alertas (18 na W6, sem mudança no lock), nenhum em dependência de produção. Tratar com os PRs do
   Dependabot.
 
+### Rodada de segurança — Adoção da F17 da API (23/12/2026)
+
+Rodada curta, sem spec de fase: as quatro pendências do front na seção F17 do ROADMAP da API.
+
+- [x] O Nginx só atende `localhost`, `127.0.0.1` e `[::1]`, em qualquer porta (`RENDE_ALLOWED_HOSTS`, D-15). Os outros
+  nomes recebem 421, sem o app nem a API, e a lista vazia impede o contêiner de subir (T-337, T-340, T-341)
+- [x] Um endereço malformado (`/cdi%`) recebe um 302 com `Location` relativo e mostra a "Página não encontrada"; com um
+  nome recusado, termina no 421 depois de um redirecionamento só (T-315, T-337)
+- [x] Os dois Composes usam a API no SHA `36a1f78`, e o snapshot e os tipos trazem o 429 das nove leituras
+- [x] No cadastro, o depósito recusado com 400 sem campo (a carteira cheia) não pede para registrar de novo; o 400 com
+  campo continua como estava (T-338, T-210, T-240, L-08)
+- [x] O gráfico do Detalhe recusado pelo limite de leituras diz para esperar um minuto (T-339)
+
+Evidência: 1232 testes Vitest, 73 de scripts, `test:e2e` 399, `e2e:api` 165, smoke completo verde (50 da imagem, 13 das jornadas e 3
+com a API parada), bundle inicial de 103.580 B, acessibilidade 100 no Lighthouse nas duas telas. Na primeira passada do
+`e2e:api`, com a máquina ocupada, `tabela-fonte-grande` não viu o gráfico em 5 s; repetido duas vezes sem outra carga,
+passou inteiro. O limite de leituras não explica a falha: o pico medido foi de cerca de 530 por minuto, contra 1200.
+
+Pendência: um código de erro no envelope da API (L-08), pelo fluxo dela.
+
 ## Plano de corte
 
 O escopo é grande para uma pessoa só. Se o tempo apertar, corta-se nesta ordem, sem trocar de arquitetura:

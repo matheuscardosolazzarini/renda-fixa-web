@@ -37,6 +37,8 @@ const env = {
   RENDE_WRITES_PER_MINUTE: '1000',
   RENDE_APP_URL: APP_URL,
 };
+// O teste dos nomes aceitos (T-337) vale para o padrão, e não para o que a máquina tiver configurado.
+delete env.RENDE_ALLOWED_HOSTS;
 
 function compose(args, options = { stdio: 'inherit' }) {
   // Os caminhos relativos dos dois arquivos partem da raiz do repositório.
@@ -60,6 +62,20 @@ function playwright(...args) {
   if (run.status !== 0) {
     throw new Error(`playwright test ${args.join(' ')} falhou.`);
   }
+}
+
+/** T-341: com a lista de nomes vazia, o `web` para com erro, em vez de subir aceitando qualquer nome. */
+function mustRefuseEmptyHosts() {
+  const run = compose(['run', '--rm', '--no-deps', '-T', '--name', `${PROJECT}-sem-nomes`, 'web'], {
+    env: { ...env, RENDE_ALLOWED_HOSTS: '' },
+    encoding: 'utf8',
+    timeout: 30_000,
+  });
+  const output = `${run.stdout ?? ''}${run.stderr ?? ''}`;
+  if (run.status === 0 || run.status === null || !output.includes('"server_name" directive')) {
+    throw new Error(`T-341: com RENDE_ALLOWED_HOSTS vazia, o web devia parar com erro no server_name.\n${output}`);
+  }
+  console.log('\nT-341: com RENDE_ALLOWED_HOSTS vazia, o web não sobe.');
 }
 
 /** Espera o `/health` da API responder 200 pelo `web`. */
@@ -104,6 +120,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 try {
   console.log(`Recomeçando a stack ${PROJECT} do zero, com a imagem ${env.RENDE_WEB_IMAGE}...`);
   mustCompose('down', '-v', '--remove-orphans');
+  mustRefuseEmptyHosts();
   mustCompose('up', '-d');
   await waitForHealth(120_000);
 

@@ -22,11 +22,13 @@ RUN npx ng build
 FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce AS final
 
 # O entrypoint oficial troca as variáveis do template antes de subir o Nginx. A saída vai para `/tmp`, porque o usuário
-# `nginx` não grava em `/etc/nginx`; o filtro limita a troca às duas variáveis usadas, para os `$uri` ficarem como estão.
-# `RENDE_API_URL` vai sem barra final, que faria o Nginx trocar o caminho do pedido.
+# `nginx` não grava em `/etc/nginx`; o filtro limita a troca às três variáveis usadas, para os `$uri` ficarem como estão.
+# `RENDE_API_URL` vai sem barra final, que faria o Nginx trocar o caminho do pedido. `RENDE_ALLOWED_HOSTS` são os nomes
+# aceitos no `Host`, separados por espaço; vazia, o contêiner não sobe.
 ENV RENDE_API_URL=http://api:8080 \
+    RENDE_ALLOWED_HOSTS='localhost 127.0.0.1 [::1]' \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
-    NGINX_ENVSUBST_FILTER='^(RENDE_API_URL|NGINX_LOCAL_RESOLVERS)$' \
+    NGINX_ENVSUBST_FILTER='^(RENDE_API_URL|RENDE_ALLOWED_HOSTS|NGINX_LOCAL_RESOLVERS)$' \
     NGINX_ENVSUBST_OUTPUT_DIR=/tmp
 
 RUN rm -rf /etc/nginx/conf.d/default.conf /usr/share/nginx/html/*

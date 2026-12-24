@@ -132,6 +132,8 @@ Regras de dependência, verificadas pelo ESLint (`eslint-plugin-boundaries`), co
   passa a ser `d29710ba5109ecf4ce47625f04b774f020515a29`, nos dois Composes. O snapshot sai da **imagem desse SHA**, num
   contêiner avulso (os comandos estão em `scripts/api-snapshot.mjs`), e não da API do Compose na 8080, que é construída na
   máquina e pode ser de outro commit.
+- Revisto em 23/12/2026: o snapshot passa a ser o da F17 da API (PR #28), que só acrescenta o 429 das nove leituras. O SHA
+  passa a ser `36a1f788764cc1136bfcec919a319b4b096fac01`, nos dois Composes.
 
 ### D-06 — Envelope `ApiResponse` e erros
 
@@ -291,8 +293,14 @@ ambiente no contêiner.
 
 Como ficou na W6 (22/12/2026): a variável é `RENDE_API_URL`, sem barra final (padrão `http://api:8080`). O Nginx resolve o
 nome a cada 10 segundos, então sobe sem a API e reencontra a API recriada. Um caminho com percent-encoding inválido
-(`/cdi%`), que o Nginx recusa antes de escolher a rota, recebe o app com status 400 e mostra a "Página não encontrada"
-(decisão 3 da spec da W6).
+(`/cdi%`), que o Nginx recusa antes de escolher a rota, recebia o app com status 400 (decisão 3 da spec da W6).
+
+Revisto em 23/12/2026 (F17 da API): o Nginx só atende os nomes de `RENDE_ALLOWED_HOSTS` (padrão `localhost 127.0.0.1
+[::1]`), em qualquer porta. Os outros caem num servidor padrão, que responde 421 sem servir o app nem chamar a API. Com a
+lista vazia, o contêiner não sobe. O `/cdi%` é recusado antes de o `Host` ser lido, então quem responde é o servidor
+padrão: um 302 para `/pagina-nao-encontrada`, com `Location` sem host nem porta, porque a porta de fora não é a do
+contêiner (decisão do Matheus). A pessoa vê a "Página não encontrada"; um nome recusado termina no 421. A API recebe `api`
+como `Host`, que está na lista dela: quem mudar `RENDE_API_URL` precisa pôr o nome novo no `AllowedHosts` da API.
 
 ### D-16 — Entrega igual à da API
 

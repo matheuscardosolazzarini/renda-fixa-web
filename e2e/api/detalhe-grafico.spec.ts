@@ -71,6 +71,50 @@ for (const name of [CDB_NAME, LCI_NAME]) {
   });
 }
 
+test('T-339 com o gráfico recusado pelo limite de leituras, diz para esperar, e "Tentar de novo" o traz', async ({
+  page,
+  request,
+}) => {
+  // Arrange: só as leituras do gráfico recebem 429. A da data da página e a do vencimento passam.
+  const asset = await findAsset(request, CDB_NAME);
+  let limited = true;
+  await page.route('**/api/Assets/*/projection?referenceDate=*', async (route) => {
+    const date = new URL(route.request().url()).searchParams.get('referenceDate');
+    if (!limited || date === FIXED_DATE || date === asset.maturityDate) return route.continue();
+    return route.fulfill({
+      status: 429,
+      headers: { 'Retry-After': '60' },
+      json: {
+        statusCode: 429,
+        success: false,
+        message: 'Foram muitas consultas em pouco tempo. Espere um minuto e tente de novo.',
+        data: null,
+        fields: [],
+      },
+    });
+  });
+
+  // Act
+  await page.goto(`${APP_URL}/investimentos/${asset.id}?data=${FIXED_DATE}`);
+
+  // Assert
+  const chart = page.locator('rf-detail-projection-chart');
+  await expect(chart.getByRole('alert')).toContainText(
+    'Muitas consultas em pouco tempo. Espere um minuto e tente de novo.',
+  );
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectNoViolations(page);
+  }
+
+  // Act
+  limited = false;
+  await chart.getByRole('button', { name: 'Tentar de novo' }).click();
+
+  // Assert
+  await expect(page.getByRole('img', { name: /^Gráfico de quanto você receberia/ })).toBeVisible({ timeout: 15_000 });
+});
+
 // QA-W5-B02 (decisão do Matheus, 21/12/2026): o asterisco e a nota "Valor pela taxa contratada" são do Tesouro antes do
 // vencimento (CA-17, DESIGN.md §8). Com o Tesouro já vencido na data usada o gráfico fica igual aos cartões: sem nenhum dos dois.
 // O `E2E-Tesouro IPCA+ 6%` vence em 2040-05-15; `?data=` depois disso é o "Tesouro vencido".

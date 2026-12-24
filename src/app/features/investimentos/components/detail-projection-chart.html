@@ -7,7 +7,7 @@
 </div>
 } @case ('error') {
 <rf-notice tone="error">
-  Não conseguimos carregar o gráfico.
+  {{ errorMessage() }}
   <button rfNoticeAction rf-button variant="secondary" type="button" (click)="retryReading()">Tentar de novo</button>
 </rf-notice>
 } @case ('ready') { @if (model(); as m) {

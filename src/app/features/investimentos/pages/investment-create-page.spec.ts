@@ -15,6 +15,7 @@ class DestinationPage {}
 
 const ASSET_ID = '24e7dc84-5fd4-4f14-91de-7a2e4156cade';
 const RATE_ERROR = 'A taxa pode ser no máximo 500% do CDI.';
+const FULL_PORTFOLIO_ERROR = 'Sua carteira chegou ao limite de 1.000 depósitos e não aceita novos.';
 const DEPOSIT_DATE_ERROR =
   'A data do depósito precisa estar entre a emissão (01/01/2026) e o vencimento (01/01/2027) do investimento.';
 const NEUTRAL_ERROR = 'Confira e tente de novo.';
@@ -318,6 +319,34 @@ describe('InvestmentCreatePage', () => {
     expect(depositUrl.searchParams.get('dataDoDeposito')).toBe('2026-11-30');
     expect(text(actions[0])).toBe('Registrar o depósito');
     expect(text(actions[1])).toBe('Ver o investimento');
+    expect(store.reload).toHaveBeenCalledOnce();
+  });
+
+  it('T-338 na recusa 400 sem campo mostra só o motivo e leva ao investimento, sem pedir o depósito de novo', async () => {
+    // Arrange
+    const { harness, root } = await open();
+    await fillValidForm(harness, root);
+    root.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    await settle(harness);
+    httpMock.expectOne('/api/Assets').flush(successEnvelope({ ...exampleAsset(), id: ASSET_ID }));
+    await settle(harness);
+
+    // Act
+    httpMock
+      .expectOne('/api/Positions')
+      .flush(errorEnvelope(400, FULL_PORTFOLIO_ERROR), { status: 400, statusText: 'Bad Request' });
+    await settle(harness);
+
+    // Assert
+    expect(text(root.querySelector('h1'))).toBe('Investimento salvo');
+    expect(document.activeElement).toBe(root.querySelector('h1'));
+    const alert = text(root.querySelector('[role="alert"]'));
+    expect(alert).toContain(`O investimento foi salvo, mas o depósito não. ${FULL_PORTFOLIO_ERROR}`);
+    expect(alert).not.toContain('Registre o depósito de novo');
+    const actions = Array.from(root.querySelectorAll<HTMLAnchorElement>('.rf-notice__action [rfNoticeAction]'));
+    expect(actions.map((action) => text(action))).toEqual(['Ver o investimento']);
+    expect(actions[0]?.getAttribute('href')).toBe(`/investimentos/${ASSET_ID}`);
+    expect(actions[0]?.classList).toContain('rf-button--primary');
     expect(store.reload).toHaveBeenCalledOnce();
   });
 

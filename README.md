@@ -30,6 +30,8 @@ telas com valores podem mostrar um erro; use "Tentar de novo".
 - Para parar, sem perder nada: `docker compose down`.
 - **`docker compose down -v` apaga os investimentos cadastrados.**
 - Para usar outra porta, defina a variável `RENDE_WEB_PORT` antes do `up` (no PowerShell, `$env:RENDE_WEB_PORT = '9000'`).
+- O app só abre por `localhost`, `127.0.0.1` e `[::1]`, em qualquer porta; outro nome recebe 421. Para mudar a lista,
+  defina `RENDE_ALLOWED_HOSTS` antes do `up`, com os nomes separados por espaço. Vazia, o contêiner do front não sobe.
 - Para atualizar: `git pull`, `docker compose pull` e `docker compose up -d`. O `git pull` vem primeiro porque o
   `docker-compose.yml` fixa a versão da API com que o front foi testado.
 
@@ -115,7 +117,7 @@ Scripts:
 - `npm run test:e2e`: roda os projetos do Playwright que não precisam da API (`chromium` e `firefox-componentes`) sobre os builds já feitos (`dist/` e `storybook-static/`). Não compila nada, então rode `e2e:full` ou os dois builds antes. Não sobe nem derruba nada.
 - `npm run e2e:api`: ponta a ponta contra a API real. Precisa do Docker. Sobe `e2e/compose.yml` (PostgreSQL 16 e a API pela tag do SHA no GHCR, em `127.0.0.1:18080`), roda os projetos `chromium-api` e `firefox` com as dependências deles (`api-pronta`, `api-vazia`, `api-dados`) e derruba a stack com `down -v` no fim, com ou sem falha. Começa sempre com o banco vazio. A imagem é pública: o pull é anônimo. O CDI e o IPCA vêm de um servidor falso do SGS (`e2e/compose.sgs.yml`), com cotações reais gravadas: o Banco Central não é chamado. Se falhar, os logs da stack ficam em `test-results/e2e-api-compose.log`.
 - `npm run e2e:rnf05`: medição do RNF-05 (cinquenta depósitos, mediana de cinco medições). Usa uma stack própria, com `down -v` no fim. Fica fora do CI.
-- `npm run smoke`: testa a imagem de `RENDE_WEB_IMAGE` com a stack do `docker-compose.yml`, no projeto `rende-smoke` e na porta 18090: o que o Nginx entrega e repassa, as três jornadas e a API parada. Derruba tudo com `down -v` no fim. As cotações vêm do mesmo servidor falso do `e2e:api`. Com `-- --http`, pula as jornadas.
+- `npm run smoke`: testa a imagem de `RENDE_WEB_IMAGE` com a stack do `docker-compose.yml`, no projeto `rende-smoke` e na porta 18090: o que o Nginx entrega e repassa, os nomes que ele aceita e recusa, as três jornadas e a API parada. Derruba tudo com `down -v` no fim. As cotações vêm do mesmo servidor falso do `e2e:api`. Com `-- --http`, pula as jornadas.
 - `npm run check:contrast`: confere o contraste AA (WCAG 2.2) dos tokens semânticos.
 - `npm run check:no-external`: confere que o build não depende de recurso externo, como CDN de fontes.
 

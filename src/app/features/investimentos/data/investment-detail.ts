@@ -1,5 +1,6 @@
 import { httpResource, HttpResourceRef } from '@angular/common/http';
 import { computed, Injectable, linkedSignal, Signal, signal } from '@angular/core';
+import { toApiError } from '../../../core/http/api-error';
 import { PortfolioInvestment } from '../../../core/portfolio/portfolio.models';
 import { readInvestmentAsset } from '../../../core/assets/asset.models';
 import { AssetProjection, readAssetProjection } from './investment.models';
@@ -21,17 +22,17 @@ export function isInvestmentId(value: string): boolean {
 
 /**
  * O que o gráfico da projeção mostra: nada (sem investimento, com erro no vencimento ou sem depósito), o esqueleto, o erro
- * de alguma leitura, ou os pontos que a API calculou, do primeiro depósito ao vencimento.
+ * de alguma leitura, ou os pontos que a API calculou, do primeiro depósito ao vencimento. `rateLimited`: alguma leitura
+ * passou do limite da API (429), e repetir só resolve depois de esperar.
  */
 export type ChartState =
   | { status: 'hidden' }
   | { status: 'loading' }
-  | { status: 'error' }
+  | { status: 'error'; rateLimited: boolean }
   | { status: 'ready'; plan: ChartPlan; points: ProjectionPoint[] };
 
 const CHART_HIDDEN: ChartState = { status: 'hidden' };
 const CHART_LOADING: ChartState = { status: 'loading' };
-const CHART_ERROR: ChartState = { status: 'error' };
 
 interface Held {
   id: string | null;
@@ -155,13 +156,17 @@ export class InvestmentDetail {
     if (plan === null) {
       return CHART_HIDDEN;
     }
+    const errors = this.points
+      .slice(0, plan.slots.length)
+      .filter((slot) => slot.status() === 'error')
+      .map((slot) => toApiError(slot.error()));
+    if (errors.length > 0) {
+      return { status: 'error', rateLimited: errors.some((error) => error.status === 429) };
+    }
     const points: ProjectionPoint[] = [];
     let pending = false;
     for (let index = 0; index < plan.slots.length; index += 1) {
       const slot = this.points[index];
-      if (slot.status() === 'error') {
-        return CHART_ERROR;
-      }
       if (slot.hasValue()) {
         points.push(pointOf(plan.slots[index], slot.value()));
       } else {

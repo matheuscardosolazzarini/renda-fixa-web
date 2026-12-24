@@ -1,5 +1,5 @@
-# Template do servidor (W6, D-15). O entrypoint troca `${RENDE_API_URL}` e `${NGINX_LOCAL_RESOLVERS}` e grava o resultado
-# em `/tmp/default.conf`.
+# Template do servidor (W6, D-15). O entrypoint troca `${RENDE_API_URL}`, `${RENDE_ALLOWED_HOSTS}` e
+# `${NGINX_LOCAL_RESOLVERS}` e grava o resultado em `/tmp/default.conf`.
 
 # Só o que tem hash no nome nunca muda; o resto é conferido a cada visita.
 map $uri $rende_cache_control {
@@ -8,8 +8,40 @@ map $uri $rende_cache_control {
     "~^/media/[^/]+-[A-Za-z0-9_-]{8}\.woff2?$" "public, max-age=31536000, immutable";
 }
 
+# O servidor padrão recebe todo nome fora de `RENDE_ALLOWED_HOSTS` e o recusa: sem o app e sem chamar a API (D-15).
+server {
+    listen 8080 default_server;
+    server_name _;
+    # Sem tipo por extensão: a recusa de `/favicon.svg` também é texto.
+    types { }
+    default_type text/plain;
+    charset utf-8;
+
+    # O contêiner escuta na 8080, mas quem usa está em outra porta: o `Location` vai sem host nem porta.
+    absolute_redirect off;
+    # Com `=`, vale o status que o `location` abaixo responder, e não o 400.
+    error_page 400 = /endereco-malformado;
+
+    location / {
+        return 421 "Este endereço não é aceito. Abra o Rende por localhost.\n";
+    }
+
+    # Um percent-encoding inválido (`/cdi%`) é recusado antes de o `Host` ser lido, então cai aqui mesmo com um nome
+    # aceito. Vai para um endereço que o app não conhece, e o servidor do nome pedido responde: o app mostra a "Página não
+    # encontrada", e um nome recusado recebe o 421. O `$request_uri` só fica vazio nesse caso. Preenchido, o 400 veio de um
+    # `Host` inválido ou ausente, e redirecionar de novo não teria fim.
+    location = /endereco-malformado {
+        if ($request_uri = "") {
+            return 302 /pagina-nao-encontrada;
+        }
+        return 421 "Este endereço não é aceito. Abra o Rende por localhost.\n";
+    }
+}
+
 server {
     listen 8080;
+    # Vale em qualquer porta. Com a lista vazia, falta o argumento e o Nginx não sobe.
+    server_name ${RENDE_ALLOWED_HOSTS};
     root /usr/share/nginx/html;
 
     # O destino do proxy vai numa variável e é resolvido a cada pedido: o front sobe sem a API e reencontra a API
@@ -25,10 +57,6 @@ server {
     # como veio (D-06).
     proxy_http_version 1.1;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-
-    # Um percent-encoding inválido é recusado antes da escolha do `location`: o app abre e mostra a "Página não
-    # encontrada". O status continua 400.
-    error_page 400 /index.html;
 
     # Sem caminho no `proxy_pass`: o pedido segue com o caminho e a consulta como vieram.
     location = /api {
@@ -51,9 +79,9 @@ server {
         add_header Cache-Control $rende_cache_control;
     }
 
-    # As rotas do app. `always` para o `index.html` do 400 também sair sem cache.
+    # As rotas do app.
     location / {
         try_files $uri /index.html;
-        add_header Cache-Control "no-cache" always;
+        add_header Cache-Control "no-cache";
     }
 }

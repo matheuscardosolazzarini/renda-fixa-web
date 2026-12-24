@@ -5,7 +5,7 @@
 # NÃO é a do Compose da renda-fixa-api (que guarda os dados do Matheus no volume `fixedincome-db-data`): é outro projeto
 # (`rende-e2e`), com outro nome de contêiner e outra porta. Não suba esta stack apontando para aquele volume.
 #
-# A imagem da API é a do SHA do merge do PR #26 da renda-fixa-api (que contém a F16, PR #25), publicada pelo release da API
+# A imagem da API é a do SHA do merge do PR #28 da renda-fixa-api (a F17), publicada pelo release da API
 # no GHCR. O CI do PR usa o SHA fixo, para o teste ser reproduzível (decisão de 01/12/2026, D-13); o SHA é trocado a cada
 # release da API, aqui e no `docker-compose.yml` da raiz (W6): `scripts/api-sha.mjs` falha se os dois divergirem. Um job agendado
 # (`.github/workflows/e2e-latest.yml`) roda o mesmo ponta a ponta com `RENDE_API_TAG=latest`, para pegar divergência
@@ -34,7 +34,7 @@ services:
 
   # A API não aplica migrations ao subir: a imagem de migração (a mesma do release) roda uma vez e sai.
   migrator:
-    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-d29710ba5109ecf4ce47625f04b774f020515a29}-migrator}
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-36a1f788764cc1136bfcec919a319b4b096fac01}-migrator}
     environment:
       ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
     depends_on:
@@ -43,7 +43,7 @@ services:
     restart: 'no'
 
   api:
-    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-d29710ba5109ecf4ce47625f04b774f020515a29}
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-36a1f788764cc1136bfcec919a319b4b096fac01}
     environment:
       ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
       # Importação de CDI e IPCA ligada (decisão 5 da spec). Nos testes, vem do servidor falso do
