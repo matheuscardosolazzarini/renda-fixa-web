@@ -5,6 +5,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { readDepositDraft } from '../../../core/deposits/deposit-draft';
 import { apiEnvelopeInterceptor } from '../../../core/http/api-envelope.interceptor';
 import { errorEnvelope, exampleAsset, successEnvelope } from '../../../core/http/testing/envelopes';
 import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
@@ -314,12 +315,52 @@ describe('InvestmentCreatePage', () => {
     );
     const depositUrl = new URL(depositLink?.getAttribute('href') ?? '', 'http://x');
     expect(depositUrl.pathname).toBe('/depositos/novo');
-    expect(depositUrl.searchParams.get('investimento')).toBe(ASSET_ID);
-    expect(depositUrl.searchParams.get('valor')).toBe('8.000,00');
-    expect(depositUrl.searchParams.get('dataDoDeposito')).toBe('2026-11-30');
+    expect([...depositUrl.searchParams]).toEqual([['investimento', ASSET_ID]]);
     expect(text(actions[0])).toBe('Registrar o depósito');
     expect(text(actions[1])).toBe('Ver o investimento');
     expect(store.reload).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    [
+      'recusa com campo',
+      (): void => {
+        httpMock.expectOne('/api/Positions').flush(errorEnvelope(400, DEPOSIT_DATE_ERROR, ['applicationDate']), {
+          status: 400,
+          statusText: 'Bad Request',
+        });
+      },
+    ],
+    [
+      'falta de resposta',
+      (): void => {
+        httpMock.expectOne('/api/Positions').error(new ProgressEvent('error'));
+      },
+    ],
+  ])('T-344 na %s, "Registrar o depósito" leva valor e data no estado, fora da URL', async (_case, fail) => {
+    // Arrange
+    const { harness, root } = await open();
+    await fillValidForm(harness, root);
+    root.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+    await settle(harness);
+    httpMock.expectOne('/api/Assets').flush(successEnvelope({ ...exampleAsset(), id: ASSET_ID }));
+    await settle(harness);
+    fail();
+    await settle(harness);
+    const depositLink = Array.from(root.querySelectorAll<HTMLAnchorElement>('a')).find((link) =>
+      text(link).includes('Registrar o depósito'),
+    );
+
+    // Act
+    depositLink?.click();
+    await settle(harness);
+
+    // Assert
+    expect(router.url).toBe(`/depositos/novo?investimento=${ASSET_ID}`);
+    expect(readDepositDraft(router.lastSuccessfulNavigation()?.extras.state)).toEqual({
+      investedAmount: '8.000,00',
+      applicationDate: '2026-11-30',
+    });
   });
 
   it('T-338 na recusa 400 sem campo mostra só o motivo e leva ao investimento, sem pedir o depósito de novo', async () => {

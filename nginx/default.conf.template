@@ -1,6 +1,22 @@
 # Template do servidor (W6, D-15). O entrypoint troca `${RENDE_API_URL}`, `${RENDE_ALLOWED_HOSTS}` e
 # `${NGINX_LOCAL_RESOLVERS}` e grava o resultado em `/tmp/default.conf`.
 
+# Cabeçalhos de segurança de toda resposta, inclusive dos erros e do que vem da API (D-15). O `merge` soma os
+# `add_header` dos `location` a estes; sem ele, um `location` com o seu perderia todos. Existe desde o Nginx 1.29.3: uma
+# versão anterior não sobe com este arquivo.
+add_header_inherit merge;
+add_header Content-Security-Policy "frame-ancestors 'none'" always;
+add_header X-Frame-Options DENY always;
+add_header X-Content-Type-Options nosniff always;
+add_header Referrer-Policy same-origin always;
+
+# De onde veio o pedido, segundo o navegador: a API só atende o próprio app. Sem o cabeçalho (curl, monitoramento), passa.
+map $http_sec_fetch_site $rende_outro_site {
+    default 0;
+    "cross-site" 1;
+    "same-site" 1;
+}
+
 # Só o que tem hash no nome nunca muda; o resto é conferido a cada visita.
 map $uri $rende_cache_control {
     default "no-cache";
@@ -60,15 +76,24 @@ server {
 
     # Sem caminho no `proxy_pass`: o pedido segue com o caminho e a consulta como vieram.
     location = /api {
+        if ($rende_outro_site) {
+            return 403;
+        }
         proxy_pass $rende_api;
     }
 
     # `^~` para `/api/x.json` não cair na regra das extensões.
     location ^~ /api/ {
+        if ($rende_outro_site) {
+            return 403;
+        }
         proxy_pass $rende_api;
     }
 
     location = /health {
+        if ($rende_outro_site) {
+            return 403;
+        }
         proxy_pass $rende_api;
     }
 

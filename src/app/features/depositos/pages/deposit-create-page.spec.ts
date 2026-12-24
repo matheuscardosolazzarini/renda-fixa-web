@@ -57,9 +57,17 @@ describe('DepositCreatePage', () => {
     }
   }
 
-  async function open(url = '/depositos/novo'): Promise<{ harness: RouterTestingHarness; root: HTMLElement }> {
+  /** Com `state`, entra pela navegação do roteador, como quem vem do cadastro com falha parcial. */
+  async function open(
+    url = '/depositos/novo',
+    state?: Record<string, unknown>,
+  ): Promise<{ harness: RouterTestingHarness; root: HTMLElement }> {
     const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl(url);
+    if (state === undefined) {
+      await harness.navigateByUrl(url);
+    } else {
+      await TestBed.inject(Router).navigateByUrl(url, { state });
+    }
     await settle(harness);
     return { harness, root: harness.routeNativeElement as HTMLElement };
   }
@@ -118,11 +126,11 @@ describe('DepositCreatePage', () => {
     expect(text(dateLabel?.closest('rf-field')?.querySelector('.rf-field__hint'))).toContain('Entre');
   });
 
-  it('T-227 ignora parâmetros inválidos', async () => {
+  it('T-227 T-344 investimento desconhecido, valor e data inválidos viram campo vazio, sem erro na tela', async () => {
     // Arrange
-    const { harness, root } = await open(
-      '/depositos/novo?investimento=desconhecido&valor=abc&dataDoDeposito=2026-13-01',
-    );
+    const { harness, root } = await open('/depositos/novo?investimento=desconhecido', {
+      depositDraft: { investedAmount: 'abc', applicationDate: '2026-13-01' },
+    });
 
     // Act
     await loadAsset(harness, root);
@@ -131,23 +139,44 @@ describe('DepositCreatePage', () => {
     expect(root.querySelector<HTMLSelectElement>('select')?.value).toBe('');
     expect(field(root, 'Valor, em reais').value).toBe('');
     expect(field(root, 'Data do depósito').value).toBe('');
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(root.querySelector('.rf-field__error')).toBeNull();
+    expect(root.querySelector('[aria-invalid="true"]')).toBeNull();
   });
 
-  it('T-228 preenche valor e data válidos vindos da URL', async () => {
+  it('T-228 T-344 preenche o valor e a data que vieram no estado da navegação', async () => {
     // Arrange
-    const { harness, root } = await open('/depositos/novo?valor=8.000%2C00&dataDoDeposito=2026-11-03');
+    const { harness, root } = await open(`/depositos/novo?investimento=${ASSET_ID}`, {
+      depositDraft: { investedAmount: '8.000,00', applicationDate: '2026-11-03' },
+    });
 
     // Act
     await loadAsset(harness, root);
 
     // Assert
+    expect(root.querySelector<HTMLSelectElement>('select')?.value).toBe(ASSET_ID);
     expect(field(root, 'Valor, em reais').value).toBe('8.000,00');
     expect(field(root, 'Data do depósito').value).toBe('2026-11-03');
   });
 
+  it('T-344 não lê valor nem data da URL', async () => {
+    // Arrange
+    const { harness, root } = await open(
+      `/depositos/novo?investimento=${ASSET_ID}&valor=8.000%2C00&dataDoDeposito=2026-11-03`,
+    );
+
+    // Act
+    await loadAsset(harness, root);
+
+    // Assert
+    expect(root.querySelector<HTMLSelectElement>('select')?.value).toBe(ASSET_ID);
+    expect(field(root, 'Valor, em reais').value).toBe('');
+    expect(field(root, 'Data do depósito').value).toBe('');
+  });
+
   it('T-229 mostra erro de data anterior à emissão sem chamar a API', async () => {
     // Arrange
-    const { harness, root } = await open(`/depositos/novo?investimento=${ASSET_ID}&dataDoDeposito=2025-07-15`);
+    const { harness, root } = await open(`/depositos/novo?investimento=${ASSET_ID}`);
     await loadAsset(harness, root, {
       ...exampleAsset(),
       name: 'Carro novo',
@@ -155,6 +184,7 @@ describe('DepositCreatePage', () => {
       maturityDate: '2027-08-20',
     });
     fill(field(root, 'Valor, em reais'), '10,00');
+    fill(field(root, 'Data do depósito'), '2025-07-15');
 
     // Act
     await submit(root, harness);
@@ -182,7 +212,7 @@ describe('DepositCreatePage', () => {
 
   it('T-230 T-332 valida a data depois do vencimento, associa 400 da API e revalida ao trocar o investimento', async () => {
     // Arrange
-    const { harness, root } = await open(`/depositos/novo?investimento=${ASSET_ID}&dataDoDeposito=2028-08-21`);
+    const { harness, root } = await open(`/depositos/novo?investimento=${ASSET_ID}`);
     assetsRequest().flush(
       successEnvelope([
         exampleAsset(),
@@ -196,6 +226,7 @@ describe('DepositCreatePage', () => {
     );
     await settle(harness);
     fill(field(root, 'Valor, em reais'), '10,00');
+    fill(field(root, 'Data do depósito'), '2028-08-21');
     await submit(root, harness);
     expect(text(fieldError(root, 'applicationDate'))).toContain('é posterior ao vencimento');
 
@@ -490,7 +521,7 @@ describe('DepositCreatePage', () => {
 
   it('T-259 voltar e Cancelar usam o destino da URL de entrada com investimento válido', async () => {
     // Arrange
-    const { harness, root } = await open(`/depositos/novo?investimento=${ASSET_ID}&dataDoDeposito=2026-11-03`);
+    const { harness, root } = await open(`/depositos/novo?investimento=${ASSET_ID}`);
     await loadAsset(harness, root);
 
     // Assert
@@ -504,7 +535,7 @@ describe('DepositCreatePage', () => {
 
   it('voltar e Cancelar apontam para Depósitos sem investimento válido na URL de entrada', async () => {
     // Arrange
-    const { harness, root } = await open('/depositos/novo?investimento=desconhecido&dataDoDeposito=2026-11-03');
+    const { harness, root } = await open('/depositos/novo?investimento=desconhecido');
 
     // Act
     await loadAsset(harness, root);

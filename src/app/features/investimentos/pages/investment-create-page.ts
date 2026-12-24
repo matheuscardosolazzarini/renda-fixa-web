@@ -2,6 +2,7 @@ import { DOCUMENT, Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { type DepositDraft, depositDraftState } from '../../../core/deposits/deposit-draft';
 import { ApiError, toApiError } from '../../../core/http/api-error';
 import { formFieldsForError } from '../../../core/http/form-fields';
 import { writeErrorMessage } from '../../../core/http/write-error-message';
@@ -59,7 +60,9 @@ export class InvestmentCreatePage {
   protected readonly depositRefused = signal(false);
   /** O depósito voltou 404: o investimento foi excluído em outra aba, então não há para onde levar o link. */
   protected readonly investmentGone = signal(false);
-  protected readonly depositLinkQuery = signal<Record<string, string>>({});
+  protected readonly savedAssetId = signal('');
+  /** O valor e a data digitados vão no `state` do link do depósito, e não na URL. */
+  protected readonly depositLinkState = signal<Record<string, DepositDraft>>({});
 
   constructor() {
     effect(() => {
@@ -133,11 +136,13 @@ export class InvestmentCreatePage {
     this.depositRefused.set(isRefusedWithoutField(error));
     this.investmentGone.set(!error.connection && error.status === 404);
     this.depositErrorMessage.set(partialFailureMessage(error));
-    this.depositLinkQuery.set({
-      investimento: assetId,
-      valor: submission.investedAmountText ?? submission.investedAmount ?? '',
-      dataDoDeposito: submission.applicationDate ?? '',
-    });
+    this.savedAssetId.set(assetId);
+    this.depositLinkState.set(
+      depositDraftState({
+        investedAmount: submission.investedAmountText ?? submission.investedAmount ?? '',
+        applicationDate: submission.applicationDate ?? '',
+      }),
+    );
     this.partialFailure.set(true);
     // F5 e Voltar não podem reabrir o formulário vazio (duplicaria o título): a entrada do histórico passa a apontar
     // para o Detalhe do título salvo, ou para a lista se ele sumiu. A tela visível não muda (QA-W4-03).

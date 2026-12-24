@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectSecurityHeaders } from '../support/cabecalhos';
 import { APP_URL } from '../support/servers';
 
 // Projeto `imagem-sem-api` (W6, T-317): roda com o contêiner da API parado (`scripts/smoke.mjs`).
@@ -16,12 +17,15 @@ test('T-317 com a API parada, a Apresentação abre', async ({ page }) => {
 });
 
 // 504 enquanto o Nginx ainda guarda o endereço da API (a conexão não responde), 502 depois. Para o front é o mesmo caso (D-06).
-test('T-317 com a API parada, /api/Assets responde 502 ou 504 em poucos segundos', async ({ request }) => {
+test('T-317 T-342 com a API parada, /api/Assets responde 502 ou 504 em poucos segundos, com os cabeçalhos de segurança', async ({
+  request,
+}) => {
   // Act
   const response = await request.get(`${APP_URL}/api/Assets`, { timeout: 10_000 });
 
   // Assert
   expect([502, 504]).toContain(response.status());
+  expectSecurityHeaders(response.headers(), 'a API parada');
 });
 
 test('T-317 com a API parada, a Início mostra a mensagem de conexão', async ({ page }) => {
