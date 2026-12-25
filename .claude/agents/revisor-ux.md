@@ -24,7 +24,8 @@ CA-xx, RNF-xx), `docs/DESIGN.md` (tokens) e a ARQUITETURA (D-07, D-10, D-11).
    gráfico com tabela equivalente, `axe` sem violação.
 6. **Responsividade (RNF-03).** De 360 px a 1440 px, sem rolagem horizontal.
 
-Quando possível, rode o app (`npm start` com a API do Compose) e confira na tela, não só no código.
+Quando possível, abra o app na stack de teste deste repositório (`e2e/compose.yml`) e confira na tela, não só no código. Nunca
+rode `docker compose` em `../renda-fixa-api`.
 
 ## Relatório
 

@@ -201,6 +201,12 @@ Tom: direto, calmo, sem jargão, sem exclamação. A interface fala com "você".
 | Totais por título (`byAsset`, RN-18) | sem termo próprio: alimenta a lista de investimentos da Início |
 | Projeção no vencimento (RN-12) | se esperar até o vencimento, recebe cerca de |
 | Variação acumulada (RN-13) | o CDI rendeu / a inflação foi de |
+| Login, autenticação (W8) | entrar |
+| Logout (W8) | sair |
+| Registro, cadastro de usuário (W8) | criar conta |
+| Usuário (W8) | conta, ou o próprio e-mail |
+| Sessão expirada (W8) | sua sessão terminou |
+| Token, cookie, renovação (W8) | sem termo: nunca aparecem |
 
 ### 7.2 Mensagens
 
@@ -240,6 +246,24 @@ Toda tela que lê dados tem os quatro primeiros; os outros aparecem quando a API
 | Sem resposta na tela de CDI e inflação | por indicador: "Não conseguimos carregar o CDI agora. Tente de novo em alguns instantes." ou "Não conseguimos carregar a inflação agora. Tente de novo em alguns instantes.", com "Tentar de novo". Se os dois falharem, um aviso só no alto dos cartões: "Não conseguimos carregar o CDI e a inflação agora. Tente de novo em alguns instantes.", com "Tentar de novo" para as quatro leituras. Não fala em "seus dados" nem em conexão |
 | Erro do gráfico | nas barras mensais, quando a leitura responde **400** (o período é que não vale, não houve falha), só "Sem barras para este período.", o mesmo texto do vazio, sem botão; na falha de rede e no 5xx, só "Não conseguimos carregar o gráfico." (alterado em 17/12/2026, decisão do Matheus na etapa 4). Nos dois casos sem `role="alert"` e sem botão. No gráfico de projeção do Detalhe, "Não conseguimos carregar o gráfico." com "Tentar de novo"; recusado pelo limite de leituras (429), "Muitas consultas em pouco tempo. Espere um minuto e tente de novo.", com o mesmo botão (23/12/2026). Os cartões e a tabela de depósitos não mudam |
 | Erro do cartão "No vencimento" (W7) | texto próprio, nunca a mensagem da API, que pede para escolher uma data onde não há campo de data. Vencimento fora do período que a API calcula (400 com `referenceDate` em `fields`): aviso de informação, sem `role="alert"` e sem botão, porque repetir nunca resolve: "Este investimento vence depois do período que conseguimos calcular." Qualquer outro erro: aviso de erro com "Não conseguimos calcular o valor no vencimento." e "Tentar de novo". O resto do Detalhe não muda, e o gráfico de projeção não aparece |
+| Conferindo a sessão (W8) | nada por 300 ms; depois, esqueleto neutro e "Só um momento…" (`role="status"`). A tela de entrada nunca aparece antes da resposta |
+| Login fora do ar ao abrir (W8) | no lugar do conteúdo, também em Entrar e Criar conta: `<h1>` "Não deu para abrir agora" e o aviso de erro "Não conseguimos conferir a sua entrada agora. Se você já tem conta, seus dados continuam salvos.", com "Tentar de novo". O endereço não muda |
+| Acesso não confirmado durante o uso (W8) | o erro de sempre da tela, com a mensagem da API no 503 ou "Não conseguimos confirmar o seu acesso agora. Espere um pouco e tente de novo." Numa escrita: "Não conseguimos confirmar o seu acesso agora. Nada foi salvo: espere um pouco e tente de novo." Na exclusão: "…O investimento não foi excluído: espere um pouco e tente de novo." Como causa da falha parcial: "Não conseguimos confirmar o seu acesso agora. Espere um pouco." A tela e o que foi digitado ficam |
+| Envio demorado em Entrar e Criar conta (W8) | depois de 15 s, abaixo do botão: "Está demorando mais que o normal. Continue nesta tela." |
+| E-mail ou senha errados (W8) | aviso de erro no topo, com o foco, e a mensagem do serviço. Nenhum campo marcado, nada apagado |
+| E-mail já cadastrado (W8) | a mensagem do serviço no campo do e-mail, com o link "Entrar com este e-mail" |
+| Cadastro fechado, ou muitas tentativas ao entrar (W8) | aviso de erro no topo, com a mensagem do serviço. O formulário continua |
+| Muitas tentativas de criar conta (W8) | "Muitas tentativas em pouco tempo. Sua conta não foi criada. Espere um minuto e tente de novo." |
+| Sem resposta ao entrar (W8) | "Não conseguimos entrar agora. Espere um pouco e tente de novo." |
+| Sem resposta ao criar conta (W8) | "Não tivemos resposta. A conta pode ter sido criada: tente entrar com este e-mail e esta senha antes de criar de novo.", com o link "Entrar". Se o pedido nem saiu: "Não conseguimos criar a sua conta agora. Nada foi enviado: tente de novo." |
+| Sessão terminou (W8) | aviso de informação em Entrar: "Sua sessão terminou. Entre de novo para continuar." Só se a aba esteve dentro. Com formulário interrompido, soma "O que você preencheu em <tela> ainda não foi salvo. Entre com a mesma conta em até 30 minutos, sem recarregar a página, para continuar de onde parou."; com um envio sem resposta, "Não sabemos se o que você enviou em <tela> foi salvo. Entre com a mesma conta para conferir."; vencido o prazo, "O que você tinha preenchido em <tela> foi descartado depois de 30 minutos." |
+| Formulário descartado com envio sem resposta (W8) | no lugar do texto de descarte: "Não sabemos se o que você enviou em Registrar depósito foi salvo. Confira em Depósitos antes de registrar de novo." No cadastro, "em Meus investimentos antes de cadastrar de novo"; na edição, "Confira o investimento antes de salvar de novo" |
+| Formulário recuperado (W8) | aviso de informação no alto do formulário: "Recuperamos o que você tinha preenchido. Confira e salve." Com um envio sem resposta: "Recuperamos o que você tinha preenchido. O envio anterior ficou sem resposta: confira em Meus investimentos se ele já aparece antes de salvar de novo." (ou em Depósitos, ou o próprio investimento, na edição). Se o investimento já tinha sido salvo, a tela é a do depósito: "O investimento foi salvo. Falta registrar o depósito." |
+| Saiu (W8) | aviso de informação em Entrar: "Você saiu da sua conta." Com formulário descartado por uma saída em outra aba, soma "O que você tinha preenchido em <tela> foi descartado." |
+| Entrou em outra aba (W8) | em Entrar, com algo digitado: "Você já entrou em outra aba." e o botão "Continuar". Sem nada digitado, a tela segue sozinha |
+| A conta mudou em outra aba (W8) | na Início, aviso de informação: "Você entrou com outra conta em outra aba. Esta aba agora mostra a conta <e-mail>." Com formulário preenchido nesta aba, soma "O que você tinha preenchido em <tela>, na outra conta, foi descartado." ou, com envio sem resposta, "Não sabemos se o que você enviou em <tela>, na outra conta, foi salvo." |
+| Endereço sem contexto seguro (W8) | "Por segurança, só dá para entrar abrindo o Rende por localhost ou por um endereço que comece com https://.", com o formulário desligado |
+| Saída não confirmada (W8) | no painel "Conta", que fica aberto, com `role="alert"` e o foco. 429: "Muitas tentativas em pouco tempo. Você continua na sua conta: espere um minuto e tente sair de novo." Outros: "Não conseguimos confirmar a saída. Considere que a sua conta continua aberta neste navegador e tente de novo." |
 
 ## 9. Movimento
 
@@ -345,6 +369,14 @@ Feitos na W5:
   mesma tela, podem ficar em leiautes diferentes na mesma largura, porque o valor da inflação tem sinal (-0,32%) e é mais
   largo: diferença aceita, pelo motivo do valor com sinal.
 
+Previstos para a W8 (nenhum componente novo, continuam 14):
+
+- `rf-field` ganha um espaço no fim do campo para um botão de texto (`rfFieldAction`), usado no "Mostrar senha". O botão fica
+  dentro da moldura, com `--touch-min` de altura e foco próprio, e não encobre o texto digitado.
+- O painel "Conta" é do layout (`core/layout/account-menu`), porque só o cabeçalho o usa. Superfície `--color-surface`, borda
+  `--color-border-strong`, raio `--radius-card`, sem sombra.
+- Token novo: `--auth-column-max` (26rem), a largura da coluna de Entrar e Criar conta.
+
 Movido para a W5, com os gráficos mensais, e feito em 15/12/2026: gráfico de projeção do Detalhe (decisão 1 da spec da
 W3, 30/11/2026; recomendação A da spec da W5). É componente da feature (`detail-projection-chart`), não do design
 system, porque só o Detalhe o usa. Até 16 pontos, cada um com um valor da API na data do ponto; linha reta entre eles,
@@ -376,6 +408,8 @@ tema escuro e o movimento já estão nos tokens, e uma biblioteca de gráfico pe
 | Registrar depósito | `/depositos/novo` |
 | CDI e inflação | `/cdi-e-inflacao` |
 | Sobre o projeto | `/sobre-o-projeto` |
+| sem artboard (W8) | `/entrar` |
+| sem artboard (W8) | `/criar-conta` |
 
 A data de referência continua na query string (`?data=`), como na D-09.
 
@@ -460,7 +494,7 @@ Intencionais, como as das W3 e W4.
 | `Detalhe` | "Passe o mouse nos pontos" e "o CDI de hoje" | nota sem mouse; "o CDI e a inflação mais recentes" | sem dica no hover; `DESIGN.md` §8 |
 | `Detalhe` | eixo "03/2025" e "03/2028" | `dd/mm/aaaa` | `DESIGN.md` §5 |
 | `Detalhe` | gráfico dentro do cartão do vencimento | seção própria abaixo dos cartões | o cartão do vencimento continua com peso menor (princípio 1) |
-| `Apresentacao` | "Entrar" | "Abrir o Rende" (secundário) | não há login (fora de escopo); botão é verbo |
+| `Apresentacao` | "Entrar" | "Abrir o Rende" (secundário) | na W5 não havia login; desde a W8, porque serve a quem está dentro e a quem não está |
 | `Apresentacao` | `<h1>` de 56 px | `--font-size-hero-fit` | `DESIGN.md` §5 |
 | `Apresentacao` | "Rendeu" no exemplo | "Ficou para você, já sem o imposto" e `rf-composition-bar` | glossário 7.1; mesma barra da Início |
 | `Apresentacao` | "avisa quando falta pouco para pagar menos" | "mostra quando o imposto de cada depósito cai" | o app não avisa |
@@ -477,7 +511,21 @@ Intencionais, como as das W3 e W4.
 | `SobreProjeto` | "CDI e IPCA+" | "Prefixado, CDI e IPCA+" | o texto só diz o que os docs sustentam (a base 252 vale para os três) |
 | `SobreProjeto` | "Importação agendada" | "Importação diária" | o texto só diz o que os docs sustentam |
 
+### Telas sem artboard (W8)
+
+O canvas não tem Entrar, Criar conta nem o painel "Conta". O desenho deles, em 1280 e 390 px, com os estados, está na seção "Desenho
+das telas" da `SPEC-W8-EXECUCAO.md` (decisão 4), e a verificação visual compara com ela. Em resumo: cabeçalho público, uma coluna
+central de até 26rem sem cartão em volta, título, aviso, e-mail, senha com "Mostrar", botão na largura da coluna e o link para a outra
+tela. Um elemento dominante só, o formulário (princípio 1).
+
+O "Abrir o Rende" da Apresentação não vira "Entrar": leva à Início, que abre para quem está dentro e pede a entrada para quem não
+está. "Começar agora" leva a Criar conta (decisão 9 da spec), que manda para a Início quem já está dentro. A Apresentação não
+consulta a sessão.
+
 ## 12. Acessibilidade
+
+- Entrar e criar conta (W8): gerenciador de senhas e colar funcionam, e nada pede para decorar ou transcrever (WCAG 2.2, 3.3.8). O
+  "Mostrar senha" é um botão com nome acessível próprio. O e-mail digitado passa de uma tela para a outra (3.3.7).
 
 - Contraste conferido nos semânticos (tabela 4.2). `--color-border` e `--color-border-strong` são só decorativas e
   nunca são a única borda de um campo.

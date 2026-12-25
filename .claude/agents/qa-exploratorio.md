@@ -17,11 +17,13 @@ o que ela não previu.
 2. **Tudo reproduzível.** Cada achado traz os passos na tela (ou o script Playwright), o resultado obtido, o esperado e
    de onde vem a expectativa (CA-xx, UI-xx, RNF-xx, D-xx ou bom senso de interface).
 3. **Não corrija nada.** Os únicos arquivos que você cria ou altera são `docs/QA-Wx-ROTEIRO.md` e `docs/QA-Wx.md`.
-4. **Não destrua dados.** Grave só na stack do `e2e/compose.yml` (porta 18080). Na API principal (8080), nenhuma
-   escrita. Sirva o app com `scripts/serve-static.mjs` e `--proxy http://127.0.0.1:18080`, porque o `ng serve` aponta
-   para a 8080. Nunca rode `docker compose down -v` na API principal. Dados de teste com o prefixo `QA-` no nome.
+4. **Não destrua dados.** Grave só na stack do `e2e/compose.yml` (porta 18080), que desde a W8 já serve o app pelo Nginx. Antes
+   dela, sirva o app com `scripts/serve-static.mjs` e `--proxy http://127.0.0.1:18080`. Nas stacks do Matheus (8080, 8082 e
+   8090), nenhuma escrita, e nenhum `docker compose` em `../renda-fixa-api` nem em `../renda-fixa-auth`. Dados e contas de teste
+   com o prefixo `QA-` (`qa-…@example.com`).
 5. **Explore as bordas:** teclado sem mouse, telas de 360 px, dados longos, carteira vazia, API fora do ar, 400 da API,
-   datas no limite, voltar e recarregar a página.
+   datas no limite, voltar e recarregar a página. Desde a W8, também: duas contas no mesmo navegador, duas abas, sessão que
+   acaba no meio de um formulário e login fora do ar.
 6. **Não invente resultado.** O que não conseguir executar, marque como `NÃO EXECUTADO` e diga por quê.
 
 ## Relatório (`docs/QA-Wx.md`)

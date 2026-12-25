@@ -3,6 +3,8 @@
 Status: **v2, rascunho para aprovação do Matheus (27/11/2026)**. A v1 foi aprovada em 16/11/2026; a v2 troca o público
 técnico pelo leigo, renomeia as telas e consome os campos novos das fases F12 e F13 da API.
 
+O que traz a marca W8 (login) foi aprovado pelo Matheus em 25/12/2026, com a `SPEC-W8-EXECUCAO.md`.
+
 ## Problema
 
 A renda-fixa-api já consolida títulos de várias corretoras e calcula quanto fica para o investidor depois do Imposto de
@@ -29,10 +31,11 @@ especificação descreve o que o front faz.
 - Detalhe de um investimento: hoje, no vencimento, depósito por depósito e quando o imposto cai
 - CDI e inflação num período
 - Sobre o projeto
+- Entrar, criar conta e sair. Cada conta vê só a própria carteira (W8)
 
 ### Fora
 
-- Autenticação e multiusuário (a API não tem)
+- Login com Google, recuperação e troca de senha, confirmação de e-mail, exclusão de conta e lista de sessões abertas (W8)
 - Resgate, edição e exclusão de depósito (a API não tem)
 - Liquidez e carência ("quando posso sacar"): a API não tem esse dado
 - Qualquer cálculo financeiro no front (D-07)
@@ -47,7 +50,7 @@ As rotas são as da D-09. As referências visuais são os artboards do canvas "R
 ### Apresentação — `/`
 
 Sem chamada à API. Explica em linguagem simples o que o app faz (juntar os investimentos e mostrar quanto fica depois do
-imposto) e leva à Início. As seções aparecem conforme a rolagem (`DESIGN.md`, seção 9).
+imposto) e leva a Criar conta ou à Início (W8, decisão 9 da spec). As seções aparecem conforme a rolagem (`DESIGN.md`, seção 9).
 
 ### Início — `/inicio`
 
@@ -143,6 +146,32 @@ mutation score do Domain, testes e componentes) vêm de um JSON gerado no build 
 e a tela diz "Números das fases concluídas até dd/mm/aaaa.", com a data da geração. "Fases concluídas" é a frase da
 tela, não parte dos números: o ROADMAP da API só marca o status das fases da v2, e o número sairia enganoso.
 
+### Entrar — `/entrar` (W8)
+
+Fonte: `POST /api/auth/login`. Desenho, medidas e textos de cada estado estão na `SPEC-W8-EXECUCAO.md` e no `DESIGN.md` (seção 8).
+
+- E-mail e senha, com "Mostrar senha", e o link para criar conta. A tela avisa que não há recuperação de senha.
+- Depois de entrar, a pessoa volta para onde estava (`?voltar=`, UI-14) ou vai à Início.
+- Quem já está dentro vai direto para o app.
+
+### Criar conta — `/criar-conta` (W8)
+
+Fonte: `POST /api/auth/register`, que já deixa a pessoa dentro.
+
+- Os mesmos dois campos. A senha tem de 15 a 128 caracteres; o front confere o tamanho e o serviço de login, o resto (igual ao
+  e-mail, senha comum).
+- E-mail já cadastrado aparece no campo, com o caminho para entrar.
+
+### Conta e sair (W8)
+
+Fonte: `POST /api/auth/logout`. O botão "Conta", no cabeçalho, mostra o e-mail e "Sair", em todas as telas menos a Apresentação,
+Entrar e Criar conta.
+
+### Quais telas pedem conta (W8)
+
+Início, Meus investimentos, Depósitos e tudo o que fica abaixo deles. São públicas a Apresentação, a Sobre o projeto, a CDI e
+inflação, Entrar, Criar conta e a página não encontrada (decisão 1 da spec).
+
 ## Jornadas
 
 As três jornadas são a base dos testes de ponta a ponta (D-13). Cada uma roda contra a stack real do Compose.
@@ -156,6 +185,12 @@ Início, e vê os valores mudarem. A URL guarda a data, e recarregar a página m
 
 **J-03 — Acompanhar o CDI e a inflação.** A pessoa abre `/cdi-e-inflacao`, vê os dois acumulados de 12 meses, as barras
 mensais e a tabela equivalente, e troca o período.
+
+Desde a W8, J-01 começa criando a conta, e J-02 começa entrando. J-03 continua sem conta.
+
+**J-04 — Duas pessoas no mesmo navegador (W8).** A pessoa A entra, cadastra um investimento e sai. A pessoa B cria conta no mesmo
+navegador, vê o convite do primeiro investimento, e nada de A aparece, nem pelo "Voltar", nem pelo endereço do investimento, nem em
+outra aba.
 
 ## Critérios de aceite por tela
 
@@ -219,6 +254,31 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
   Matheus na etapa 4).
 - **CA-23.** Dado um período sem cotações, então a tela mostra o estado vazio, sem gráfico quebrado.
 
+### Conta (W8)
+
+- **CA-27.** Dado um e-mail novo e uma senha aceita, quando a pessoa cria a conta, então entra direto e vê a Início vazia, mesmo que tenha
+  vindo de outro endereço.
+- **CA-28.** Dado e-mail e senha certos, quando entra, então vai para o endereço de volta ou para a Início.
+- **CA-29.** Dado e-mail ou senha errados, então a mensagem do serviço aparece no topo, sem marcar nenhum campo, e nada do que foi
+  digitado se perde.
+- **CA-30.** Dado um erro do serviço com `fields`, então ele aparece no campo certo, com o foco. Um e-mail já cadastrado traz o
+  link para entrar.
+- **CA-31.** Dada uma tela protegida aberta sem sessão, então a tela de entrada aparece e, depois dela, a tela pedida, com a mesma
+  consulta.
+- **CA-32.** Dado um endereço de volta que não é um caminho do app, então a pessoa vai à Início.
+- **CA-33.** Dada uma sessão válida, quando a página abre ou recarrega, então a tela de entrada não aparece em nenhum momento.
+- **CA-34.** Dado o serviço de login fora do ar ao abrir, então a tela diz que não deu para conferir a entrada, mantém o endereço e
+  oferece tentar de novo, sem mandar a pessoa entrar.
+- **CA-35.** Dado o serviço de login fora do ar durante o uso, então o pedido mostra o erro e a pessoa continua dentro.
+- **CA-36.** Dado o token de acesso vencido, então o pedido, inclusive uma escrita, é concluído sem a pessoa perceber.
+- **CA-37.** Dado "Sair" confirmado pelo serviço, então todas as abas saem e nada da carteira continua na tela.
+- **CA-38.** Dada uma saída recusada (429) ou sem resposta, então a pessoa continua dentro e a tela diz isso.
+- **CA-39.** Dada a troca de conta, então nenhum dado, confirmação ou resposta atrasada da anterior aparece, em nenhuma aba.
+- **CA-40.** Dado um formulário preenchido quando a sessão termina, então a pessoa é avisada e, entrando com a mesma conta em até 30
+  minutos, o encontra como deixou. Se foi descartado pelo prazo, ou porque outra aba saiu ou trocou de conta, a tela diz. Se havia um envio sem
+  resposta, a tela pede para conferir antes de salvar de novo. Quem entra com outra conta na mesma aba não fica sabendo do formulário.
+- **CA-41.** Dado um gerenciador de senhas, então ele preenche as duas telas e oferece guardar a senha nova; colar funciona.
+
 ### Em todas as telas
 
 - **CA-24.** A tela é navegável só pelo teclado, com foco visível, e o `axe` não aponta violação (D-11).
@@ -233,7 +293,9 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 | RNF-02 | Navegadores: as duas últimas versões do Chrome, do Edge e do Firefox. |
 | RNF-03 | Layout funcional de 360 px a 1440 px de largura, sem rolagem horizontal. Até 640 px, navegação embaixo. |
 | RNF-04 | Acessibilidade WCAG 2.2 AA (D-11). |
-| RNF-05 | Com a API local, a Início aparece em menos de 2 segundos numa carteira de até 50 posições. |
+| RNF-05 | Com a API local, a Início aparece em menos de 2 segundos numa carteira de até 50 posições. Desde a W8, contando a retomada da sessão. |
+| RNF-06 | `Content-Security-Policy` sem `unsafe-inline` nem `unsafe-eval` em toda resposta, e nenhuma tela a viola (D-15, W8). |
+| RNF-07 | O login funciona em `http://localhost` e `http://127.0.0.1`, ou em HTTPS. Outro nome em `http` não é contexto seguro, e o navegador recusa o cookie (W8). |
 
 ## Regras de interface
 
@@ -250,6 +312,13 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 | UI-09 | Campo nulo da API não vira texto inventado. "Cai para", "deixa de ser cobrado" e "cerca de" só aparecem quando o campo correspondente vem preenchido ou verdadeiro. |
 | UI-10 | Valor de dinheiro digitado aceita "1.234,56" e "1234,56" e vai à API como string decimal com ponto, sem passar por `number`. |
 | UI-11 | Escritas (decisões do Matheus de 08/12/2026, F14 da API). Enquanto a requisição está em andamento, o botão de envio fica bloqueado e um segundo envio não sai. Nenhum erro apaga o que foi digitado. 409 (duas escritas disputando o mesmo investimento, em `POST /api/positions`, `PUT` e `DELETE /api/assets/{id}`): mensagem pedindo para tentar de novo. 429 (limite de escritas, com `Retry-After`): mensagem pedindo para aguardar alguns instantes, sem contagem. 400: a mensagem da API aparece em cada campo de `fields`, com o foco no primeiro; se `fields` vier vazio ou trouxer um campo que a tela não mostra, vai para o aviso do topo (F16 da API, 22/12/2026, W7). No cadastro com o primeiro depósito, o depósito recusado com 400 sem campo mostra só o motivo e leva ao investimento salvo, sem oferecer o registro de novo (L-08, decisão do Matheus de 23/12/2026). Na edição, o erro da RN-06 vai só para a data que a pessoa mudou, ou para as duas se mudou as duas; se não mudou nenhuma, vai para o topo. Toda tentativa de envio começa sem o aviso do topo da anterior. Sem resposta numa escrita: mensagem da própria operação, que não diz que os dados estão salvos. |
+| UI-12 | O token de acesso só existe na memória da aba e só vai às rotas da API que o pedem (D-18, W8). |
+| UI-13 | A tela de entrada só aparece quando se sabe que a pessoa está fora. Enquanto se confere, aparece um esqueleto neutro; se não der para saber, um aviso com "Tentar de novo" (W8). |
+| UI-14 | O endereço de volta aceita só um caminho conhecido do app, na mesma origem. Qualquer outro vira a Início (D-18, W8). |
+| UI-15 | Só a resposta 401 da renovação encerra a sessão. Queda de rede, 409, 429, 5xx e o 503 da API não mostram a pessoa como fora. Se outra aba entrou com outra conta, ou se a página voltou do histórico, o conteúdo fica escondido até a sessão ser conferida (W8). |
+| UI-16 | Sair, trocar de conta ou perder a sessão tira da tela e da memória, em todas as abas, tudo o que é da conta anterior. A única exceção é o formulário interrompido: só o que a pessoa digitou, na memória da aba, devolvido à mesma conta e descartado em 30 minutos, na saída, ao recarregar ou se entrar outra conta (decisão 3 da spec, W8). |
+| UI-17 | Os campos de conta funcionam com gerenciador de senhas, aceitam colar e não cortam o que foi digitado. A senha pode ser mostrada a pedido (W8). |
+| UI-18 | Erro de login não diz se o e-mail existe: aparece no topo, com a mensagem do serviço, sem marcar campo. No cadastro, o serviço diz que o e-mail já tem conta, risco aceito por ele (W8). |
 
 ## Contrato consumido
 
@@ -289,6 +358,19 @@ Snapshot em `openapi/renda-fixa-api.json` (D-05), no contrato da F17 desde 23/12
     esperar um minuto.
   - RN-22: a carteira aceita até 1000 depósitos. O que passaria do teto recebe 400 sem campo (L-08).
   - `AllowedHosts`: a API só responde a `localhost`, `127.0.0.1`, `[::1]` e `api`, o nome usado pelo Nginx (D-15).
+- F18 (imagem `6236c39`, de 24/12/2026), consumida na W8:
+  - As dez operações de `/api/assets`, `/api/positions` e `/api/portfolio` pedem `Authorization: Bearer`. Cotações e `/health`
+    continuam públicos.
+  - 401 sem token ou com token recusado; 503 com `Retry-After` quando a API não consegue ler as chaves do login. Nos dois casos
+    nada foi gravado. Tratamento em UI-15 e D-18.
+  - Investimento de outra conta responde o mesmo 404 de um que não existe. O teto de 1000 depósitos (RN-22) é por conta.
+  - A migração recusa um banco com investimentos ou depósitos (README, "Atualizar de uma versão sem login").
+- renda-fixa-auth (imagem `3764ab4`), consumido na W8, com o snapshot em `openapi/renda-fixa-auth.json`:
+  - `POST /api/auth/register`, `login`, `refresh` e `logout`, no mesmo envelope. As três primeiras devolvem `accessToken`,
+    `expiresAt` e `user` (`id`, `email`), e o cookie de renovação, que o script não lê.
+  - A renovação troca o cookie a cada uso. O antigo recebe 409 por até 10 s; depois disso, 401 e a sessão é revogada.
+  - Limites por IP e por minuto: 10 entradas, 5 cadastros (o recusado também conta) e 120 pedidos no total. Cinco senhas erradas
+    bloqueiam a conta por 5 minutos.
 - Os decimais das requisições (`rate`, `investedAmount`) vão como string JSON (UI-10). A API aceita: usa os padrões Web
   do ASP.NET Core, que leem número de string (conferido em 08/12/2026). O `schema.ts` os tipa como `number`; o tipo do
   corpo na feature troca só esses campos.
@@ -308,6 +390,8 @@ Mudanças na API seguem o fluxo da própria API (spec, testes, PR), nunca a part
 | L-06 | A API busca as cotações no SGS do Banco Central por um endereço fixo no código (`SgsIndexRateProvider`). O ponta a ponta do front depende do site real para ter dados | **Aceita na W3** (decisão de 30/11/2026): o teste espera a importação por até 3 minutos e falha dizendo o motivo. Plano B, se o CI ficar instável: a API passa a ler a URL do SGS da configuração (fluxo da API) e o ponta a ponta sobe um servidor falso com respostas gravadas. A primeira release da `main` (22/12/2026) falhou porque a importação não veio, e por um tempo os scripts reiniciaram a API até ela vir. **Resolvida na W7 (22/12/2026):** a F16 da API lê o endereço de `Sgs:BaseUrl`, e o `e2e:api`, o smoke e o job semanal importam de um servidor falso do SGS (`e2e/sgs`, `e2e/compose.sgs.yml`), com o Banco Central bloqueado. O reinício saiu. Quem usa o app continua com o Banco Central real |
 | L-07 | O 400 de cotação ausente traz, na `message`, o id da posição e a chave de configuração da API. Exemplo real: "Posição d281717c-e602-4bc8-a5c0-236080a8a156 (título 'QA-F12A CDI110 alterado'): Cotação de CDI ausente para 2026-11-27. A importação de cotações pode estar desligada (IndexRatesImport:Enabled) ou ainda não ter rodado." É texto técnico para uma pessoa leiga | **Aceita na W3** (aberta em 01/12/2026; decisão do Matheus em 01/12/2026, rodada 3). O texto técnico da API (ID da posição, a chave `IndexRatesImport:Enabled` e a data em ISO) aparece como está na tela. O front mostra a `message` como a D-06 manda e, pela UI-05, oferece "Escolher outra data", botão que fica como está. Quem corrige é a API, pelo fluxo dela (D-01): uma mensagem sem GUID nem chave de configuração (por exemplo, "Ainda não temos a cotação do CDI para 27/11/2026. Escolha outra data."). Nada a fazer no front **Ampliada em 03/12/2026 (QA exploratório da W3, R-03; decisão do Matheus):** o mesmo vale para as outras mensagens de 400 que o front mostra como estão (D-06): (a) as de identificador em inglês, como "O valor do campo 'referenceDate' é inválido." (data de formato certo e dia que não existe, caso que o front agora filtra antes, ver `parseReferenceDate`) e "O valor do campo 'id' é inválido." (id que não é GUID, que o front agora trata como "não encontrado" sem chamar a API); (b) as que citam o id da posição e datas ISO; (c) a de data fora do calendário, "Data 2051-06-01 fora do período coberto pelo calendário (2020-01-01 a 2050-12-31).", que cita a data de vencimento de **outro** investimento da carteira (no consolidado, uma data pedida como `2099-12-31` faz a API reclamar do vencimento de um investimento, não da data pedida). Quem corrige é a API (D-01): mensagens em português, sem identificador de campo, sem GUID e dizendo a data pedida. Nada a fazer no front além do que já filtra. **Ampliada em 08/12/2026 (spec da W4; confirmada pelo Matheus em 08/12/2026, na aprovação da spec; correção na API registrada nas pendências herdadas da W4 do `ROADMAP.md`):** as mensagens de 400 das escritas também citam o campo em inglês ("Rate deve ser no máximo 500 para títulos indexados a Cdi.", "MaturityDate deve ser posterior a IssueDate.", "ApplicationDate deve estar entre a emissão e o vencimento do título.", "Não é possível alterar IssueDate ou MaturityDate de um título com aportes.") ou usam os termos do mercado ("Título possui aportes e não pode ser removido."). O front as mostra como estão, no campo quando dá para saber qual (UI-11), e valida antes o que a D-08 permite (taxa positiva, vencimento depois da emissão, depósito dentro da vigência). **Resolvida na API e adotada na W7 (22/12/2026):** a F16 (RN-21) reescreve as mensagens para a pessoa e acrescenta `fields` ao envelope, de onde o front tira o campo do erro (UI-11). Resto aceito: sem o calendário de feriados ou antes da primeira importação, a mensagem termina em "Tente de novo mais tarde.", ao lado de botões que não combinam com ela |
 | L-08 | O envelope não tem um código de erro. A carteira cheia (RN-22) chega como 400 com `fields` vazio, igual a um corpo ilegível, e só o texto da `message` diz qual é o caso, o que o front não pode usar (D-06) | **Aberta** (23/12/2026). Saída no front, decisão do Matheus: no cadastro com o primeiro depósito, todo 400 sem campo mostra só o motivo e leva ao investimento salvo, porque nada do que a pessoa digitou resolve. Na API, pelo fluxo dela: um código estável no envelope |
+| L-09 | O auth não tem recuperação de senha. Quem esquece perde a carteira | **Aceita** (W8, fora do escopo da fase): as duas telas avisam, e o README também |
+| L-10 | Não há como saber, sem tentar, se o cadastro está aberto nem se a conta de demonstração existe | **Aceita** (W8): o 403 do cadastro aparece como aviso, e a conta de demonstração fica só no README (decisão 2 da spec) |
 
 Observações da API que o front trata:
 

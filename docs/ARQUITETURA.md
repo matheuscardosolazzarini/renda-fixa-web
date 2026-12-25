@@ -6,16 +6,19 @@ Front-end em Angular da [renda-fixa-api](https://github.com/matheuscardosolazzar
 as decisões de arquitetura antes das fases. Cada decisão tem um número (D-xx) para ser citada nas specs. Mudar uma decisão
 exige registrar a nova data e o motivo aqui.
 
+Revisões da W8 (login): aprovadas pelo Matheus em 25/12/2026, com a `SPEC-W8-EXECUCAO.md`. A nova é a D-18; as revistas são D-03, D-04, D-05, D-06, D-09, D-13, D-15 e D-16.
+
 ## Visão geral
 
 ```
 navegador ──> Nginx (imagem do front) ──┬── /            arquivos estáticos do Angular
-                                        └── /api, /health  proxy reverso para a API
-                                                                   │
-                                                          renda-fixa-api ──> PostgreSQL
+                                        ├── /api/auth/   renda-fixa-auth ──> PostgreSQL do login
+                                        │                     ▲ chave pública (JWKS)
+                                        └── /api, /health  renda-fixa-api ──> PostgreSQL da carteira
 ```
 
-O navegador só conhece uma origem. O Nginx do front entrega o app e repassa `/api` para a API. No desenvolvimento, o
+O navegador só conhece uma origem. O Nginx do front entrega o app, repassa `/api/auth/` para o serviço de login e o resto de
+`/api` para a API (W8). No desenvolvimento, o
 `ng serve` faz o mesmo papel com o arquivo de proxy.
 
 ## Decisões
@@ -68,6 +71,10 @@ uma feature não importa a outra:
 - `core/layout/focus-after-render.ts`: leva o foco ao campo recusado só depois de o erro estar ligado a ele (W7).
 - `core/portfolio`: a descrição do investimento e a regra do ganho (`gain.ts`), que a Início e Meus investimentos usam.
 
+Revisto em 25/12/2026 (W8): `core/session` guarda a sessão (D-18), porque o interceptor, as rotas, o shell e três features
+dependem dela. As telas de entrar e de criar conta ficam em `features/conta`. O botão "Conta" fica em `core/layout`. Em `api/`
+passam a existir dois arquivos gerados, `schema.ts` e `auth-schema.ts`.
+
 Em `shared`: os parsers do campo de dinheiro e da taxa (`parseMoney`, `parseDecimal` e `formatDecimalInput`, em
 `shared/format/decimal-input.ts`, funções puras que nunca passam por `number`) e os componentes `rf-confirm-dialog`
 (diálogo de confirmação sobre o `Dialog` do CDK) e `rf-checkbox`, em `shared/ui`. Os serviços de escrita de cada
@@ -104,6 +111,9 @@ Regras de dependência, verificadas pelo ESLint (`eslint-plugin-boundaries`), co
   `reload()`, e só quando o store já tem um consolidado. A lista de investimentos (`AssetsApi`, em `core/assets`) não é
   do store: é um `@Injectable()` sem `providedIn`, posto no `providers` de cada página que a usa. O recurso nasce e
   morre com a página, e cada visita lê a lista de novo.
+- **Sessão (W8, 25/12/2026):** é um serviço com signals em `core/session`, e não um SignalStore. O token precisa ficar num campo
+  privado, que nenhum estado inspecionável expõe, e a sessão está no bundle inicial, onde o SignalStore não entra. O
+  `PortfolioStore` se inscreve no fim da sessão para se zerar; a sessão não conhece o store.
 - **Resto:** `httpResource()` (estável desde a v22) nos serviços das features e signals no componente para estado local.
 - **Escrita:** `HttpClient`, nos métodos do store ou do serviço da feature (`InvestmentWriter` e `DepositWriter`, no
   `providers` da página). Nenhuma escrita é repetida pelo interceptor de rede.
@@ -134,6 +144,10 @@ Regras de dependência, verificadas pelo ESLint (`eslint-plugin-boundaries`), co
   máquina e pode ser de outro commit.
 - Revisto em 23/12/2026: o snapshot passa a ser o da F17 da API (PR #28), que só acrescenta o 429 das nove leituras. O SHA
   passa a ser `36a1f788764cc1136bfcec919a319b4b096fac01`, nos dois Composes.
+- Revisto em 25/12/2026 (W8): o snapshot passa a ser o da F18 da API, no SHA `6236c39b627e8d74e5c734925675c68429af0536`, que
+  acrescenta o 401, o 503 e o esquema `Bearer`. Há um segundo snapshot, `openapi/renda-fixa-auth.json`, da imagem
+  `3764ab4adb2431aeadfa6afaa70ede52a4a607da` do auth. Os dois SHAs são conferidos nos dois Composes, e o job semanal roda com a
+  `latest` dos dois.
 
 ### D-06 — Envelope `ApiResponse` e erros
 
@@ -156,6 +170,9 @@ A API responde sempre `{ statusCode, success, message, data, fields }` (`fields`
   que a tela não mostra. Revisto em 22/12/2026 (W7, F16 da API): antes, o campo era descoberto pelo começo da mensagem.
 - Na edição, o erro da RN-06 aponta a emissão e o vencimento e vai só para a data que a pessoa mudou, ou para as duas se
   mudou as duas. Se não mudou nenhuma (outra aba mudou), vai para o aviso do topo (decisão 4 da spec da W7).
+- **401 e 503 (W8, 25/12/2026).** O 401 da API não chega às telas: a sessão renova uma vez e repete o pedido (D-18). O 503 com
+  envelope mostra a mensagem da API, que fala do acesso, e não encerra a sessão. É a única mensagem de 5xx mostrada; as outras
+  continuam genéricas. Numa escrita, o 401 e o 503 querem dizer que nada foi gravado, porque a API recusa antes de ler o corpo.
 - Erro de leitura aparece no lugar do conteúdo, com opção de tentar de novo. Exceção: o cartão "No vencimento" tem textos
   próprios, porque a mensagem da API pede para escolher uma data, e ele não tem campo de data (decisão 1 da spec da W7).
 
@@ -203,7 +220,10 @@ Revistas em 27/11/2026 para o público leigo (`DESIGN.md`, seções 7 e 11):
 | `/depositos`, `/depositos/novo` | lista e registro de depósitos (era `/aportes`) |
 | `/cdi-e-inflacao` | CDI e inflação (era `/indexadores`) |
 | `/sobre-o-projeto` | a parte técnica, para quem avalia o portfólio |
+| `/entrar`, `/criar-conta` | entrar e criar conta (W8, 25/12/2026) |
 
+- **Públicas (W8, decisão 1 da spec):** `/`, `/sobre-o-projeto`, `/cdi-e-inflacao`, `/entrar`, `/criar-conta` e a página não
+  encontrada. As outras pedem sessão e levam a `/entrar?voltar=<caminho e consulta>`, com as regras da D-18.
 - Cada feature é carregada sob demanda.
 - A data de referência fica na query string (`?data=2026-11-09`). Sem ela, a API usa a data padrão dela. Assim um link
   abre exatamente a mesma visão.
@@ -268,6 +288,11 @@ Só pt-BR, sem biblioteca de i18n. Textos da interface em português. Identifica
   `e2e:api`, o smoke e o job semanal. As cotações são reais, gravadas uma vez; as datas acompanham o dia do pedido, e o
   último valor gravado se repete depois dele. Motivo: o SGS real, que às vezes não responde, derrubou a primeira release.
   Consequência aceita: nenhum teste automático do front toca o Banco Central.
+- **Duas contas e o Nginx de verdade (W8, 25/12/2026).** A stack do ponta a ponta ganha o login e um Nginx com o template do
+  repositório, na porta 18080: os testes com a API passam pelo proxy e pela CSP reais, e não mais pelo servidor estático. Cada
+  teste entra por conta própria, porque o token de renovação muda a cada uso e um estado de navegador compartilhado quebraria.
+  O isolamento entre contas, a resposta atrasada e as abas são provados com as contas A e B. A mesma stack, com o nome
+  `rende-dev` e na porta 18082, serve ao desenvolvimento e ao QA.
 - **Verificação visual durante a construção:** o Claude Code usa três servidores MCP do `.mcp.json` (`angular-cli`,
   `playwright` e `chrome-devtools`) e a skill oficial `angular-developer`. Toda tela pronta é capturada em 1280 px e
   390 px, comparada com o artboard do canvas e passa por auditoria de acessibilidade do Lighthouse (`CLAUDE.md`).
@@ -287,7 +312,7 @@ Só pt-BR, sem biblioteca de i18n. Textos da interface em português. Identifica
 ### D-15 — Mesma origem, sem CORS
 
 O navegador fala só com o Nginx do front, que repassa `/api` e `/health` para a API. No desenvolvimento, o proxy do
-`ng serve` aponta para a API do Compose (`localhost:8080`). Como tudo é mesma origem, a API não precisa liberar CORS e a
+`ng serve` aponta para a API do Compose (`localhost:8080`; desde a W8, para a stack `rende-dev`, ver abaixo). Como tudo é mesma origem, a API não precisa liberar CORS e a
 URL da API não entra no build: a mesma imagem serve qualquer ambiente, mudando só o destino do proxy por variável de
 ambiente no contêiner.
 
@@ -314,6 +339,23 @@ Revisto em 24/12/2026 (rodada de segurança do front):
 - O valor e a data de um depósito não vão para a URL: seguem no `state` do roteador (`core/deposits/deposit-draft.ts`), que
   sobrevive ao recarregar, mas não a abrir o link em outra aba.
 - O servidor dos testes (`scripts/serve-static.mjs`) aceita os mesmos nomes que o Nginx.
+
+Revisto em 25/12/2026 (W8):
+
+- **Login:** `RENDE_AUTH_URL` (padrão `http://auth:8080`) recebe `/api/auth/` e `/api/auth`. O auth e o banco dele não têm porta
+  publicada, e o JWKS não sai pelo Nginx. O `Host` enviado é `auth`, que está no `AllowedHosts` do auth.
+- **Outro site:** a recusa pelo `Sec-Fetch-Site` vale também para `/api/auth/`. O cabeçalho atravessa o proxy, então o auth faz a
+  mesma conferência na renovação e na saída.
+- **Caminho ambíguo:** `%2f`, `%5c`, `%2e` e segmentos `..` em `/api` recebem 400. O Nginx escolhe a rota pelo caminho decodificado e
+  repassa o original; sem a regra, o JWKS do auth saía pelo proxy (provado em 25/12/2026).
+- **IP real:** o Nginx fica num IP fixo da rede `borda`, e a API e o auth confiam só nele (`ForwardedHeaders:KnownNetworks`,
+  `/32`). Com a sub-rede inteira, qualquer contêiner ou pedido da máquina poderia forjar o endereço. O Nginx não está na rede
+  dos bancos. No Docker Desktop, todos os pedidos da própria máquina chegam com um IP só.
+- **CSP completa:** `default-src 'none'`, tudo o mais da própria origem, Trusted Types, e scripts e estilos embutidos só com um
+  nonce que o Nginx gera a cada resposta (`$request_id`) e escreve no `index.html` (`sub_filter`). O nonce existe porque o
+  Angular embute o CSS crítico e cria os `<style>` dos componentes. Consequência: o `index.html` não tem `ETag` e é baixado
+  inteiro a cada visita.
+- **Desenvolvimento:** o `ng serve` aponta para a stack `rende-dev` deste repositório. O Compose da API não é mais subido daqui.
 
 ### D-16 — Entrega igual à da API
 
@@ -342,10 +384,37 @@ Revisto em 24/12/2026 (rodada de segurança do front):
     No PR, o CI constrói a imagem e testa só o que o Nginx entrega e repassa.
   - Todo merge na `main` gera imagem, sem `paths-ignore`, porque os `docs/` mudam a página Sobre o projeto.
 
+- Revisto em 25/12/2026 (W8): o `docker-compose.yml` passa a subir também o `renda-fixa-auth`, com o banco, a migração e a chave
+  de assinatura dele. API e auth são fixados pelo SHA. A API da F18 recusa migrar um banco com investimentos, porque eles não têm
+  dono: quem já usa o Compose apaga a carteira antes, seguindo o README. O smoke entra com uma conta nova e prova o limite de
+  login pelo Nginx.
+
 ### D-17 — Processo
 
 Spec-Driven Development, como na API: `docs/ESPECIFICACAO.md`, `docs/ROADMAP.md`, uma spec de execução por fase,
 agentes do Claude Code adaptados ao Angular e o comando `/executar-fase`. Commits e pushes são do Matheus.
+
+### D-18 — Sessão no navegador (W8, 25/12/2026)
+
+O `renda-fixa-auth` devolve um token de acesso de 15 minutos no corpo e um token de renovação num cookie que o script não lê.
+
+- **O token de acesso fica só na memória da aba,** num campo privado de `core/session`. Nunca em `localStorage`,
+  `sessionStorage`, `IndexedDB`, `history.state`, URL, log ou mensagem entre abas. Cada aba tem o seu.
+- **Só vai a quem precisa:** mesma origem e as operações que o contrato marca com `Bearer`. É uma lista de permissão, conferida
+  com o snapshot por um teste.
+- **Uma operação de sessão por vez, entre abas:** entrar, criar conta, renovar e sair rodam sob uma trava exclusiva do navegador
+  (Web Locks). As quatro mexem no mesmo cookie, e duas ao mesmo tempo podem apagar o novo.
+- **Só o 401 da renovação encerra a sessão.** O 409 espera e tenta de novo dentro dos 10 s que o auth tolera. Rede, 429 e 5xx são
+  falhas passageiras e não se repetem sozinhas.
+- **A renovação não é abortada** e usa `keepalive`: abandonar o pedido perde o cookie novo, e o antigo já não vale.
+- **Renova quando a API responde 401,** e não por relógio.
+- **Trocar de conta não deixa resto.** Cada sessão tem uma geração, e a resposta da carteira de uma geração anterior nunca é entregue. O fim
+  da sessão destrói os componentes da tela, zera o store e avisa as outras abas (BroadcastChannel, sem token nem dado; o aviso diz de qual conta é, e uma aba de outra conta o ignora). Não
+  recarrega a página, para poder devolver o formulário interrompido. A exceção é esse formulário: só o que a pessoa digitou, em
+  memória, devolvido à mesma conta (decisão 3 da spec).
+- **Endereço de volta** interpretado com `URL`, na mesma origem e numa rota conhecida, e aberto só pelo `Router`.
+
+O que isso não resolve: um script malicioso na própria origem usa a sessão enquanto a aba está aberta. A defesa é a CSP (D-15).
 
 ## Alternativas descartadas
 
@@ -359,6 +428,10 @@ agentes do Claude Code adaptados ao Angular e o comando `/executar-fase`. Commit
 | Microfrontends (Module Federation) | Resolvem a independência de vários times. Com um time e um domínio, o custo de integração não se paga. |
 | SSR | O app não precisa de SEO nem de carregamento indexável. Entrega estática pelo Nginx basta. A Apresentação e a Sobre o projeto podem ser pré-renderizadas no build, se o deploy pedir. |
 | Apache ECharts | Previsto na D-10 até 27/11/2026. Os gráficos do app são três e simples; SVG próprio pesa menos e já segue os tokens. |
+| Token no `localStorage` ou no `sessionStorage` (W8) | Sobrevive à aba e é lido por qualquer script da origem. A sessão já é retomada pelo cookie (D-18). |
+| Biblioteca de autenticação (OIDC) (W8) | O auth não é um provedor OIDC. Quatro chamadas e uma trava não pagam a dependência. |
+| Uma aba renova e passa o token às outras (W8) | Menos renovações, mas põe o token numa mensagem. Cada aba renova o seu (D-18). |
+| `style-src 'unsafe-inline'` (W8) | Dispensa o nonce, mas aceita qualquer estilo injetado (D-15). |
 | Cliente gerado completo (hey-api, ng-openapi-gen) | Geraria chamadas que devolvem o envelope inteiro. Só os tipos bastam, e os serviços desembrulham o envelope num lugar só (D-05, D-06). |
 
 ## Pendências antes das fases

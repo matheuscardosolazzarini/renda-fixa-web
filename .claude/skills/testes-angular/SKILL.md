@@ -29,6 +29,8 @@ description: Convenções de testes do renda-fixa-web (Vitest e Playwright). Use
   **fixo** (`e2e/support/e2e-data.ts`), porque a stack nasce vazia a cada execução (`e2e/compose.yml`, sem volume, `down -v`
   no fim) e o projeto `api-dados` recusa um banco que já tenha investimentos. A unicidade vem da stack descartável, não do
   nome. Nunca aponte esses testes para a API do Compose da renda-fixa-api.
+- **Contas (W8):** cada teste entra por conta própria, com `e2e/support/session.ts`. Não compartilhe `storageState`: o token de
+  renovação muda a cada uso, e o segundo teste derrubaria a sessão do primeiro. Senha, token e cookie nunca vão para o log.
 - API simulada: nos projetos com a stack, `route.fulfill` só para erros que a API não produz sob demanda (409, 429, 500).
   Testes só de interface, fora da stack, podem simular respostas. `route.abort()` (erro de conexão, T-166) e
   `route.continue()` (atraso, T-88, ou pedido real alterado, T-240) continuam aceitos. Valores extremos que a API não dá

@@ -403,9 +403,47 @@ inicial em 103.578 B. A tela do depósito, conferida em 1280 e 390 px, teve 100 
 primeira passada contra a API, o T-344 falhou por um seletor do próprio teste; com ele corrigido, o conjunto rodou inteiro de
 novo.
 
-Pendência: a `Content-Security-Policy` completa (origem de scripts, estilos, fontes e conexões). O build embute o CSS
+Pendência (vai para a W8): a `Content-Security-Policy` completa (origem de scripts, estilos, fontes e conexões). O build embute o CSS
 crítico no `index.html` e aplica o resto por um `<script>` embutido, então a política precisa de um ajuste no build ou
 de hashes, com teste em todas as telas.
+
+### W8 — Login
+
+Escopo: entrar, criar conta e sair, com a sessão no navegador, o `renda-fixa-auth` nas stacks e a `Content-Security-Policy`
+completa. API no SHA `6236c39b627e8d74e5c734925675c68429af0536` (F18) e auth no SHA
+`3764ab4adb2431aeadfa6afaa70ede52a4a607da`. Fora: login com Google, recuperação de senha, confirmação de e-mail, exclusão de
+conta e AWS. Spec em `SPEC-W8-EXECUCAO.md`, aprovada pelo Matheus em 25/12/2026, com as dez decisões dele.
+
+Passos: contratos da API e do auth; Nginx e Composes com o login; sessão (`core/session`); rotas protegidas e limpeza por conta;
+telas de entrar e de criar conta; "Conta", sair e o formulário interrompido; ponta a ponta com duas contas; CSP; smoke e job
+semanal; README e documentos.
+
+- [ ] A pessoa cria conta, entra, recarrega e sai, contra a stack real, no Chromium e no Firefox
+- [ ] Uma tela protegida pedida sem sessão abre depois de entrar, com a mesma consulta. O endereço de volta só aceita caminho
+  interno do app, provado por uma tabela de casos
+- [ ] O token de acesso só existe em memória e só vai, na mesma origem, às operações que o contrato da API marca com `Bearer`.
+  `localStorage`, `sessionStorage` e `IndexedDB` ficam vazios
+- [ ] Ao abrir ou recarregar com sessão, a tela de entrada não aparece em nenhum quadro
+- [ ] Só há uma renovação por vez, entre pedidos e entre abas. Um segundo 409 não derruba a sessão, uma renovação sem resposta
+  não se repete sozinha, e só o 401 dela encerra a sessão
+- [ ] O 401 da API renova uma vez e repete o pedido, inclusive escrita. O 503 mostra que o login está fora do ar e mantém a
+  sessão. O 429 na saída não mostra a pessoa como fora
+- [ ] Sair, trocar de conta ou perder a sessão tira da memória, em todas as abas, o que é da conta anterior. Uma resposta
+  atrasada dela não aparece na conta nova. Provado com duas contas
+- [ ] A sessão que termina com um formulário preenchido não perde em silêncio o que foi digitado, e um envio sem resposta não vira
+  convite para salvar duas vezes (decisão 3 da spec)
+- [ ] As duas telas funcionam com gerenciador de senhas, aceitam colar, mostram a senha a pedido e põem cada erro do servidor no
+  campo certo, com 100 de acessibilidade no Lighthouse e sem violação do `axe`
+- [ ] `/api/auth/` chega ao auth e o resto de `/api/` à API. Pedidos de outro site são recusados. Só o Nginx tem porta publicada
+- [ ] O limite por IP vale para o IP real no auth e na API, e um `X-Forwarded-For` forjado não o contorna
+- [ ] Os dois Composes sobem com auth, banco e migração próprios, pelos SHAs acima; smoke, `e2e:api` e `e2e-latest` verdes com
+  o login
+- [ ] A `Content-Security-Policy` completa vale em toda resposta, sem `unsafe-inline`, e nenhuma tela a viola, com e sem dados, no
+  Chromium e no Firefox
+- [ ] O cookie de sessão funciona em `http://localhost`, `127.0.0.1` e `[::1]` no Chrome, no Edge e no Firefox, e o que não
+  funcionar está registrado
+- [ ] O README diz como atualizar uma stack que já tem investimentos, e o procedimento foi repetido do zero, com a volta à versão
+  anterior e a restauração da cópia
 
 ## Plano de corte
 
