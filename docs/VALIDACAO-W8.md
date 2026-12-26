@@ -10,11 +10,27 @@ Docker 29.10.1, Node 26.13.1, npm 11.20.0. API no SHA `6236c39b627e8d74e5c734925
 Nenhum código, teste, outro documento ou critério do `ROADMAP.md` foi alterado. Os SHA-256 dos 240 arquivos modificados ou
 novos do início conferem no fim; os únicos arquivos novos são este e as capturas em `docs/capturas/w8/`.
 
-## Veredito atual: APROVADA, com a mesma ressalva (terceira verificação)
+## Veredito atual: APROVADA (terceira verificação)
 
-Os cinco bugs do QA não se reproduzem pelos passos do `QA-W8.md`, e todas as suítes passaram numa rodada só. Continua em
-aberto **o gerenciador de senhas real**, que só o Matheus prova. O **CI remoto** segue fora do veredito. Há duas
-observações novas, de gravidade baixa (O1 e O2), que não reprovam a fase.
+Os cinco bugs do QA não se reproduzem pelos passos do `QA-W8.md`, e todas as suítes passaram numa rodada só. A terceira
+verificação aprovou com uma ressalva, **o gerenciador de senhas real**, resolvida depois por decisão do Matheus (seção
+abaixo): o critério mudou, e o comportamento do gerenciador continua sem prova. O **CI remoto** segue fora do veredito. Há duas
+observações novas, de gravidade baixa (O1 e O2), que não reprovam a fase; o Matheus aceitou o O1 como risco.
+
+## Resolução da ressalva e do critério 8 (registrada pelo orquestrador, depois da verificação)
+
+Decisões do Matheus de 26/12/2026 (14 e 15 da spec). Com elas, os 15 critérios do `ROADMAP.md` estão marcados. O que as três
+verificações escreveram abaixo fica como registro do que valia na hora.
+
+1. **Gerenciador de senhas (critério 9 e CA-41).** O critério cobre o que está no nosso controle: o formulário com os atributos
+   padrão, colar permitido e "Mostrar senha", já provado pelo T-393. Oferecer guardar e preencher é do navegador e fica fora do
+   critério.
+   - **Teste manual do Matheus, como foi:** numa stack `rende-dev`, criou a conta, saiu e entrou digitando a senha, e funcionou.
+     O navegador não preencheu os campos depois de sair. Ele não verificou se a senha tinha sido salva.
+   - **O que isso não prova:** que um gerenciador guarda ou preenche a senha. O item M1 do roteiro do QA não passou nem falhou.
+   - **Pendência de baixa prioridade:** conferir o preenchimento automático depois de sair, sem recarregar a página.
+2. **Formulário interrompido (critério 8).** O Matheus aceitou como risco os casos raros do prazo vencido sem aviso, inclusive o
+   primeiro clique perdido (O1). A lista está no `ROADMAP.md` e em "Riscos aceitos" da spec.
 
 ## Terceira verificação (26/12/2026, das 9h52 às 11h05)
 
@@ -109,8 +125,8 @@ Na ordem do `ROADMAP.md`. "Prova antiga" é um roteiro da primeira verificação
 | 5 | Uma renovação por vez; 2º 409 não derruba; só o 401 encerra | T-359 a T-364, T-409, T-412 | atendido | sim |
 | 6 | 401 renova e repete, inclusive escrita; 503 e 429 | T-358, T-369, T-396, T-415; prova antiga do `POST` 401, 201 | atendido | sim |
 | 7 | Sair, trocar ou perder tira da memória em todas as abas; duas contas | T-376, T-379, T-406 a T-412, T-416, testes do QA-W8-02; roteiro dos bugs 1 a 3 | atendido | sim |
-| 8 | Formulário não se perde em silêncio; sem convite a salvar duas vezes | T-397 a T-402, T-404, T-413, T-431, T-432, testes do QA-W8-04; roteiro | atendido, com o resíduo aceito | sim, se o Matheus aceitar o resíduo do prazo (e O1) |
-| 9 | Gerenciador de senhas, colar, mostrar, erro no campo, Lighthouse 100, `axe` | T-383 a T-394, T-417; Lighthouse 100; prova antiga de colar e atributos | **em parte**: gerenciador real não provado | **não**, até o item M1 do roteiro do QA |
+| 8 | Formulário não se perde em silêncio; sem convite a salvar duas vezes | T-397 a T-402, T-404, T-413, T-431, T-432, testes do QA-W8-04; roteiro | atendido, com o resíduo aceito | sim: o Matheus aceitou o resíduo do prazo e o O1 depois da verificação |
+| 9 | Gerenciador de senhas, colar, mostrar, erro no campo, Lighthouse 100, `axe` | T-383 a T-394, T-417; Lighthouse 100; prova antiga de colar e atributos | **em parte**: gerenciador real não provado | não, na verificação; marcado depois, com o critério ajustado pelo Matheus |
 | 10 | `/api/auth/` no auth; outro site recusado; só o Nginx com porta | smoke: T-346, T-347, `outro-site.spec.ts`; `docker ps` da stack: só o `web` publica porta | atendido | sim |
 | 11 | Limite por IP real no auth e na API | auth: T-427 (smoke); API: T-350 e prova antiga (30 x 201, 31ª 429; Nginx e Composes iguais) | atendido (A5 continua) | sim |
 | 12 | Dois Composes pelos SHAs; smoke, `e2e:api` e `e2e-latest` verdes | smoke 162 e 148; `e2e:api` 221; `latest` com o mesmo digest | atendido pelo equivalente local | sim, sabendo que o workflow nunca rodou no GitHub |
@@ -130,7 +146,7 @@ Na ordem do `ROADMAP.md`. "Prova antiga" é um roteiro da primeira verificação
 | CA-37, CA-38 | T-396, T-410; T-396 (só unidade) | passou |
 | CA-39 | T-366, T-377, T-407, T-411 | passou |
 | CA-40 | T-397 a T-401, T-413, T-431, T-432, `rascunho-do-deposito.spec.ts`, testes do QA-W8-04 | passou, com o resíduo do prazo |
-| CA-41 | T-393 | **em parte**: gerenciador real não provado |
+| CA-41 | T-393 | **em parte** pelo texto antigo, com o gerenciador real não provado; passou pelo texto ajustado depois |
 | UI-13 | T-371 a T-373, T-405, `espera-da-entrada.spec.ts` | passou (O2) |
 | UI-14, UI-15 | T-374; T-359 a T-362, T-369 | passou |
 | UI-16 | T-376 a T-379, T-406 a T-412, testes do QA-W8-02 e 03 | passou |

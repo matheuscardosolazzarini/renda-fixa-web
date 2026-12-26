@@ -191,8 +191,12 @@ Todos foram os do `DESIGN.md` §8 (ou a mensagem do serviço, onde ele manda), e
 
 ## Só uma pessoa faz
 
-Os itens M1 a M4 da seção 4 do roteiro, e mais este. A stack D foi derrubada no fim: antes, rode `npm run build` e depois
-`npm run dev:stack`.
+**M1, em parte (Matheus, 26/12/2026):** numa stack `rende-dev`, criou a conta, saiu e entrou digitando a senha, e funcionou. O
+navegador não preencheu os campos depois de sair, e ele não verificou se a senha tinha sido salva. O gerenciador não está
+provado; por decisão dele, isso ficou fora do critério da fase e virou pendência de baixa prioridade.
+
+Os itens M2 a M4 da seção 4 do roteiro, e mais este, não seguram a fase. A stack D foi derrubada no fim:
+antes, rode `npm run build` e depois `npm run dev:stack`.
 
 - **M5, cache de Voltar (3 min, com a máquina folgada):** no Chrome, entrar; ir a `http://127.0.0.1:18082/health`; noutra
   aba, no console, `fetch('/api/auth/logout', { method: 'POST' })`; voltar à primeira e apertar Voltar. Passa se nenhum dado

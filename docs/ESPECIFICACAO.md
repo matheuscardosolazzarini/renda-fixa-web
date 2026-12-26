@@ -280,7 +280,9 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
   continua como estava. Se o cadastro parou depois de salvar o investimento, a tela de entrada diz que ele foi salvo e o que
   houve com o depósito, também no prazo vencido e na saída. Quem entra com outra conta na mesma aba não fica sabendo do
   formulário. (Link e aviso do investimento salvo: decisões do Matheus de 26/12/2026.)
-- **CA-41.** Dado um gerenciador de senhas, então ele preenche as duas telas e oferece guardar a senha nova; colar funciona.
+- **CA-41.** Dadas as duas telas de conta, então o formulário tem os atributos padrão que um gerenciador de senhas procura, colar
+  funciona e "Mostrar senha" mostra o que foi digitado. Oferecer guardar e preencher é do navegador e fica fora do critério.
+  (Alterado em 26/12/2026, decisão do Matheus.)
 
 ### Em todas as telas
 
@@ -320,7 +322,7 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 | UI-14 | O endereço de volta aceita só um caminho conhecido do app, na mesma origem. Qualquer outro vira a Início (D-18, W8). |
 | UI-15 | Só a resposta 401 da renovação encerra a sessão. Queda de rede, 409, 429, 5xx e o 503 da API não mostram a pessoa como fora. Se outra aba entrou com outra conta, ou se a página voltou do histórico, o conteúdo fica escondido até a sessão ser conferida (W8). |
 | UI-16 | Sair, trocar de conta ou perder a sessão tira da tela e da memória, em todas as abas, tudo o que é da conta anterior. A única exceção é o formulário interrompido: só o que a pessoa digitou, na memória da aba, devolvido à mesma conta e descartado em 30 minutos, na saída, ao recarregar ou se entrar outra conta (decisão 3 da spec, W8). |
-| UI-17 | Os campos de conta funcionam com gerenciador de senhas, aceitam colar e não cortam o que foi digitado. A senha pode ser mostrada a pedido (W8). |
+| UI-17 | Os campos de conta têm os atributos padrão que um gerenciador de senhas procura, aceitam colar e não cortam o que foi digitado. A senha pode ser mostrada a pedido (W8). |
 | UI-18 | Erro de login não diz se o e-mail existe: aparece no topo, com a mensagem do serviço, sem marcar campo. No cadastro, o serviço diz que o e-mail já tem conta, risco aceito por ele (W8). |
 
 ## Contrato consumido

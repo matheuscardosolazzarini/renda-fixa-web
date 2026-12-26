@@ -528,8 +528,9 @@ consulta a sessão.
 
 ## 12. Acessibilidade
 
-- Entrar e criar conta (W8): gerenciador de senhas e colar funcionam, e nada pede para decorar ou transcrever (WCAG 2.2, 3.3.8). O
-  "Mostrar senha" é um botão com nome acessível próprio. O e-mail digitado passa de uma tela para a outra (3.3.7).
+- Entrar e criar conta (W8): o formulário tem os atributos padrão que um gerenciador de senhas procura, colar
+  funciona, e nada pede para decorar ou transcrever (WCAG 2.2, 3.3.8). O "Mostrar senha" é um botão com nome acessível próprio. O
+  e-mail digitado passa de uma tela para a outra (3.3.7).
 
 - Contraste conferido nos semânticos (tabela 4.2). `--color-border` e `--color-border-strong` são só decorativas e
   nunca são a única borda de um campo.

@@ -136,6 +136,15 @@ Tomadas em 26/12/2026, depois das revisões da implementação. As três complet
     Depósitos ou o investimento editado), com `rel="noopener"` e o texto do link dizendo que abre em outra aba. Conferir na mesma aba
     apagava o que tinha sido recuperado.
 
+Tomadas em 26/12/2026, no fechamento da fase:
+
+14. **O critério do gerenciador de senhas cobre o que está no nosso controle:** o formulário com os atributos padrão, colar permitido e
+    "Mostrar senha", já provado pelo T-393. Oferecer guardar e preencher é do navegador e fica fora do critério. O nono critério do
+    ROADMAP e o CA-41 dizem isso. O comportamento de um gerenciador real continua sem prova: o teste manual está na
+    `VALIDACAO-W8.md`, e conferir o preenchimento depois de sair, sem recarregar a página, é pendência de baixa prioridade.
+15. **Os casos raros do prazo vencido sem aviso são risco aceito,** inclusive o primeiro clique perdido (O1 da `VALIDACAO-W8.md`). A
+    lista está em "Riscos aceitos".
+
 ## Desenho das telas (decisão 4)
 
 As duas usam uma variante própria do cabeçalho público, sem as abas e sem os links da Apresentação: a marca, que leva à
@@ -661,6 +670,10 @@ console o 401 de `/api/auth/refresh`, que o app não tem como evitar, porque nã
 
 ## Riscos aceitos
 
+- **Prazo do formulário vencido sem aviso** (decisão 15). Com o computador dormindo mais de 30 minutos na tela de entrada, o
+  formulário guardado vence e volta em branco sem dizer por quê em três casos: Enter com e-mail e senha já preenchidos, entrada por
+  outra aba e clique instantâneo em "Entrar". No clique comum o aviso aparece, mas o botão sobe e esse primeiro clique se perde; o
+  segundo funciona. Nada vaza.
 - **O cookie não separa portas.** Dois ambientes em `localhost` derrubam a sessão um do outro. Está no README.
 - **Resposta da renovação perdida de vez** (rede cai depois da troca): o cookie antigo recebe 409 e, passados 10 s, 401. A
   pessoa entra de novo. É o preço de detectar token roubado, e nenhum desenho no front evita.
@@ -763,7 +776,7 @@ Dúvidas pequenas resolvidas durante a execução, pela opção mais segura que 
 | 50 | QA | O aviso Você já entrou em outra aba ficava depois de a outra aba sair (QA-W8-01) | Sai quando a mesma conta sai ou perde a sessão; o digitado fica. A tabela Entre abas ganha esse caso. |
 | 51 | QA | Área principal vazia com a rede lenta (QA-W8-05, baixo) | Corrigido enquanto a tela de entrada não chega. O primeiro instante, até o pedaço da própria espera chegar, fica aceito: no bundle inicial passaria do teto de 10 KB. |
 | 52 | QA | Revisão de segurança das correções do QA | Aprovada, 0 bloqueantes, 0 importantes, 3 menores. Corrigidos: a limpeza do leitor de tela na primeira entrada da aba, o comentário de um teste e o foco que caía no corpo da página quando o botão Continuar sumia. Aceito: três casos raros em que o prazo vence sem aviso, no ROADMAP. |
-| 53 | Verificação | O clique que se perde quando o aviso de prazo vencido troca (O1) e os dois critérios que dependem do Matheus | Registrei o O1 no ROADMAP sem mudar o código: é baixo, o segundo clique funciona, e a autorização cobre bugs altos e médios. Deixei abertos o critério do gerenciador de senhas, sem prova real, e o do formulário interrompido, porque o verificador o condicionou ao aceite do Matheus |
+| 53 | Verificação | O clique que se perde quando o aviso de prazo vencido troca (O1) e os dois critérios que dependem do Matheus | Registrei o O1 no ROADMAP sem mudar o código: é baixo, o segundo clique funciona, e a autorização cobre bugs altos e médios. Deixei abertos o critério do gerenciador de senhas, sem prova real, e o do formulário interrompido, porque o verificador o condicionou ao aceite do Matheus. O Matheus decidiu os dois em 26/12/2026 (decisões 14 e 15) |
 
 ## Andamento
 
@@ -782,7 +795,7 @@ Para retomar: leia esta seção, rode `git status` e siga do primeiro passo aber
 | P8 — CSP completa | concluído | 1714 Vitest, 158 de scripts, `test:e2e` 423 de 423 (na primeira rodada, uma corrida de um teste do P6, corrigida), `e2e:api` 213 de 213 com o fixture de violação, testes novos repetidos 5 vezes (105 de 105), smoke `--http` 147 (144 + 3), Lighthouse 100, bundle 112.547 B | Dez capturas comparadas com as do P6, sem diferença. O T-422 não foi visto em vermelho, porque antes não havia marcador. O smoke com as jornadas roda no P9 |
 | P9 — Smoke, `e2e-latest` e workflows | concluído | 1714 Vitest, 208 de scripts, `test:e2e` 423 de 423, `e2e:api` com as duas `latest` 213 de 213 na terceira rodada, smoke completo 162 (144 + 14 + 3 + 1), smoke `--http` 148 (144 + 3 + 1), `actionlint` e `zizmor` limpos, bundle 112.547 B | As duas primeiras rodadas do `e2e:api` falharam: um 502 porque o script não esperava o login (corrigido, com teste) e uma tela que passou de 5 s em `tabela-fonte-grande` (causa não provada; pouca memória livre; não mudei nada). Os workflows só se confirmam no GitHub |
 | P10 — README e documentos | concluído | 1714 Vitest, 208 de scripts, smoke `--http` 148, bundle 112.551 B, `format`, `lint` e `typecheck` limpos. Procedimento de atualização ensaiado do zero no Git Bash e no PowerShell, em projetos próprios: a falha do `up`, a volta, a cópia, a restauração e a atualização. A conta de demonstração apagada responde 401 e não volta | No ensaio, `git pull` e `git checkout` foram simulados trocando os arquivos da cópia, e o `pull` da imagem nova do front só existe depois da release |
-| Revisões, verificação, QA e fechamento | concluídas: terceira verificação APROVADA com uma ressalva; QA sem bugs bloqueantes, cinco bugs corrigidos e conferidos à mão; 13 de 15 critérios marcados no ROADMAP | 1816 Vitest, 208 de scripts, `test:e2e` 435, `e2e:api` 221, smoke 162, smoke `--http` 148, bundle 113.041 B | do Matheus: gerenciador de senhas (M1), aceite dos casos raros do prazo do formulário, itens M2 a M5 e commit |
+| Revisões, verificação, QA e fechamento | concluídas: terceira verificação APROVADA, com a ressalva do gerenciador de senhas resolvida pela decisão 14; QA sem bugs bloqueantes, cinco bugs corrigidos e conferidos à mão; os 15 critérios marcados no ROADMAP | 1816 Vitest, 208 de scripts, `test:e2e` 435, `e2e:api` 221, smoke 162, smoke `--http` 148, bundle 113.041 B | nada segura a fase. Sem prova: itens M2, M3 e M5. Pendência de baixa prioridade: preenchimento automático depois de sair, sem recarregar |
 
 **Retrato dos recursos do Matheus antes da fase** (25/12/2026), a conferir no fim. Id curto do contêiner e início:
 
