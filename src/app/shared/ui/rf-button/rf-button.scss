@@ -2,7 +2,10 @@
 
 // O host é o próprio <button> ou <a>. Variante e estado chegam por classe BEM no host (rf-button.ts).
 :host {
-  // `relative`: o indicador de carregamento é posicionado sobre o botão, sem ocupar espaço (a largura não muda).
+  // O quanto o anel de carregamento recua sobre o que vem antes: a largura dele (`--space-4`) mais a folga até o texto.
+  --ring-pull: var(--space-5);
+
+  // `relative`: no link dentro de uma frase o indicador é posicionado sobre o texto.
   position: relative;
   box-sizing: border-box;
   display: inline-flex;
@@ -67,8 +70,8 @@
 
 // Link solto mantém a altura de toque; dentro de uma frase (`inline`) segue o texto e a exceção do WCAG 2.5.8.
 :host(.rf-button--link) {
-  // O link não tem preenchimento lateral: o anel fica pendurado antes do texto, fora da caixa, e a largura não muda.
-  --indicator-start: calc(-1 * (var(--space-4) + var(--space-2)));
+  // O link não tem preenchimento lateral: o anel fica pendurado antes do texto, fora da caixa, e um pouco mais longe.
+  --ring-pull: var(--space-6);
 
   padding-inline: 0;
   color: var(--color-accent);
@@ -106,16 +109,14 @@
 }
 
 // Anel que se expande e some (o mesmo keyframe do pulso). Sem movimento fica um anel parado.
-// Fora do fluxo: fica no preenchimento do botão, ao lado do rótulo, e não empurra o conteúdo (QA-W2-01). O botão tem
-// `--space-6` de preenchimento lateral e o anel ocupa `--space-1` + `--space-4`, então cabe sem tocar o rótulo.
+// Fica logo antes do rótulo, também num botão mais largo que o texto. As margens anulam a largura dele e o `gap`: o
+// rótulo não se mexe e o botão não cresce (QA-W2-01). O `--space-6` de preenchimento lateral comporta o anel.
 .rf-button__indicator {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: var(--indicator-start, var(--space-1));
+  flex: none;
   box-sizing: border-box;
   inline-size: var(--space-4);
   block-size: var(--space-4);
-  margin-block: auto;
+  margin-inline: calc(-1 * var(--ring-pull)) calc(var(--ring-pull) - var(--space-6));
   border: var(--focus-ring-width) solid currentcolor;
   border-radius: var(--radius-round);
 
@@ -125,4 +126,11 @@
     animation-timing-function: var(--ease-out);
     animation-iteration-count: infinite;
   }
+}
+
+// Dentro de uma frase o link não é `flex`: o anel fica fora do fluxo, antes do texto.
+:host(.rf-button--inline) .rf-button__indicator {
+  position: absolute;
+  inset: 0 auto 0 calc(-1 * var(--space-6));
+  margin: auto 0;
 }

@@ -1,24 +1,38 @@
-import { expect, test } from '@playwright/test';
-import { getSummary, money } from '../support/api';
+import { expect } from '@playwright/test';
+import { apiAs, getSummary, money } from '../support/api';
 import { expectNoViolations } from '../support/axe';
 import { J01_ASSET_NAME, W4_DEPOSIT_DATE } from '../support/e2e-data';
 import { collectConsoleProblems, tabTo } from '../support/navegacao';
 import { APP_URL } from '../support/servers';
+import { newAccount } from '../support/session';
+import { test } from '../support/csp';
 
-// J-01 (P11, T-236): da primeira visita ao primeiro investimento e de volta à Início, só pelo teclado. Os valores
-// esperados são pedidos à API depois do cadastro; o projeto `j01` roda antes de `api-dados`.
+// J-01 (P11, T-236): da primeira visita ao primeiro investimento e de volta à Início, só pelo teclado. Desde a W8, começa
+// criando a conta. Os valores esperados são pedidos à API depois do cadastro; o projeto `j01` roda antes de `api-dados`.
 
 test.use({ viewport: { width: 1280, height: 900 } });
 
-test('J-01 do zero ao primeiro investimento: cadastrar um CDB pelo teclado e conferir a Início', async ({
+test('J-01 do zero ao primeiro investimento: criar a conta, cadastrar um CDB pelo teclado e conferir a Início', async ({
   page,
-  request,
 }) => {
   // Arrange
-  const problems = collectConsoleProblems(page);
+  const problems = collectConsoleProblems(page, { startsSignedOut: true });
+  const account = newAccount('j01');
 
-  // Act: primeira visita e abertura do formulário pelo teclado
+  // Act: sem conta, a Início leva à entrada; dali, à criação da conta, tudo pelo teclado
   await page.goto(`${APP_URL}/inicio`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entre na sua conta');
+  await tabTo(page, page.getByRole('banner').getByRole('link', { name: 'Criar conta', exact: true }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Crie sua conta');
+  await tabTo(page, page.getByLabel('E-mail'));
+  await page.keyboard.type(account.email);
+  await tabTo(page, page.getByLabel('Senha', { exact: true }));
+  await page.keyboard.type(account.password);
+  await tabTo(page, page.getByRole('button', { name: 'Criar conta', exact: true }));
+  await page.keyboard.press('Enter');
+
+  // Assert: a conta nova entra direto na Início vazia (CA-27)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Comece pelo seu primeiro investimento');
   const createLink = page.getByRole('link', { name: 'Cadastrar investimento', exact: true });
   await tabTo(page, createLink);
@@ -77,7 +91,9 @@ test('J-01 do zero ao primeiro investimento: cadastrar um CDB pelo teclado e con
   await expectNoViolations(page);
 
   // Act: consultar a mesma data padrão da API e voltar à Início pelo teclado
-  const summary = await getSummary(request, null);
+  const api = await apiAs(account);
+  const summary = await getSummary(api, null);
+  await api.dispose();
   const homeLink = page.getByRole('link', { name: '← Início', exact: true });
   await tabTo(page, homeLink);
   await page.keyboard.press('Enter');

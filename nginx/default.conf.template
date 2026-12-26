@@ -1,20 +1,34 @@
-# Template do servidor (W6, D-15). O entrypoint troca `${RENDE_API_URL}`, `${RENDE_ALLOWED_HOSTS}` e
+# Template do servidor (W6, D-15). O entrypoint troca `${RENDE_API_URL}`, `${RENDE_AUTH_URL}`, `${RENDE_ALLOWED_HOSTS}` e
 # `${NGINX_LOCAL_RESOLVERS}` e grava o resultado em `/tmp/default.conf`.
 
 # Cabeçalhos de segurança de toda resposta, inclusive dos erros e do que vem da API (D-15). O `merge` soma os
 # `add_header` dos `location` a estes; sem ele, um `location` com o seu perderia todos. Existe desde o Nginx 1.29.3: uma
 # versão anterior não sobe com este arquivo.
 add_header_inherit merge;
-add_header Content-Security-Policy "frame-ancestors 'none'" always;
+# A Content-Security-Policy. O `$request_id` são 16 bytes aleatórios, um por pedido: é o nonce que libera o `<style>` e o
+# `<script>` do `index.html` e os estilos que o Angular cria, e nada mais de dentro da página. O `form-action 'none'`
+# impede que o navegador envie um formulário sozinho, o que levaria a senha para o endereço se o script falhasse. O
+# `require-trusted-types-for` recusa texto solto onde ele viraria código, e só o Angular cria política.
+add_header Content-Security-Policy "default-src 'none'; script-src 'self' 'nonce-$request_id'; style-src 'self' 'nonce-$request_id'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types angular angular#bundler angular#components" always;
 add_header X-Frame-Options DENY always;
 add_header X-Content-Type-Options nosniff always;
 add_header Referrer-Policy same-origin always;
 
-# De onde veio o pedido, segundo o navegador: a API só atende o próprio app. Sem o cabeçalho (curl, monitoramento), passa.
+# De onde veio o pedido, segundo o navegador: a API e o login só atendem o próprio app. Sem o cabeçalho (curl,
+# monitoramento), passa.
 map $http_sec_fetch_site $rende_outro_site {
     default 0;
     "cross-site" 1;
     "same-site" 1;
+}
+
+# O Nginx escolhe o `location` pelo caminho decodificado e normalizado, mas repassa o original. Um caminho que os dois lados
+# leriam de formas diferentes, como `/api/auth/a%2fb/../../../.well-known/jwks.json`, sairia das rotas do login. Marca o
+# `%2f`, o `%5c`, o `%2e` e o segmento `.` ou `..` antes da consulta; a consulta não entra na regra.
+map $request_uri $rende_caminho_disfarcado {
+    default 0;
+    "~*^[^?]*(%2f|%5c|%2e)" 1;
+    "~^[^?]*/\.\.?(?=[/?#]|$)" 1;
 }
 
 # Só o que tem hash no nome nunca muda; o resto é conferido a cada visita.
@@ -60,24 +74,50 @@ server {
     server_name ${RENDE_ALLOWED_HOSTS};
     root /usr/share/nginx/html;
 
-    # O destino do proxy vai numa variável e é resolvido a cada pedido: o front sobe sem a API e reencontra a API
-    # recriada, sem reiniciar. Sem o `valid=`, valeria o TTL de 10 minutos do DNS do Docker.
+    # O destino do proxy vai numa variável e é resolvido a cada pedido: o front sobe sem a API e o login e reencontra cada
+    # um deles recriado, sem reiniciar. Sem o `valid=`, valeria o TTL de 10 minutos do DNS do Docker.
     resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
     resolver_timeout 5s;
     # Enquanto o endereço de uma API parada ainda está guardado, a conexão não responde. O padrão de 60 s passaria dos 15 s
     # que o front espera; 3 s cabem nas três tentativas dele.
     proxy_connect_timeout 3s;
     set $rende_api "${RENDE_API_URL}";
+    set $rende_auth "${RENDE_AUTH_URL}";
 
-    # O endereço real vai no fim da lista, onde a API lê. Sem `proxy_intercept_errors`: o envelope de erro dela passa
+    # O endereço real vai no fim da lista, onde a API e o login leem. Sem `proxy_intercept_errors`: o envelope de erro dela passa
     # como veio (D-06).
     proxy_http_version 1.1;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
 
     # Sem caminho no `proxy_pass`: o pedido segue com o caminho e a consulta como vieram.
+    # O login. O JWKS e o OpenAPI dele ficam fora de `/api` e não têm rota aqui. O `/api/auth` sem barra tem o seu próprio
+    # `location`: sem ele, o Nginx redirecionaria para `/api/auth/` com a porta do contêiner.
+    location = /api/auth {
+        if ($rende_outro_site) {
+            return 403;
+        }
+        if ($rende_caminho_disfarcado) {
+            return 400;
+        }
+        proxy_pass $rende_auth;
+    }
+
+    location ^~ /api/auth/ {
+        if ($rende_outro_site) {
+            return 403;
+        }
+        if ($rende_caminho_disfarcado) {
+            return 400;
+        }
+        proxy_pass $rende_auth;
+    }
+
     location = /api {
         if ($rende_outro_site) {
             return 403;
+        }
+        if ($rende_caminho_disfarcado) {
+            return 400;
         }
         proxy_pass $rende_api;
     }
@@ -87,12 +127,18 @@ server {
         if ($rende_outro_site) {
             return 403;
         }
+        if ($rende_caminho_disfarcado) {
+            return 400;
+        }
         proxy_pass $rende_api;
     }
 
     location = /health {
         if ($rende_outro_site) {
             return 403;
+        }
+        if ($rende_caminho_disfarcado) {
+            return 400;
         }
         proxy_pass $rende_api;
     }
@@ -104,9 +150,15 @@ server {
         add_header Cache-Control $rende_cache_control;
     }
 
-    # As rotas do app.
+    # As rotas do app. O marcador do `index.html` vira o nonce do cabeçalho daquela resposta, em todas as ocorrências. O
+    # HTML sai sem `ETag` nem `Last-Modified` e nunca responde 304: um 304 entregaria o cabeçalho novo para o HTML guardado,
+    # com o nonce velho. Também quem guardou o HTML de uma versão anterior, com validador, recebe a página inteira.
     location / {
         try_files $uri /index.html;
         add_header Cache-Control "no-cache";
+        sub_filter '__CSP_NONCE__' $request_id;
+        sub_filter_once off;
+        etag off;
+        if_modified_since off;
     }
 }

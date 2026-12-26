@@ -35,4 +35,10 @@ description: Convenções de testes do renda-fixa-web (Vitest e Playwright). Use
   Testes só de interface, fora da stack, podem simular respostas. `route.abort()` (erro de conexão, T-166) e
   `route.continue()` (atraso, T-88, ou pedido real alterado, T-240) continuam aceitos. Valores extremos que a API não dá
   são provados nas histórias do Storybook.
+- **Sessão nos projetos sem a stack (W8):** sem login, as telas da carteira não abrem. Importe o `test` de
+  `e2e/support/sessao-simulada.ts`, que responde a renovação com uma conta de mentira. Um `page.route` que pegue `**/api/**`
+  passa o que for de `/api/auth/` adiante com `route.fallback()`.
+- **CSP (W8):** contra o Nginx (`e2e:api` e smoke), importe o `test` de `e2e/support/csp.ts`, ou o de `session.ts`, que o
+  estende. Ele reprova o teste em que uma página registre `securitypolicyviolation`. Não use `bypassCSP`, e não use
+  `addStyleTag`, que a política bloqueia.
 - Seletores por papel e nome acessível (`getByRole`, `getByLabel`), não por classe CSS.

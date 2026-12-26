@@ -1,7 +1,19 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test as base, type Page } from '@playwright/test';
+import type {
+  BrowserContext,
+  Page,
+  PlaywrightTestArgs,
+  PlaywrightTestOptions,
+  PlaywrightWorkerArgs,
+  PlaywrightWorkerOptions,
+  TestFixture,
+} from '@playwright/test';
+import { flushCsp, watchCsp } from './csp';
+// A sessão simulada vale para a `page` normal do teste; o `bigFontPage` abre o próprio contexto e a liga nele.
+import { ACCOUNT_A, signInContext, test as accountTest } from './session';
+import { test as base, simulateSignedIn } from './sessao-simulada';
 
 // R1 e QA-W3-04: o tamanho de fonte que a pessoa escolhe nas configurações do navegador (não o zoom, não um `<style>`
 // posto na página). 32 px é 200% dos 16 px padrão. Cada teste ganha um navegador próprio com essa preferência:
@@ -21,8 +33,14 @@ interface FontFixtures {
   bigFontPage: Page;
 }
 
-export const test = base.extend<FontFixtures>({
-  bigFontPage: [
+/** O fixture `bigFontPage`, com a entrada de conta que a suíte usa: simulada sem a stack, de verdade com ela. */
+function bigFontPageFixture(
+  enter: (context: BrowserContext) => Promise<void>,
+): [
+  TestFixture<Page, PlaywrightTestArgs & PlaywrightTestOptions & PlaywrightWorkerArgs & PlaywrightWorkerOptions>,
+  { timeout: number },
+] {
+  return [
     async ({ playwright, browserName, headless, locale, timezoneId, colorScheme, reducedMotion }, use) => {
       const contextOptions = { locale, timezoneId, colorScheme, reducedMotion };
 
@@ -32,8 +50,12 @@ export const test = base.extend<FontFixtures>({
           firefoxUserPrefs: { 'font.size.variable.x-western': BROWSER_FONT_PX, 'font.minimum-size.x-western': 0 },
         });
         try {
+          // Outro navegador, fora do que o `test` observa sozinho.
           const context = await browser.newContext(contextOptions);
+          await watchCsp(context);
+          await enter(context);
           await use(await context.newPage());
+          await flushCsp(context);
         } finally {
           await browser.close();
         }
@@ -52,12 +74,25 @@ export const test = base.extend<FontFixtures>({
         ...contextOptions,
       });
       try {
+        await watchCsp(context);
+        await enter(context);
         await use(context.pages()[0] ?? (await context.newPage()));
+        await flushCsp(context);
       } finally {
         await context.close();
         rmSync(profile, { recursive: true, force: true });
       }
     },
     { timeout: BROWSER_TIMEOUT_MS },
-  ],
+  ];
+}
+
+/** Para os specs sem a stack (Storybook e as telas com a sessão simulada). */
+export const test = base.extend<FontFixtures>({
+  bigFontPage: bigFontPageFixture(simulateSignedIn),
+});
+
+/** Para os specs contra a API de verdade: entra na conta A e o `request` leva o token. */
+export const apiTest = accountTest.extend<FontFixtures>({
+  bigFontPage: bigFontPageFixture((context) => signInContext(context, ACCOUNT_A)),
 });

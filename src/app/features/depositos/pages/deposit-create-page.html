@@ -7,7 +7,17 @@
         <p>Use o valor e a data que aparecem no extrato.</p>
       </header>
 
-      @if (errorMessage()) {
+      @if (recoveredNotice(); as notice) {
+      <rf-notice announce>
+        {{ notice }} @if (recoveredLink(); as link) {
+        <ng-container ngProjectAs="[rfNoticeAction]">
+          <a rfNoticeAction rf-button variant="link" [routerLink]="link.commands" target="_blank" rel="noopener">
+            {{ link.label }}
+          </a>
+        </ng-container>
+        }
+      </rf-notice>
+      } @if (errorMessage()) {
       <rf-notice #errorNotice tone="error" focusable>{{ errorMessage() }}</rf-notice>
       } @if (loading()) {
       <section class="deposit-create-page__form-skeleton" aria-label="Carregando investimentos">

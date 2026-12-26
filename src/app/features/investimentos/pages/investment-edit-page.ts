@@ -8,6 +8,7 @@ import {
   ElementRef,
   inject,
   input,
+  type OnInit,
   signal,
   viewChild,
 } from '@angular/core';
@@ -18,6 +19,9 @@ import { ApiError, toApiError } from '../../../core/http/api-error';
 import { formFieldsForError } from '../../../core/http/form-fields';
 import { writeErrorMessage } from '../../../core/http/write-error-message';
 import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
+import { type FormContent, InterruptedForm, type RecoveredForm } from '../../../core/session/interrupted-form';
+import { recoveredLink, recoveredNotice } from '../../../core/session/interrupted-texts';
+import { Session } from '../../../core/session/session';
 import { formatDecimalInput } from '../../../shared/format/decimal-input';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
 import { RfConfirm } from '../../../shared/ui/rf-confirm-dialog/rf-confirm-dialog';
@@ -40,15 +44,31 @@ const EDIT_FIELDS: readonly EditField[] = ['name', 'issuer', 'rate', 'issueDate'
   styleUrl: './investment-edit-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class InvestmentEditPage {
+export class InvestmentEditPage implements OnInit {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly writer = inject(InvestmentWriter);
   private readonly confirm = inject(RfConfirm);
   private readonly portfolio = inject(PortfolioStore);
+  private readonly session = inject(Session);
   private readonly form = viewChild(InvestmentForm);
   private readonly errorNotice = viewChild<RfNotice>('errorNotice');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
+  private readonly openForm = inject(InterruptedForm).open(() => this.content());
+  /** O que a pessoa tinha mudado antes de a sessão se perder (T-397). */
+  private readonly recovered = signal<RecoveredForm | null>(null);
+  private readonly sent = signal(false);
+  /** Some quando um envio sai de verdade: barrado pela validação, o que há para conferir continua valendo. */
+  protected readonly recoveredNotice = computed(() => {
+    const recovered = this.recovered();
+    return recovered === null || this.sent() ? null : recoveredNotice('edit-investment', recovered);
+  });
+
+  /** Com um envio sem resposta: conferir em outra aba, sem perder o que voltou. */
+  protected readonly recoveredLink = computed(() => {
+    const recovered = this.recovered();
+    return recovered === null ? null : recoveredLink('edit-investment', this.id(), recovered);
+  });
 
   /** O identificador vindo da rota; a leitura ignora qualquer valor que não seja um GUID. */
   readonly id = input('');
@@ -70,7 +90,12 @@ export class InvestmentEditPage {
   /** Ao reler, o `httpResource` guarda o erro anterior: enquanto carrega não há erro, e a tela mostra o esqueleto. */
   protected readonly readError = computed(() => (this.notFound() || this.asset.isLoading() ? null : this.assetError()));
   protected readonly value = computed(() => (this.asset.hasValue() ? this.asset.value() : null));
-  protected readonly initialValue = computed<Partial<InvestmentFormValue>>(() => {
+  /** O que o formulário mostra: o da API e, por cima, o que foi recuperado. */
+  protected readonly initialValue = computed<Partial<InvestmentFormValue>>(() => ({
+    ...this.loadedValue(),
+    ...(this.recovered()?.values as Partial<InvestmentFormValue> | undefined),
+  }));
+  private readonly loadedValue = computed<Partial<InvestmentFormValue>>(() => {
     const asset = this.value();
     return asset === null
       ? {}
@@ -122,6 +147,24 @@ export class InvestmentEditPage {
     });
   }
 
+  /** O `id` da rota só chega depois da construção. */
+  ngOnInit(): void {
+    this.recovered.set(this.openForm.recover('edit-investment', this.id()));
+  }
+
+  /** Só os campos mudados: o resto é dado da API, que não se guarda. */
+  private content(): FormContent {
+    const id = this.id();
+    const loaded = this.loadedValue();
+    const typed = this.form()?.typed();
+    let values = this.recovered()?.values ?? null;
+    if (this.value() !== null && typed !== undefined) {
+      const changed = EDIT_FIELDS.filter((field) => typed[field] !== loaded[field]);
+      values = changed.length === 0 ? null : Object.fromEntries(changed.map((field) => [field, typed[field]]));
+    }
+    return { screen: 'edit-investment', target: id, url: `/investimentos/${encodeURIComponent(id)}/editar`, values };
+  }
+
   /** Foco no <h1> liga a regra; foco em qualquer outro elemento a encerra. Perder o foco por remoção do <h1> não conta. */
   protected trackHeadingFocus(event: FocusEvent): void {
     this.headingFocused = event.target === this.heading()?.nativeElement;
@@ -135,20 +178,25 @@ export class InvestmentEditPage {
 
   protected async save(submission: InvestmentFormSubmission): Promise<void> {
     if (this.saving() || this.deleting()) return;
+    this.sent.set(true);
     this.saving.set(true);
     try {
-      const result = await firstValueFrom(
-        this.writer.update(this.id(), {
-          name: submission.name,
-          issuer: submission.issuer,
-          rate: submission.rate,
-          issueDate: submission.issueDate,
-          maturityDate: submission.maturityDate,
-        }),
+      const id = this.id();
+      const result = await this.openForm.send('edit-investment', 'PUT', `/api/Assets/${encodeURIComponent(id)}`, () =>
+        firstValueFrom(
+          this.writer.update(id, {
+            name: submission.name,
+            issuer: submission.issuer,
+            rate: submission.rate,
+            issueDate: submission.issueDate,
+            maturityDate: submission.maturityDate,
+          }),
+        ),
       );
+      this.openForm.saved(`/investimentos/${encodeURIComponent(id)}`);
       this.reloadPortfolio();
       await this.router.navigate(['/investimentos', result.id ?? this.id()], {
-        state: { confirmation: 'Alterações salvas.' },
+        state: { confirmation: 'Alterações salvas.', accountId: this.session.user()?.id },
       });
     } catch (error: unknown) {
       const apiError = toApiError(error);
@@ -185,9 +233,10 @@ export class InvestmentEditPage {
     this.deleteErrorMessage.set(null);
     try {
       await firstValueFrom(this.writer.remove(this.id()));
+      this.openForm.saved('/investimentos');
       this.reloadPortfolio();
       await this.router.navigate(['/investimentos'], {
-        state: { confirmation: `O investimento ${name} foi excluído.` },
+        state: { confirmation: `O investimento ${name} foi excluído.`, accountId: this.session.user()?.id },
       });
     } catch (error: unknown) {
       const apiError = toApiError(error);

@@ -11,6 +11,7 @@ module.exports = defineConfig([
     '.angular/**',
     'openapi/**',
     'src/app/api/schema.ts',
+    'src/app/api/auth-schema.ts',
     'storybook-static/**',
     'playwright-report/**',
     'test-results/**',
@@ -101,6 +102,29 @@ module.exports = defineConfig([
       ],
       'boundaries/no-unknown-dependencies': 'error',
       'boundaries/no-unknown-files': 'error',
+    },
+  },
+
+  // D-18: nada da sessão nem da carteira fica em armazenamento do navegador. Os testes podem lê-los para conferir que
+  // estão vazios.
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/**/*.spec.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...['localStorage', 'sessionStorage', 'indexedDB'].map((name) => ({
+          name,
+          message: 'O app não grava nada no navegador (D-18).',
+        })),
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['localStorage', 'sessionStorage', 'indexedDB'].map((property) => ({
+          property,
+          message: 'O app não grava nada no navegador (D-18).',
+        })),
+      ],
     },
   },
 

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../support/session';
 import { CDB_NAME } from '../support/e2e-data';
 import { overflow, useBrowserFont200 } from '../support/fonte';
 import { findAsset } from '../support/navegacao';

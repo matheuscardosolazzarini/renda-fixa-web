@@ -34,6 +34,7 @@ import { RfReferenceDate } from '../../../shared/ui/rf-reference-date/rf-referen
 import { RfSkeleton } from '../../../shared/ui/rf-skeleton/rf-skeleton';
 import { RfTable } from '../../../shared/ui/rf-table/rf-table';
 import { consumeConfirmation } from '../data/confirmation';
+import { Session } from '../../../core/session/session';
 
 interface InvestmentRow {
   asset: InvestmentAsset;
@@ -84,7 +85,12 @@ export class InvestmentsPage {
   protected readonly filters = signal<string[]>([]);
   protected readonly filterOptions = FILTER_OPTIONS;
   protected readonly currencyLabel = CURRENCY_LABEL;
-  protected readonly confirmation = consumeConfirmation(this.router, inject(Location));
+  protected readonly confirmation = consumeConfirmation(
+    this.router,
+    inject(Location),
+    undefined,
+    inject(Session).user()?.id ?? null,
+  );
   protected readonly treasuryNote = TREASURY_NOTE;
 
   /** O `?data=` cru da URL, ligado pelo `withComponentInputBinding()`. */

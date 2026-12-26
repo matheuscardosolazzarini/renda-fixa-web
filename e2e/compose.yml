@@ -1,22 +1,26 @@
-# Stack do ponta a ponta (W3, P11; D-13): PostgreSQL 16 e a renda-fixa-api, sempre começando vazios. O `scripts/e2e-api.mjs`
-# junta o `e2e/compose.sgs.yml`, que troca o Banco Central por um servidor falso do SGS (W7).
+# Stack do ponta a ponta (W3, P11; D-13): PostgreSQL 16, a renda-fixa-api, o login (renda-fixa-auth) com o banco dele e o
+# `web`, um Nginx com a configuração do repositório e o build de `dist/`. Sempre começa vazia. O `scripts/e2e-api.mjs` junta o
+# `e2e/compose.sgs.yml`, que troca o Banco Central por um servidor falso do SGS (W7). A mesma stack, no projeto `rende-dev`
+# e na porta 18082, serve para desenvolver (`npm run dev:stack`, W8).
 #
 # Sem volume nomeado de propósito: cada subida começa com o banco vazio, e `docker compose down -v` apaga tudo. Esta stack
 # NÃO é a do Compose da renda-fixa-api (que guarda os dados do Matheus no volume `fixedincome-db-data`): é outro projeto
 # (`rende-e2e`), com outro nome de contêiner e outra porta. Não suba esta stack apontando para aquele volume.
 #
-# A imagem da API é a do SHA do merge do PR #28 da renda-fixa-api (a F17), publicada pelo release da API
-# no GHCR. O CI do PR usa o SHA fixo, para o teste ser reproduzível (decisão de 01/12/2026, D-13); o SHA é trocado a cada
-# release da API, aqui e no `docker-compose.yml` da raiz (W6): `scripts/api-sha.mjs` falha se os dois divergirem. Um job agendado
-# (`.github/workflows/e2e-latest.yml`) roda o mesmo ponta a ponta com `RENDE_API_TAG=latest`, para pegar divergência
-# entre o snapshot do contrato e a API publicada. O pacote é público (pull anônimo); se deixar de ser, o CI precisa de
-# login com `packages: read`.
+# As imagens da API e do login são as dos SHAs publicados no GHCR. O CI do PR usa o SHA fixo, para o teste ser reproduzível
+# (decisão de 01/12/2026, D-13); o SHA é trocado a cada release, aqui e no `docker-compose.yml` da raiz (W6):
+# `scripts/api-sha.mjs` falha se os dois divergirem. Um job agendado (`.github/workflows/e2e-latest.yml`) roda o mesmo ponta
+# a ponta com `RENDE_API_TAG=latest`, para pegar divergência entre o snapshot do contrato e a API publicada. O pacote é
+# público (pull anônimo); se deixar de ser, o CI precisa de login com `packages: read`.
 #
 # `RENDE_API_TAG` troca a imagem da API e a da migração (`<tag>-migrator`). A migração nunca ganha a tag `latest`: com
 # `RENDE_API_TAG=latest`, `scripts/e2e-api.mjs` descobre o SHA da `latest` e o passa em `RENDE_API_MIGRATOR_TAG` (que também
 # pode ser dado à mão, já com o sufixo: `<sha>-migrator`). Para testar outra versão:
 # `RENDE_API_TAG=<sha> npm run e2e:api`. À mão, junte o `-f e2e/compose.sgs.yml` (comando no README): só com este arquivo, a
 # API importa do Banco Central real.
+#
+# Os caminhos relativos partem da raiz do repositório (`--project-directory`). Os valores padrão da rede e da porta são os do
+# projeto `rende-e2e`; os scripts passam os de cada projeto (`scripts/stacks.mjs`).
 name: rende-e2e
 
 services:
@@ -34,7 +38,7 @@ services:
 
   # A API não aplica migrations ao subir: a imagem de migração (a mesma do release) roda uma vez e sai.
   migrator:
-    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-36a1f788764cc1136bfcec919a319b4b096fac01}-migrator}
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-6236c39b627e8d74e5c734925675c68429af0536}-migrator}
     environment:
       ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
     depends_on:
@@ -42,19 +46,97 @@ services:
         condition: service_healthy
     restart: 'no'
 
+  # Sem porta publicada, como o login: tudo passa pelo `web`.
   api:
-    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-36a1f788764cc1136bfcec919a319b4b096fac01}
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-6236c39b627e8d74e5c734925675c68429af0536}
     environment:
       ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
       # Importação de CDI e IPCA ligada (decisão 5 da spec). Nos testes, vem do servidor falso do
       # `compose.sgs.yml`. O teste `api-pronta` espera por ela.
       IndexRatesImport__Enabled: 'true'
-      # A partir da F14 a API limita escritas a 30 por minuto por IP (padrão). Os testes cadastram dezenas de títulos e
-      # aportes do mesmo IP em segundos (rnf-05, api-dados), então o limite sobe aqui. Imagens anteriores à F14 ignoram a chave.
+      # Os limites são por IP, e todo pedido da máquina chega com o mesmo. Os testes cadastram e leem muito em poucos
+      # segundos (o padrão são 30 escritas e 1200 leituras por minuto).
       RateLimiting__WritesPerMinute: '1000'
+      RateLimiting__ReadsPerMinute: '100000'
+      Auth__JwksUrl: http://auth:8080/.well-known/jwks.json
+      ForwardedHeaders__KnownNetworks__0: '${RENDE_WEB_IP:-10.213.98.42}/32'
     depends_on:
       migrator:
         condition: service_completed_successfully
+    networks: [default, borda]
+
+  auth-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rende_auth
+      POSTGRES_USER: rende_auth
+      POSTGRES_PASSWORD: rende_auth
+    healthcheck:
+      # Pelo -h: na criação do banco há um servidor provisório que só atende pelo socket, e a migração não o alcança.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U rende_auth -d rende_auth']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  auth-migrator:
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-auth:${RENDE_AUTH_MIGRATOR_TAG:-${RENDE_AUTH_TAG:-3764ab4adb2431aeadfa6afaa70ede52a4a607da}-migrator}
+    # O bundle é linux-x64.
+    platform: linux/amd64
+    environment:
+      ConnectionStrings__DefaultConnection: 'Host=auth-db;Port=5432;Database=rende_auth;Username=rende_auth;Password=rende_auth;GSS Encryption Mode=Disable'
+    depends_on:
+      auth-db:
+        condition: service_healthy
+    restart: 'no'
+
+  # Sem volume: a chave de assinatura nasce no contêiner e some com ele. O nome do serviço é o `Host` que ele aceita.
+  auth:
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-auth:${RENDE_AUTH_TAG:-3764ab4adb2431aeadfa6afaa70ede52a4a607da}
+    environment:
+      ConnectionStrings__DefaultConnection: 'Host=auth-db;Port=5432;Database=rende_auth;Username=rende_auth;Password=rende_auth;GSS Encryption Mode=Disable'
+      SigningKey__Path: /var/lib/rende-auth/signing-key.pem
+      SigningKey__GenerateIfMissing: 'true'
+      Registration__Enabled: 'true'
+      # Valores PÚBLICOS, de demonstração: qualquer pessoa que leia o repositório entra com eles.
+      DemoUser__Email: demo@example.com
+      DemoUser__Password: rende-demonstracao
+      ForwardedHeaders__KnownNetworks__0: '${RENDE_WEB_IP:-10.213.98.42}/32'
+      # Limites altos pelo mesmo motivo dos da API.
+      RateLimiting__LoginsPerMinute: '10000'
+      RateLimiting__RegistrationsPerMinute: '10000'
+      RateLimiting__RequestsPerMinute: '100000'
+    depends_on:
+      auth-migrator:
+        condition: service_completed_successfully
+    networks: [default, borda]
+
+  # O Nginx de verdade, com a configuração do repositório e o build da máquina, para o ponta a ponta passar pelo mesmo proxy e
+  # pelos mesmos cabeçalhos da imagem. A imagem base, o usuário e as variáveis são os do `Dockerfile` (`stacks.test.mjs`). O
+  # `$$` é o `$` para o Compose.
+  web:
+    image: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+    user: nginx
+    environment:
+      RENDE_API_URL: http://api:8080
+      RENDE_AUTH_URL: http://auth:8080
+      RENDE_ALLOWED_HOSTS: 'localhost 127.0.0.1 [::1]'
+      NGINX_ENTRYPOINT_LOCAL_RESOLVERS: '1'
+      NGINX_ENVSUBST_FILTER: '^(RENDE_API_URL|RENDE_AUTH_URL|RENDE_ALLOWED_HOSTS|NGINX_LOCAL_RESOLVERS)$$'
+      NGINX_ENVSUBST_OUTPUT_DIR: /tmp
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./dist/renda-fixa-web/browser:/usr/share/nginx/html:ro
     ports:
-      # Só no loopback, e em porta própria para não colidir com a API do Compose do Matheus (8080).
-      - '127.0.0.1:18080:8080'
+      # Só no loopback. A 18080 é a do ponta a ponta, e a 18082, a do desenvolvimento.
+      - '127.0.0.1:${RENDE_WEB_PORT:-18080}:8080'
+    networks:
+      borda:
+        ipv4_address: ${RENDE_WEB_IP:-10.213.98.42}
+
+networks:
+  borda:
+    ipam:
+      config:
+        - subnet: ${RENDE_SUBNET:-10.213.98.32/28}
+          ip_range: ${RENDE_IP_RANGE:-10.213.98.32/29}

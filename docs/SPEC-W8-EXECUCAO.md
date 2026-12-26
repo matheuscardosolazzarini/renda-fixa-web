@@ -125,6 +125,17 @@ Tomadas em 25/12/2026, na aprovação da spec. Mudar uma delas exige registrar a
     grava nos dados do Matheus. Um segundo proxy continua apontando para as portas 8080 e 8082. Descartada: apontar o padrão para
     elas.
 
+Tomadas em 26/12/2026, depois das revisões da implementação. As três completam a decisão 3, sem mudá-la:
+
+11. **O título da aba continua com o nome do investimento.** Ajuda quem usa leitor de tela ou tem várias abas. Custo aceito: o nome
+    fica no histórico do navegador depois de sair, sem valor nenhum, e o endereço responde 404 para outra conta. Descartada: um
+    título fixo.
+12. **Cadastro que parou no meio: a tela de entrada diz que o investimento foi salvo.** Sem isso, a pessoa podia cadastrá-lo de novo.
+    Os textos, do Matheus, estão na tabela de estados. Valem só para a tela de entrada: o aviso da Início na troca de conta não muda.
+13. **Formulário recuperado com envio sem resposta: o aviso ganha um link que abre a lista certa em outra aba** (Meus investimentos,
+    Depósitos ou o investimento editado), com `rel="noopener"` e o texto do link dizendo que abre em outra aba. Conferir na mesma aba
+    apagava o que tinha sido recuperado.
+
 ## Desenho das telas (decisão 4)
 
 As duas usam uma variante própria do cabeçalho público, sem as abas e sem os links da Apresentação: a marca, que leva à
@@ -176,6 +187,9 @@ Apresentação, e à direita o link para a outra tela.
 | Sem resposta, 5xx ou 403 de outro site, ao entrar | "Não conseguimos entrar agora. Espere um pouco e tente de novo." |
 | Sem resposta ou 5xx ao criar | "Não tivemos resposta. A conta pode ter sido criada: tente entrar com este e-mail e esta senha antes de criar de novo.", com o link "Entrar" |
 | Sessão terminou | só se esta aba esteve dentro. Aviso de informação em Entrar: "Sua sessão terminou. Entre de novo para continuar." Com formulário interrompido, soma: "O que você preencheu em Registrar depósito ainda não foi salvo. Entre com a mesma conta em até 30 minutos, sem recarregar a página, para continuar de onde parou." Se havia envio sem resposta, soma no lugar: "Não sabemos se o que você enviou em Registrar depósito foi salvo. Entre com a mesma conta para conferir." |
+| Sessão terminou no cadastro, com o investimento já salvo (decisão 12) | Se o investimento do cadastro já foi salvo, o aviso inteiro é "Sua sessão terminou. O investimento foi salvo, mas o depósito não. Entre para registrá-lo." ou, com o depósito sem resposta, "Sua sessão terminou. O investimento foi salvo. Entre para conferir o depósito." |
+| Prazo vencido, com o investimento já salvo (decisão 12) | o aviso inteiro vira "O investimento foi salvo, mas o depósito não. Entre para registrá-lo de novo." ou, com o depósito sem resposta, "O investimento foi salvo. Entre e confira em Depósitos antes de registrar de novo." |
+| Saída ou descarte, com o investimento já salvo (decisão 12) | nesta aba ou em outra: "Você saiu da sua conta. O investimento foi salvo, mas o depósito não." ou, com o depósito sem resposta, "Você saiu da sua conta. O investimento foi salvo. Confira em Depósitos antes de registrar de novo." Se o descarte veio de uma sessão perdida, e não de uma saída, começa por "Sua sessão terminou." e segue igual. |
 | Prazo vencido | o aviso troca sozinho: "O que você tinha preenchido em Registrar depósito foi descartado depois de 30 minutos.", com anúncio `polite`, porque o `rf-notice` só anuncia ao nascer |
 | Saiu | "Você saiu da sua conta." Se foi em outra aba e havia formulário preenchido, soma: "O que você tinha preenchido em Registrar depósito foi descartado." |
 | Descartado com envio sem resposta | nos dois casos acima, e também ao sair nesta aba, no lugar do texto de descarte: "Não sabemos se o que você enviou em Registrar depósito foi salvo. Confira em Depósitos antes de registrar de novo." (no cadastro, "em Meus investimentos antes de cadastrar de novo"; na edição, "Confira o investimento antes de salvar de novo") |
@@ -254,7 +268,8 @@ conexão, que diria "Não tivemos resposta", o que seria falso.
 3. o `<router-outlet>` sai da tela, o que destrói os componentes, e com eles os `httpResource`. Ele é chaveado pela geração, então
    ir de uma conta a outra o recria mesmo sem passar por outro estado e mesmo na mesma rota. **Só nas rotas protegidas:** numa
    pública a chave é constante, e a página fica como está;
-4. quem guarda dado da conta se limpa: `PortfolioStore`, diálogos abertos e o texto do `LiveAnnouncer`;
+4. quem guarda dado da conta se limpa: `PortfolioStore`, diálogos abertos e o texto do `LiveAnnouncer`, que é limpo de novo quando
+   alguém entra (QA-W8-03);
 5. telas protegidas vão para `/entrar`, ou para a Início, na troca de conta; as públicas ficam.
 
 **Entre abas** (BroadcastChannel `rende-sessao`). As mensagens saem ainda dentro da trava. Levam o `user.id`, a hora do envio e, em
@@ -266,7 +281,7 @@ quem recebe um aviso não o repete.
 |---|---|---|
 | dentro, com a mesma conta | nada | encerra com o mesmo motivo. `lost` guarda o formulário; `signed-out` descarta e diz. Ignora se for anterior ao começo da sessão dela |
 | dentro, com outra conta | limpa tudo **antes** de renovar. Deu certo: Início da conta nova, com o aviso. Falha passageira: `unavailable`, sem conteúdo | ignora: é de outra conta |
-| fora | retoma e entra, se nada foi digitado; senão, mostra "Você já entrou em outra aba." | nada |
+| fora | retoma e entra, se nada foi digitado; senão, mostra "Você já entrou em outra aba." | tira esse aviso, se for da conta que entrou, e mantém o digitado (QA-W8-01). `signed-out` descarta o formulário guardado dessa conta |
 | conferindo ou `unavailable` | `unavailable` tenta de novo | nada |
 
 - **Voltar do histórico:** uma página guardada no cache do navegador não recebe esses avisos. O conteúdo é escondido já no
@@ -274,7 +289,8 @@ quem recebe um aviso não o repete.
   estava. Falha passageira: continua escondido, sem ser destruído, com o aviso e "Tentar de novo". 401: não dá para saber se foi
   perda ou saída em outra aba, então o formulário é descartado, com o aviso.
 - **`history.state`:** o rascunho do depósito e as confirmações de escrita passam a levar o id da conta, e quem lê ignora o de
-  outra. O "Voltar" depois de trocar de conta não mostra nada da anterior.
+  outra. O "Voltar" depois de trocar de conta não mostra nada da anterior. O rascunho leva também uma marca da sessão desta aba, só
+  na memória: depois de sair, ou de recarregar, ele não volta nem na mesma conta (QA-W8-02).
 - **Carteira de outra conta por endereço:** a API responde o mesmo 404 de um investimento que não existe.
 
 **Sair** (`POST /api/auth/logout`, com `keepalive`). Só o 204 encerra. 429: "Muitas tentativas em pouco tempo. Você continua na
@@ -431,7 +447,8 @@ token. Passam a esperar 401 sem token e a repetir o 200 e o 400 com uma conta cr
 - **O aviso na volta:** sem envio pendente, "Recuperamos o que você tinha preenchido. Confira e salve." Com envio sem resposta,
   "Recuperamos o que você tinha preenchido. O envio anterior ficou sem resposta: ", seguido de "confira em Meus investimentos se ele
   já aparece antes de salvar de novo." (cadastro), "confira em Depósitos se ele já aparece antes de registrar de novo." (depósito) ou
-  "confira o investimento antes de salvar de novo." (edição).
+  "confira o investimento antes de salvar de novo." (edição). Com envio sem resposta, o aviso traz também um link que abre em outra
+  aba (decisão 13): "Abrir Meus investimentos em outra aba", "Abrir Depósitos em outra aba" ou "Abrir o investimento em outra aba".
 - **Cadastro que parou no meio:** se o investimento foi salvo e o depósito recebeu 401, o que volta é `/depositos/novo` com aquele
   investimento, o valor e a data, e não o cadastro, que duplicaria o investimento: "O investimento foi salvo. Falta registrar o
   depósito." Se o depósito ficou sem resposta, inclusive na tela "Investimento salvo", é a mesma tela com o aviso de conferir em
@@ -633,6 +650,8 @@ RNF-06 T-421 a T-425 · RNF-07 T-392, T-420.
 | T-428 | P9 | J-01 a J-03 com uma conta nova contra a imagem |
 | T-429 | P9 | `e2e-latest` resolve a imagem de migração do auth pelo rótulo |
 | T-430 | P7 | RNF-05 com 50 depósitos, contando a retomada da sessão |
+| T-431 | decisão 12 | cadastro que parou no meio: a entrada diz que o investimento foi salvo, nos dois casos do depósito, no prazo vencido e no descarte |
+| T-432 | decisão 13 | envio sem resposta: o link do aviso abre a lista certa em outra aba, com `noopener`, e o formulário recuperado continua intacto |
 
 ## Critérios
 
@@ -685,3 +704,97 @@ leitura também foram incorporados, sem uma terceira.
   conteúdo. O formulário estava à vista naquela aba, e o contrário seria perdê-lo em silêncio. Quem **entra** com outra conta na
   mesma aba continua sem saber dele.
 - **Entrega dos avisos a uma aba congelada** (segurança, a confirmar): sem prova, vai para os riscos aceitos.
+
+## Decisões tomadas sem o Matheus
+
+Dúvidas pequenas resolvidas durante a execução, pela opção mais segura que respeita a spec.
+
+| Nº | Passo | Dúvida | Escolha e motivo |
+|---|---|---|---|
+| 1 | P1 | O snapshot do login traz `servers: http://127.0.0.1:18083/` | Fica como o serviço o entrega: é reproduzível pela porta documentada e não entra nos tipos |
+| 2 | P2 | O T-343, de outra fase, listava os três `location` exatos do proxy | Atualizado para os cinco, e passa a exigir também a recusa de caminho disfarçado, nesta ordem |
+| 3 | P2 | A recusa de caminho disfarçado, pela spec, vale "nos `location` de `/api`" | Vale também no `/health`: sem ela, `/api/a%2f..%2f..%2fhealth` ia cru para a API. Um `/health` normal não muda |
+| 4 | P2 | O `hosts.spec.ts` da imagem, que a spec não cita, também esperava 200 sem token | Mudou como os outros três: 401 sem token e 200 com conta |
+| 5 | P2 | Limites do login no ponta a ponta e a tag de migração do login | Limites altos por variável e `RENDE_AUTH_MIGRATOR_TAG`, no mesmo molde da API |
+| 6 | P3 | Quanto espera cada operação de sessão | Renovar e sair desistem 15 s depois do pedido da tela, sem abortar. Entrar e criar conta só desistem da trava; depois de enviados, esperam a resposta, porque a tela diz "Está demorando" |
+| 7 | P3 | 429 da renovação sem `Retry-After` | Espera 60 s, a janela do limite do auth |
+| 8 | P3 | Endereço sem Web Locks | A sessão fica como "fora", nada é enviado, e a tela de entrada diz por quê |
+| 9 | P3 | Escrita com resposta 500 quando a sessão acaba depois | Não conta como "sem resposta": só rede, prazo e proxy fora do ar contam |
+| 10 | P4 | A chave do outlet seguiria a geração, que também muda ao entrar | Só muda quando uma sessão acaba numa rota da conta: o efeito é o mesmo, sem construir a página duas vezes |
+| 11 | P4 | Tela de espera e região anunciada no bundle inicial | Carregam sob demanda: juntas passariam do teto de 10 KB |
+| 12 | P4 | Página pública que volta do histórico com sessão ativa | Também renova a sessão, sem esconder nada: é um cuidado a mais |
+| 13 | P4 | Histórico ao sair | Numa tela protegida, `/entrar` substitui a entrada; numa pública, empilha |
+| 14 | P5 | O Signal Forms sobrescreve o `name` do campo, e o gerenciador de senhas precisa de `email` e `password` | Os dois campos usam `[value]` e `(input)`, com a validação do Signal Forms |
+| 15 | P5 | Quando mostrar erro de campo | Só depois de tentar enviar: ao sair do campo, o erro empurraria o link em que a pessoa clica |
+| 16 | P5 | Textos que a tabela não traz | Criar conta com senha vazia: "Digite a sua senha.". Acima do máximo: "A senha pode ter no máximo 128 caracteres.". "Continuar" que falha usa o texto de "Sem resposta ao entrar" |
+| 17 | P5 | Resposta de sucesso ilegível, e 403 ao entrar | O sucesso ilegível conta como sem resposta; o 403, como indisponível |
+| 18 | P5 | Senha à mostra e o corretor do navegador | `spellcheck="false"` e `autocapitalize="none"`, para o texto não ir a um serviço de ortografia |
+| 19 | P6 | Aviso do prazo vencido | Substitui o aviso inteiro, sem "Sua sessão terminou", como diz "o aviso troca sozinho" |
+| 20 | P6 | Saída em outra aba quando esta já perdeu a sessão e guarda um formulário | Também descarta o guardado, e a tela de entrada diz |
+| 21 | P6 | O que guardar do formulário | Só o digitado ou alterado. Na edição, ele volta por cima dos dados frescos da API |
+| 22 | P6 | Endereço de volta quando a tela de origem já não serve | Depósito do investimento salvo, detalhe depois de salvar, lista se foi excluído |
+| 23 | P6 | Largura em que o cabeçalho passa a duas linhas | 49em (784 px), medida: marca, abas e "Conta" pedem 758 px. Em 800 px ficam numa linha |
+| 24 | P7 | Como perder a sessão no ponta a ponta, se a skill só permite `fulfill` para 409, 429 e 500 | O teste troca o token do pedido por um inválido e apaga o cookie: os 401 são da API e do login de verdade |
+| 25 | P7 | A J-03 partia da Início, que agora pede conta | Parte de `/sobre-o-projeto`, sem conta, como a ESPECIFICACAO manda |
+| 26 | P7 | Trace do Playwright nos testes de conta | Fica como em "Riscos aceitos": só há contas de teste, numa stack descartada no fim |
+| 27 | P8 | O T-424 precisa de um trecho hostil no HTML, e a skill só permite `fulfill` para erros | O teste busca a resposta de verdade do Nginx e só acrescenta o trecho: nada da API é simulado |
+| 28 | P8 | `If-None-Match: *` ainda recebe 304 do Nginx | Fica: o HTML sai sem validador, e navegador não manda isso num GET |
+| 29 | P8 | A regra nova passou do orçamento de estilo de `rf-monthly-bars` por 38 bytes | Dois seletores do mesmo arquivo foram encurtados, sem subir o orçamento. As capturas não mudaram |
+| 30 | P9 | Numa falha, a saída do Playwright imprimia token, cookie e senha de teste | Um reporter próprio os troca por `[omitido]` antes de o `list` e o `html` escreverem. Trace e anexos continuam no risco aceito |
+| 31 | P9 | Onde provar o 429 do login (T-427) | Projeto `imagem-limite`, último passo do smoke, também no `--http` do PR: custa poucos segundos |
+| 32 | P9 | Tag que anda no `e2e:api` | O script baixa `api` e `auth` de novo antes de subir: a `latest` da máquina podia ser velha e rodaria com a migração nova |
+| 33 | P10 | O ensaio mostrou três pontos em que o texto literal do README prenderia a pessoa | Só acréscimos: a mensagem do `up` que falha está em `docker compose logs migrator`; `RENDE_WEB_IMAGE` vale em todo `up` da versão antiga; antes de atualizar de novo, apagar a variável e rodar `git checkout main` |
+| 34 | P10 | O `compose.override.yml` da demonstração impede a versão antiga de subir | O README manda tirá-lo da pasta antes de voltar |
+| 35 | Revisões | O título da aba traz o nome do investimento e fica no histórico do navegador depois de sair | Mantido por decisão do Matheus (decisão 11) |
+| 36 | Revisões | A API e o banco das contas dividem a rede dos bancos | Fica: só importa se alguém já executar código dentro da API. Uma rede própria é melhoria para outra fase |
+| 37 | Revisões | Dois textos do formulário interrompido podem melhorar: o aviso na entrada não diz que o investimento foi salvo, e conferir a lista na mesma aba perde o que foi recuperado | O Matheus decidiu os dois em 26/12/2026 (decisões 12 e 13) |
+| 38 | Revisões | A Sobre o projeto omite o login | Corrigir já: a tela só descreve o que existe, e nenhuma regra proíbe |
+| 39 | Revisões | Além do trace, o `error-context.md` do Playwright leva a mensagem de erro sem corte | Mesmo risco aceito: contas de teste, numa stack descartada no fim. A D-13 passa a citar os dois |
+| 40 | Revisões | Saída na própria aba, com o investimento salvo e o depósito não: antes, sem envio pendente, nada era dito | Também mostra o texto de saída da decisão 12: a tabela do Matheus não separa as abas |
+| 41 | Revisões | Se o arquivo da tela não vier numa navegação da porta | Recarrega o endereço uma vez, com uma marca sem dado de conta no `history.state`. Falhando de novo, para em "Não deu para abrir agora". Os avisos em memória e o formulário interrompido se perdem nessa recarga, como num F5 |
+| 42 | Revisões | Quando some o aviso do formulário recuperado | Quando um envio sai de verdade. Um clique barrado por campo inválido não o tira, porque o alerta de conferir antes ainda vale |
+| 43 | Revisões | Como conferir a cópia do banco antes do `DELETE` do README | Ler a cópia inteira com `pg_restore` para `/dev/null`: só listar o índice aceita um arquivo cortado |
+| 44 | Revisões | Teste de CLS de Depósitos em 390 px falhava às vezes (defeito anterior à W8) | Corrigido: o rodapé volta 150 ms depois de a página assentar. Com movimento reduzido, some e volta na hora, porque toda transição fica em `motion.allowed`. Em repetições sob carga, a regra antiga falhou 14 vezes em 340 e a nova, nenhuma em 650, nos dois modos. O teste também deixou de depender do relógio: a API simulada só responde depois de o rodapé ter sido visto escondido. |
+| 45 | Revisões | Quem chega ao depósito pelo botão Registrar o depósito, na tela Investimento salvo, e perde a sessão ali | Vê o texto comum de Registrar depósito. Os textos da decisão 12 valem só para o cadastro que parou no meio. |
+| 46 | Verificação | As cinco rodadas do e2e:api com a latest falharam por prazo, com 6 a 115 MB de memória livre | Os projetos de conta do Playwright ganham prazo próprio: 90 s por teste e 15 s por asserção. Cada teste entra de verdade e abre várias abas, e nenhum mede tempo. O CI remoto seria frágil do mesmo jeito. |
+| 47 | QA | Roteiro do QA, no lugar da aprovação do Matheus | Passou pelo revisor-seguranca (1 bloqueante: o R42 mandava copiar comandos do README que cairiam no projeto rende) e pelo revisor-ux (0 bloqueantes). Os achados foram incorporados antes de executar; ficaram 40 cenários. |
+| 48 | QA | O rascunho do depósito voltava depois de Sair, na mesma conta (QA-W8-02) | O rascunho no history.state passa a valer só na sessão que o criou (UI-16). Consequência: F5 em /depositos/novo também o perde, como nos outros formulários. |
+| 49 | QA | Prazo do formulário vencido com a aba parada, sem a tela dizer (QA-W8-04) | O prazo passa a ser conferido também quando a pessoa mexe na tela de entrada. Assim valem os textos já aprovados, e não nasce aviso novo dentro do app. |
+| 50 | QA | O aviso Você já entrou em outra aba ficava depois de a outra aba sair (QA-W8-01) | Sai quando a mesma conta sai ou perde a sessão; o digitado fica. A tabela Entre abas ganha esse caso. |
+| 51 | QA | Área principal vazia com a rede lenta (QA-W8-05, baixo) | Corrigido enquanto a tela de entrada não chega. O primeiro instante, até o pedaço da própria espera chegar, fica aceito: no bundle inicial passaria do teto de 10 KB. |
+| 52 | QA | Revisão de segurança das correções do QA | Aprovada, 0 bloqueantes, 0 importantes, 3 menores. Corrigidos: a limpeza do leitor de tela na primeira entrada da aba, o comentário de um teste e o foco que caía no corpo da página quando o botão Continuar sumia. Aceito: três casos raros em que o prazo vence sem aviso, no ROADMAP. |
+| 53 | Verificação | O clique que se perde quando o aviso de prazo vencido troca (O1) e os dois critérios que dependem do Matheus | Registrei o O1 no ROADMAP sem mudar o código: é baixo, o segundo clique funciona, e a autorização cobre bugs altos e médios. Deixei abertos o critério do gerenciador de senhas, sem prova real, e o do formulário interrompido, porque o verificador o condicionou ao aceite do Matheus |
+
+## Andamento
+
+Para retomar: leia esta seção, rode `git status` e siga do primeiro passo aberto. Nada é commitado durante a fase.
+
+| Passo | Situação | Testes | O que falta |
+|---|---|---|---|
+| Etapa 0 — Pré-condições | concluída | 1267 Vitest, 90 de scripts, `test:e2e` 399, `e2e:api` 166, smoke 95 (79 + 13 + 3), bundle 103.579 B | — |
+| P1 — Contratos | concluído | 1267 Vitest, 101 de scripts, bundle 103.579 B | — |
+| P2 — Nginx e Composes | concluído | 1267 Vitest, 145 de scripts, `test:e2e` 399 (um estouro de tempo no Firefox, verde 66 de 66 ao repetir), smoke `--http` 142 (139 + 3), bundle 103.579 B | `e2e:api` e as jornadas do smoke ficam vermelhos até o P7, como previsto |
+| P3 — Sessão | concluído | 1414 Vitest, 145 de scripts, `core/session` com 98% de cobertura, `test:e2e` verde (3 quedas do Firefox por erro gráfico, projeto repetido 46 de 46), bundle 106.342 B | — |
+| P4 — Rotas, porta e limpeza | concluído | 1540 Vitest, 148 de scripts, `test:e2e` 395 de 399 (4 quedas gráficas do Firefox, projeto repetido 46 de 46), smoke `--http` 142 (139 + 3), Lighthouse 100, bundle 112.037 B | Os testes foram escritos antes, mas não rodados em vermelho; 6 mutações dirigidas provaram que eles pegam a falha. `e2e:api` vermelho até o P7 |
+| P5 — Telas de conta | concluído | 1621 Vitest, 148 de scripts, `test:e2e` 401 de 401 (na primeira rodada, uma queda gráfica do Firefox), smoke `--http` 142 (139 + 3), Lighthouse 100 nas duas telas, bundle 112.150 B | Capturas conferidas nos estados da tabela, em 1280 e 390 px. Três acabamentos visuais passam para o P6: aviso na coluna estreita, indicador do botão largo e um comentário |
+| P6 — Conta, Sair e formulário interrompido | concluído | 1713 Vitest, 148 de scripts, `test:e2e` 423 de 423, smoke `--http` 142 (139 + 3), Lighthouse 100 com o painel aberto e fechado e em `/entrar` com aviso, bundle 112.552 B | Capturas conferidas em 1280, 700 e 390 px. Os três acabamentos do P5 estão feitos. O descarte por recarga (T-398) ganha teste no P7 |
+| P7 — Ponta a ponta com duas contas | concluído | `e2e:api` 197 de 197 numa rodada só (eram 166), testes novos repetidos 5 vezes (145 de 145 e 5 de 5), RNF-05 com mediana de 524 ms, 1713 Vitest, 148 de scripts, `test:e2e` 422 de 423 (uma queda do Firefox, projeto repetido 46 de 46), bundle 112.552 B | O smoke com as jornadas roda no P9 |
+| P8 — CSP completa | concluído | 1714 Vitest, 158 de scripts, `test:e2e` 423 de 423 (na primeira rodada, uma corrida de um teste do P6, corrigida), `e2e:api` 213 de 213 com o fixture de violação, testes novos repetidos 5 vezes (105 de 105), smoke `--http` 147 (144 + 3), Lighthouse 100, bundle 112.547 B | Dez capturas comparadas com as do P6, sem diferença. O T-422 não foi visto em vermelho, porque antes não havia marcador. O smoke com as jornadas roda no P9 |
+| P9 — Smoke, `e2e-latest` e workflows | concluído | 1714 Vitest, 208 de scripts, `test:e2e` 423 de 423, `e2e:api` com as duas `latest` 213 de 213 na terceira rodada, smoke completo 162 (144 + 14 + 3 + 1), smoke `--http` 148 (144 + 3 + 1), `actionlint` e `zizmor` limpos, bundle 112.547 B | As duas primeiras rodadas do `e2e:api` falharam: um 502 porque o script não esperava o login (corrigido, com teste) e uma tela que passou de 5 s em `tabela-fonte-grande` (causa não provada; pouca memória livre; não mudei nada). Os workflows só se confirmam no GitHub |
+| P10 — README e documentos | concluído | 1714 Vitest, 208 de scripts, smoke `--http` 148, bundle 112.551 B, `format`, `lint` e `typecheck` limpos. Procedimento de atualização ensaiado do zero no Git Bash e no PowerShell, em projetos próprios: a falha do `up`, a volta, a cópia, a restauração e a atualização. A conta de demonstração apagada responde 401 e não volta | No ensaio, `git pull` e `git checkout` foram simulados trocando os arquivos da cópia, e o `pull` da imagem nova do front só existe depois da release |
+| Revisões, verificação, QA e fechamento | concluídas: terceira verificação APROVADA com uma ressalva; QA sem bugs bloqueantes, cinco bugs corrigidos e conferidos à mão; 13 de 15 critérios marcados no ROADMAP | 1816 Vitest, 208 de scripts, `test:e2e` 435, `e2e:api` 221, smoke 162, smoke `--http` 148, bundle 113.041 B | do Matheus: gerenciador de senhas (M1), aceite dos casos raros do prazo do formulário, itens M2 a M5 e commit |
+
+**Retrato dos recursos do Matheus antes da fase** (25/12/2026), a conferir no fim. Id curto do contêiner e início:
+
+| Contêiner | Id | Início |
+|---|---|---|
+| `rende-api-1` | `d63b8f62892a` | 25/12 10:16:19Z |
+| `rende-web-1` | `e37a26e4de42` | 25/12 10:16:05Z |
+| `rende-migrator-1` (saiu com 0) | `4b0f96c9adbc` | 25/12 10:16:09Z |
+| `rende-db-1` | `e44ce739ca22` | 25/12 10:16:02Z |
+| `fixedincome-api` | `46646979e101` | 25/12 10:16:16Z |
+| `fixedincome-db` | `829f279ad523` | 25/12 10:16:03Z |
+
+Volumes: `renda-fixa-api_fixedincome-db-data` (criado em 19/08/2026), `rende_db-data` (22/12/2026), `freellmapi_freellmapi-data` e
+sete anônimos. Se o computador reiniciar, o início muda; o id e o volume não podem mudar. `../renda-fixa-api` estava em `6236c39` e
+`../renda-fixa-auth` em `c13c565`, os dois limpos.

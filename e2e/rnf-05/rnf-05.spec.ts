@@ -1,13 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { createAsset, createPosition, getSummary, money } from '../support/api';
 import { APP_URL } from '../support/servers';
+import { ACCOUNT_A, signInContext, test } from '../support/session';
 
 // T-168, RNF-05: "com a API local, a Início aparece em menos de 2 segundos numa carteira de até 50 posições".
 //
 // Fora do CI (a máquina do CI não é a do usuário): roda numa stack própria, com `npm run e2e:rnf05`, que sobe e derruba o
 // `e2e/compose.yml` com `down -v`. Cadastra 50 depósitos em 5 investimentos e mede, cinco vezes, em contextos novos (sem
 // cache do navegador), da navegação até o número dominante estar desenhado com o valor que a API devolveu. A mediana
-// vai para a `VALIDACAO-W3.md`.
+// vai para a `VALIDACAO-W3.md`. Desde a W8 o tempo conta a retomada da sessão: cada contexto já tem o cookie, e a página
+// renova antes de ler a carteira.
 
 const LIMIT_MS = 2000;
 const MEASUREMENTS = 5;
@@ -38,7 +40,7 @@ declare global {
   }
 }
 
-test('T-168 a Início com 50 depósitos mostra o número dominante em menos de 2 s (mediana de 5)', async ({
+test('T-168 e T-430 a Início com 50 depósitos mostra o número dominante em menos de 2 s (mediana de 5)', async ({
   browser,
   request,
 }, testInfo) => {
@@ -73,7 +75,13 @@ test('T-168 a Início com 50 depósitos mostra o número dominante em menos de 2
       // Sem a contagem de 0 até o valor (CA-26): o que se mede é o tempo até o dado chegar à tela, não o da animação.
       reducedMotion: 'reduce',
     });
+    // A entrada fica fora da medida: é o cookie de quem já entrou antes.
+    await signInContext(context, ACCOUNT_A);
     const page = await context.newPage();
+    let renewals = 0;
+    page.on('response', (response) => {
+      if (new URL(response.url()).pathname === '/api/auth/refresh' && response.status() === 200) renewals += 1;
+    });
     await page.addInitScript((text: string) => {
       const watch = (): void => {
         const shown = document.querySelector('rf-home-summary rf-amount .rf-amount__visual')?.textContent;
@@ -90,6 +98,7 @@ test('T-168 a Início com 50 depósitos mostra o número dominante em menos de 2
       await page.goto(`${APP_URL}/inicio`, { waitUntil: 'commit' });
       await page.waitForFunction(() => window.__dominantShownAt !== undefined, undefined, { timeout: 15_000 });
       samples.push(await page.evaluate(() => window.__dominantShownAt ?? Number.NaN));
+      expect(renewals, 'a medida inclui a retomada da sessão').toBe(1);
     } finally {
       await context.close();
     }

@@ -1,11 +1,16 @@
 import { Location } from '@angular/common';
 import type { Router } from '@angular/router';
+import { belongsToAccount } from '../../../core/session/account-state';
 
-/** Lê uma confirmação da navegação e a apaga do histórico sem mudar o endereço atual (UI-07). */
+/**
+ * Lê uma confirmação da navegação e a apaga do histórico sem mudar o endereço atual (UI-07). A de outra conta é apagada
+ * sem ser mostrada.
+ */
 export function consumeConfirmation(
   router: Router,
   location: Location,
   historyState: unknown = window.history.state,
+  accountId: string | null = null,
 ): string | null {
   const navigationState = router.currentNavigation()?.extras.state;
   const state =
@@ -22,7 +27,7 @@ export function consumeConfirmation(
   const currentState = isRecord(historyState) ? { ...historyState } : {};
   delete currentState['confirmation'];
   location.replaceState(location.path(true), '', currentState);
-  return confirmation;
+  return belongsToAccount(state, accountId) ? confirmation : null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

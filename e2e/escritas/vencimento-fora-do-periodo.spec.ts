@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../support/session';
 import { createAsset, createPosition, getAssetProjection, money, type Envelope } from '../support/api';
 import { expectNoViolations } from '../support/axe';
 import { W4_DEPOSIT_DATE } from '../support/e2e-data';

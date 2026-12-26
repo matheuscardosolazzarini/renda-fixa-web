@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './support/sessao-simulada';
 import { MOBILE, openPresentation, scrollToEnd, translucentTexts } from './support/apresentacao';
 import { expectNoViolations } from './support/axe';
 import { overflow, useBrowserFont200 } from './support/fonte';

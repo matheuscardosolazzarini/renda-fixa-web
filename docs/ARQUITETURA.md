@@ -292,7 +292,11 @@ Só pt-BR, sem biblioteca de i18n. Textos da interface em português. Identifica
   repositório, na porta 18080: os testes com a API passam pelo proxy e pela CSP reais, e não mais pelo servidor estático. Cada
   teste entra por conta própria, porque o token de renovação muda a cada uso e um estado de navegador compartilhado quebraria.
   O isolamento entre contas, a resposta atrasada e as abas são provados com as contas A e B. A mesma stack, com o nome
-  `rende-dev` e na porta 18082, serve ao desenvolvimento e ao QA.
+  `rende-dev` e na porta 18082, serve ao desenvolvimento e ao QA. O job agendado usa a `latest` da API e a do login, e cada
+  migração sai do SHA lido do rótulo da imagem. Como o log do CI é público, um reporter próprio
+  (`scripts/redacting-reporter.mjs`) troca senha, token e cookie por `[omitido]` na saída do Playwright; o trace e o
+  `error-context.md`, que leva a mensagem de erro sem corte, ficam como estão, porque só há contas de teste numa stack
+  descartada.
 - **Verificação visual durante a construção:** o Claude Code usa três servidores MCP do `.mcp.json` (`angular-cli`,
   `playwright` e `chrome-devtools`) e a skill oficial `angular-developer`. Toda tela pronta é capturada em 1280 px e
   390 px, comparada com o artboard do canvas e passa por auditoria de acessibilidade do Lighthouse (`CLAUDE.md`).
@@ -346,15 +350,16 @@ Revisto em 25/12/2026 (W8):
   publicada, e o JWKS não sai pelo Nginx. O `Host` enviado é `auth`, que está no `AllowedHosts` do auth.
 - **Outro site:** a recusa pelo `Sec-Fetch-Site` vale também para `/api/auth/`. O cabeçalho atravessa o proxy, então o auth faz a
   mesma conferência na renovação e na saída.
-- **Caminho ambíguo:** `%2f`, `%5c`, `%2e` e segmentos `..` em `/api` recebem 400. O Nginx escolhe a rota pelo caminho decodificado e
-  repassa o original; sem a regra, o JWKS do auth saía pelo proxy (provado em 25/12/2026).
+- **Caminho ambíguo:** `%2f`, `%5c`, `%2e` e segmentos `.` ou `..` em `/api` e `/health` recebem 400. O Nginx escolhe a rota pelo
+  caminho decodificado e repassa o original; sem a regra, o JWKS do auth saía pelo proxy (provado em 25/12/2026).
 - **IP real:** o Nginx fica num IP fixo da rede `borda`, e a API e o auth confiam só nele (`ForwardedHeaders:KnownNetworks`,
   `/32`). Com a sub-rede inteira, qualquer contêiner ou pedido da máquina poderia forjar o endereço. O Nginx não está na rede
   dos bancos. No Docker Desktop, todos os pedidos da própria máquina chegam com um IP só.
-- **CSP completa:** `default-src 'none'`, tudo o mais da própria origem, Trusted Types, e scripts e estilos embutidos só com um
-  nonce que o Nginx gera a cada resposta (`$request_id`) e escreve no `index.html` (`sub_filter`). O nonce existe porque o
-  Angular embute o CSS crítico e cria os `<style>` dos componentes. Consequência: o `index.html` não tem `ETag` e é baixado
-  inteiro a cada visita.
+- **CSP completa:** `default-src 'none'`; scripts, estilos, fontes, imagens, conexões e `<base>` só da própria origem; nenhum
+  formulário enviado pelo navegador (`form-action 'none'`); Trusted Types, com as políticas do Angular; e scripts e estilos
+  embutidos só com um nonce que o Nginx gera a cada resposta (`$request_id`) e escreve no `index.html` (`sub_filter`). O
+  nonce existe porque o Angular embute o CSS crítico e cria os `<style>` dos componentes. Consequência: o `index.html` não
+  tem `ETag` e é baixado inteiro a cada visita.
 - **Desenvolvimento:** o `ng serve` aponta para a stack `rende-dev` deste repositório. O Compose da API não é mais subido daqui.
 
 ### D-16 — Entrega igual à da API
@@ -387,7 +392,8 @@ Revisto em 25/12/2026 (W8):
 - Revisto em 25/12/2026 (W8): o `docker-compose.yml` passa a subir também o `renda-fixa-auth`, com o banco, a migração e a chave
   de assinatura dele. API e auth são fixados pelo SHA. A API da F18 recusa migrar um banco com investimentos, porque eles não têm
   dono: quem já usa o Compose apaga a carteira antes, seguindo o README. O smoke entra com uma conta nova e prova o limite de
-  login pelo Nginx.
+  login pelo Nginx. Esse passo é o último, porque recria o login com os limites padrão dele e deixa o endereço um minuto sem
+  poder entrar; ele roda também no smoke sem jornadas do PR (`--http`).
 
 ### D-17 — Processo
 
@@ -413,6 +419,9 @@ O `renda-fixa-auth` devolve um token de acesso de 15 minutos no corpo e um token
   recarrega a página, para poder devolver o formulário interrompido. A exceção é esse formulário: só o que a pessoa digitou, em
   memória, devolvido à mesma conta (decisão 3 da spec).
 - **Endereço de volta** interpretado com `URL`, na mesma origem e numa rota conhecida, e aberto só pelo `Router`.
+- **Uma recarga, e só uma.** Se a navegação feita pela própria sessão (sair, entrar, trocar de conta) não acha o pedaço da
+  tela, porque a imagem do front mudou no ar, o endereço é carregado por inteiro, com uma marca no `history.state` sem dado
+  de conta. Falhando de novo, a tela para em "Não deu para abrir agora".
 
 O que isso não resolve: um script malicioso na própria origem usa a sessão enquanto a aba está aberta. A defesa é a CSP (D-15).
 

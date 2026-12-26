@@ -7,10 +7,19 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { appConfig } from './app.config';
 import { exampleAsset, successEnvelope } from './core/http/testing/envelopes';
+import { Session } from './core/session/session';
+import { SESSION_LOCKS } from './core/session/session-lock';
+import { FakeLocks, USER_A } from './core/session/testing/session-fakes';
 
 describe('appConfig', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [...appConfig.providers, provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [
+        ...appConfig.providers,
+        provideHttpClientTesting(),
+        { provide: SESSION_LOCKS, useValue: new FakeLocks() },
+      ],
+    });
   });
 
   it('fornece o LOCALE_ID pt-BR', () => {
@@ -34,6 +43,51 @@ describe('appConfig', () => {
     // Assert
     expect(await result).toEqual([asset]);
     httpMock.verify();
+  });
+
+  it('registra o interceptor da sessão: um 401 da carteira renova pela rota do login', async () => {
+    // Arrange
+    const http = TestBed.inject(HttpClient);
+    const httpMock = TestBed.inject(HttpTestingController);
+
+    // Act
+    void firstValueFrom(http.get('/api/Assets')).catch(() => undefined);
+    httpMock.expectOne('/api/Assets').flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    // Assert
+    await vi.waitFor(() => {
+      expect(httpMock.match('/api/auth/refresh')).toHaveLength(1);
+    });
+  });
+
+  it('T-365 usa o backend que entrega o keepalive ao fetch, ao renovar e ao sair', async () => {
+    // Arrange
+    const auth = successEnvelope({ accessToken: 'token-a-1', expiresAt: '2026-12-24T12:15:00+00:00', user: USER_A });
+    const fetch = vi.fn((url: string, init: RequestInit) =>
+      Promise.resolve(
+        url === '/api/auth/logout' && init.method === 'POST'
+          ? new Response(null, { status: 204 })
+          : new Response(JSON.stringify(auth), { status: 200 }),
+      ),
+    );
+    vi.stubGlobal('fetch', fetch);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [...appConfig.providers, { provide: SESSION_LOCKS, useValue: new FakeLocks() }],
+    });
+    const session = TestBed.inject(Session);
+
+    // Act
+    await session.renew();
+    await session.signOut();
+
+    // Assert
+    expect(fetch.mock.calls.map(([url, init]) => [url, init.method, init.keepalive])).toEqual([
+      ['/api/auth/refresh', 'POST', true],
+      ['/api/auth/logout', 'POST', true],
+    ]);
+    expect(session.status()).toBe('signed-out');
+    vi.unstubAllGlobals();
   });
 
   it('registra os dados de locale pt-BR: formatNumber usa ponto no milhar e vírgula nos decimais', () => {

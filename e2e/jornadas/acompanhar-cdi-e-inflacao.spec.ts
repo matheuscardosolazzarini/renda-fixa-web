@@ -1,11 +1,12 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { expectNoViolations } from '../support/axe';
 import { expectPeriod } from '../support/indicadores';
 import { startOfYear, todayInSaoPaulo, yearBefore } from '../support/indices';
 import { collectConsoleProblems, isBrowserLogOf400, tabTo } from '../support/navegacao';
 import { APP_URL } from '../support/servers';
+import { test } from '../support/csp';
 
-// J-03, "acompanhar o CDI e a inflação" (W5, P10, T-304): da Início à tela de CDI e inflação, ver os dois acumulados de
+// J-03, "acompanhar o CDI e a inflação" (W5, P10, T-304): sem conta (W8), de uma tela pública à de CDI e inflação, ver os dois acumulados de
 // "12 meses", as barras e a tabela, trocar para "Este ano" e para um período escolhido, e conferir a URL e o F5.
 //
 // No Chromium a jornada é feita só pelo teclado (CA-24); no Firefox, com o mouse (RNF-02). Todo número esperado vem da API,
@@ -28,7 +29,7 @@ test('J-03 acompanhar o CDI e a inflação: 12 meses, este ano, um período esco
 
   // Arrange
   const byKeyboard = testInfo.project.name !== 'firefox';
-  const problems = collectConsoleProblems(page);
+  const problems = collectConsoleProblems(page, { startsSignedOut: true });
   const today = todayInSaoPaulo();
   const twelveMonths = { from: yearBefore(today), to: today };
   const thisYear = { from: startOfYear(today), to: today };
@@ -49,9 +50,9 @@ test('J-03 acompanhar o CDI e a inflação: 12 meses, este ano, um período esco
     }
   };
 
-  // Act: da Início para a tela, pelo menu
-  await page.goto(`${APP_URL}/inicio`);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Início');
+  // Act: de uma tela pública, sem conta, para a tela, pelo menu (a Início pede conta desde a W8)
+  await page.goto(`${APP_URL}/sobre-o-projeto`);
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Entrar', exact: true })).toBeVisible();
   const requested = page.waitForRequest(/\/api\/Indexes\/Cdi\/accumulated\?/);
   await activate(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'CDI e inflação' }));
 

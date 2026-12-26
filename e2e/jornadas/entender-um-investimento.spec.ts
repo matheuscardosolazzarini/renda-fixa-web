@@ -1,17 +1,19 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { brDate, getAssetProjection, money, percent, type AssetProjection } from '../support/api';
 import { expectNoViolations } from '../support/axe';
 import { CDB_NAME, FIXED_DATE, OTHER_DATE } from '../support/e2e-data';
 import { collectConsoleProblems, findAsset, tabTo } from '../support/navegacao';
 import { APP_URL } from '../support/servers';
+import { ACCOUNT_A, test } from '../support/session';
 
-// J-02, "entender um investimento" (P11, T-162): da Início ao Detalhe do CDB, ver o valor na data e no vencimento, os
+// J-02, "entender um investimento" (P11, T-162): desde a W8 começa entrando. Da Início ao Detalhe do CDB, ver o valor na data e no vencimento, os
 // depósitos com a data em que o imposto cai, mudar a data no Detalhe, recarregar e ver a mesma visão, e Voltar.
 //
 // No Chromium a jornada é feita só pelo teclado (CA-24); no Firefox, com o mouse (RNF-02). Os números esperados vêm da
 // API, pedidos aqui na mesma data. O axe roda no Detalhe dentro da jornada, também no Firefox (critério "J-02 com axe").
 
-test.use({ viewport: { width: 1280, height: 900 } });
+// O navegador começa fora: a jornada entra pelo formulário.
+test.use({ viewport: { width: 1280, height: 900 }, browserSignedIn: false });
 
 async function expectViewOf(
   page: Page,
@@ -46,7 +48,7 @@ test('J-02 entender um investimento: da Início ao Detalhe, mudar a data, recarr
 
   // Arrange
   const byKeyboard = testInfo.project.name !== 'firefox';
-  const problems = collectConsoleProblems(page);
+  const problems = collectConsoleProblems(page, { startsSignedOut: true });
   const asset = await findAsset(request, CDB_NAME);
   const onFixed = await getAssetProjection(request, asset.id, FIXED_DATE);
   const onOther = await getAssetProjection(request, asset.id, OTHER_DATE);
@@ -62,8 +64,25 @@ test('J-02 entender um investimento: da Início ao Detalhe, mudar a data, recarr
     }
   };
 
-  // Act: a Início, na data fixa, e abrir o CDB
+  // Act: entrar, a partir da Início na data fixa
   await page.goto(`${APP_URL}/inicio?data=${FIXED_DATE}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entre na sua conta');
+  const email = page.getByLabel('E-mail');
+  const password = page.getByLabel('Senha', { exact: true });
+  if (byKeyboard) {
+    await tabTo(page, email);
+    await page.keyboard.type(ACCOUNT_A.email);
+    await tabTo(page, password);
+    await page.keyboard.type(ACCOUNT_A.password);
+    await page.keyboard.press('Enter');
+  } else {
+    await email.fill(ACCOUNT_A.email);
+    await password.fill(ACCOUNT_A.password);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  }
+
+  // Assert: volta para a tela pedida, com a mesma data, e abre o CDB
+  await expect(page).toHaveURL(`${APP_URL}/inicio?data=${FIXED_DATE}`);
   const link = page.getByRole('link', { name: CDB_NAME, exact: true });
   await expect(link).toBeVisible();
   await activate(link);

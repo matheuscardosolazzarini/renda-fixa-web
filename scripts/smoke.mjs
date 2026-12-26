@@ -4,6 +4,8 @@
 // Uso: RENDE_WEB_IMAGE=<imagem> node scripts/smoke.mjs          (comportamento da imagem e as três jornadas)
 //      RENDE_WEB_IMAGE=<imagem> node scripts/smoke.mjs --http   (sem as jornadas: o do PR)
 //
+// Nos dois modos, o último passo recria o login com os limites padrão dele e prova o 429 pelo Nginx (W8, T-427).
+//
 // O `e2e/compose.sgs.yml` vai junto: a API importa o CDI e o IPCA de um servidor falso do SGS, e não do Banco Central
 // (L-06). Antes de derrubar a stack, o script imprime os pedidos que o servidor falso recebeu.
 //
@@ -12,16 +14,16 @@
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 import { printSgsRequests, saveComposeLogs } from './compose-logs.mjs';
+import { JOURNEY_ARGS, withDefaultLimits } from './smoke-plan.mjs';
+import { appUrl, testStackEnv, waitForApiAndAuth, waitForStatus } from './stacks.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const composeFiles = [join(root, 'docker-compose.yml'), join(root, 'e2e', 'compose.sgs.yml')];
 const PROJECT = 'rende-smoke';
-const PORT = 18090;
-const APP_URL = `http://127.0.0.1:${String(PORT)}`;
+const APP_URL = appUrl(PROJECT);
 const logFile = join(root, 'test-results', 'smoke-compose.log');
 const httpOnly = process.argv.includes('--http');
 
@@ -30,12 +32,18 @@ if (!process.env.RENDE_WEB_IMAGE) {
   process.exit(1);
 }
 
-// O limite de escritas sobe porque as jornadas e os dados `E2E-` cadastram muito em poucos segundos.
+// Os limites de escritas e do login sobem porque as jornadas, os dados `E2E-` e as contas de teste são muitos em poucos
+// segundos.
 const env = {
   ...process.env,
-  RENDE_WEB_PORT: String(PORT),
+  ...testStackEnv(PROJECT),
   RENDE_WRITES_PER_MINUTE: '1000',
+  RENDE_LOGINS_PER_MINUTE: '1000',
+  RENDE_REGISTRATIONS_PER_MINUTE: '1000',
+  RENDE_AUTH_REQUESTS_PER_MINUTE: '10000',
   RENDE_APP_URL: APP_URL,
+  // O T-427 entra no contêiner do `web` desta stack, e de nenhuma outra, para pedir de outro endereço.
+  RENDE_COMPOSE_PROJECT: PROJECT,
 };
 // O teste dos nomes aceitos (T-337) vale para o padrão, e não para o que a máquina tiver configurado.
 delete env.RENDE_ALLOWED_HOSTS;
@@ -78,25 +86,6 @@ function mustRefuseEmptyHosts() {
   console.log('\nT-341: com RENDE_ALLOWED_HOSTS vazia, o web não sobe.');
 }
 
-/** Espera o `/health` da API responder 200 pelo `web`. */
-async function waitForHealth(timeoutMs) {
-  const deadline = Date.now() + timeoutMs;
-  let last = 'sem resposta';
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(`${APP_URL}/health`, { signal: AbortSignal.timeout(5000) });
-      if (response.status === 200) {
-        return;
-      }
-      last = `status ${String(response.status)}`;
-    } catch (error) {
-      last = error instanceof Error ? error.message : String(error);
-    }
-    await sleep(1000);
-  }
-  throw new Error(`/health não respondeu 200 em ${String(timeoutMs / 1000)} s (${last}).`);
-}
-
 let exitCode = 1;
 let tornDown = false;
 
@@ -122,13 +111,11 @@ try {
   mustCompose('down', '-v', '--remove-orphans');
   mustRefuseEmptyHosts();
   mustCompose('up', '-d');
-  await waitForHealth(120_000);
+  await waitForApiAndAuth(APP_URL, 120_000);
 
   playwright('--project=imagem');
   if (!httpOnly) {
-    // `jornadas` filtra o `chromium-api`; as dependências dele (`api-pronta`, `api-vazia`, `j01`, `api-dados`) rodam
-    // inteiras, porque o filtro de arquivo não vale para elas.
-    playwright('--project=chromium-api', 'jornadas');
+    playwright(...JOURNEY_ARGS);
   }
 
   mustCompose('stop', 'api');
@@ -136,8 +123,20 @@ try {
 
   // T-318: a API recriada é reencontrada sem reiniciar o `web`.
   mustCompose('up', '-d', '--force-recreate', 'api');
-  await waitForHealth(60_000);
+  await waitForStatus(`${APP_URL}/health`, { timeoutMs: 60_000 });
   console.log('\nT-318: a API foi recriada e o /health voltou a responder 200 sem reiniciar o web.');
+
+  // T-427: só o login volta, com os limites padrão dele. É o último passo, porque dali em diante este endereço fica um
+  // minuto sem poder entrar, e o login não aceita mais as muitas contas dos outros passos.
+  const recreated = compose(['up', '-d', '--no-deps', '--force-recreate', 'auth'], {
+    env: withDefaultLimits(env),
+    stdio: 'inherit',
+  });
+  if (recreated.status !== 0) {
+    throw new Error('Não consegui recriar o login com os limites padrão.');
+  }
+  await waitForApiAndAuth(APP_URL, 60_000);
+  playwright('--project=imagem-limite');
   exitCode = 0;
 } catch (error) {
   console.error(`\n${error instanceof Error ? error.message : String(error)}`);

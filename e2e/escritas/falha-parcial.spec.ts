@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from '../support/session';
 import { getAssets } from '../support/api';
 import { expectNoViolations } from '../support/axe';
 import { W4_DEPOSIT_DATE } from '../support/e2e-data';
@@ -75,14 +76,23 @@ test('T-344 depois da falha parcial, o depósito abre preenchido, sem valor nem 
   // Act
   await page.locator('main rf-notice').getByRole('link', { name: 'Registrar o depósito' }).click();
 
-  // Assert: recarregar mantém o que a pessoa digitou.
-  for (const step of ['ao abrir', 'depois de recarregar']) {
-    await expect(page.getByLabel('Investimento', { exact: true }), step).toHaveValue(saved?.id ?? '');
-    await expect(page.getByLabel('Valor, em reais'), step).toHaveValue('10,00');
-    await expect(page.getByLabel('Data do depósito'), step).toHaveValue(W4_DEPOSIT_DATE);
-    expect(page.url(), step).toBe(depositUrl);
-    if (step === 'ao abrir') await page.reload();
-  }
+  // Assert
+  await expect(page.getByLabel('Investimento', { exact: true })).toHaveValue(saved?.id ?? '');
+  await expect(page.getByLabel('Valor, em reais')).toHaveValue('10,00');
+  await expect(page.getByLabel('Data do depósito')).toHaveValue(W4_DEPOSIT_DATE);
+  expect(page.url()).toBe(depositUrl);
+
+  // Act: o rascunho só vale na sessão que o criou, e recarregar o perde, como nos outros formulários (QA-W8-02)
+  await page.reload();
+
+  // Assert: o investimento continua escolhido pelo endereço, e o resto volta em branco
+  await expect(page.getByLabel('Investimento', { exact: true })).toHaveValue(saved?.id ?? '');
+  await expect(page.getByLabel('Valor, em reais')).toHaveValue('');
+  await expect(page.getByLabel('Data do depósito')).toHaveValue('');
+
+  // Act e Assert: preenchido de novo, registra
+  await page.getByLabel('Valor, em reais').fill('10,00');
+  await page.getByLabel('Data do depósito').fill(W4_DEPOSIT_DATE);
   await page.getByRole('button', { name: 'Registrar depósito' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
   await expect(page.locator('main').getByText('Depósito registrado.')).toBeVisible();

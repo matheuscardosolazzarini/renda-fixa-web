@@ -1,16 +1,16 @@
-name: E2E com a API publicada (latest)
+name: E2E com a API e o login publicados (latest)
 
-# O CI do PR roda o ponta a ponta com a imagem da API fixada por SHA (e2e/compose.yml), para ser reproduzível. Este job
-# semanal roda o mesmo ponta a ponta com a `latest`, para pegar a divergência entre o snapshot do contrato
-# (openapi/renda-fixa-api.json) e a API publicada. Se ele falhar sem mudança no front, a API mudou: troque o SHA do
-# e2e/compose.yml e do docker-compose.yml, baixe o snapshot da imagem desse SHA (comandos em scripts/api-snapshot.mjs) e rode
-# `npm run api:types`. Decisão de 01/12/2026 (D-05, D-13). As cotações vêm do servidor falso do SGS
-# (e2e/compose.sgs.yml): uma falha aqui não é do Banco Central.
+# O CI do PR roda o ponta a ponta com as imagens da API e do login fixadas por SHA (e2e/compose.yml), para ser reproduzível.
+# Este job semanal roda o mesmo ponta a ponta com a `latest` das duas, para pegar a divergência entre os snapshots dos
+# contratos (openapi/renda-fixa-api.json e openapi/renda-fixa-auth.json) e o que está publicado. Se ele falhar sem mudança
+# no front, a API ou o login mudou: troque o SHA de quem mudou no e2e/compose.yml e no docker-compose.yml, baixe o
+# snapshot da imagem desse SHA (comandos em scripts/api-snapshot.mjs) e rode `npm run api:types`. Decisão de 01/12/2026
+# (D-05, D-13). As cotações vêm do servidor falso do SGS (e2e/compose.sgs.yml): uma falha aqui não é do Banco Central.
 on:
   schedule:
     # Segunda-feira, 06:00 UTC (03:00 em São Paulo).
     - cron: '0 6 * * 1'
-  # Para rodar à mão depois de um release da API.
+  # Para rodar à mão depois de um release da API ou do login.
   workflow_dispatch:
 
 # Só lê o código: nenhum passo escreve no repositório.
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   e2e-latest:
-    name: Ponta a ponta com a API latest
+    name: Ponta a ponta com a API e o login latest
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -49,7 +49,7 @@ jobs:
       # e2e/compose.yml e no docker-compose.yml (o api-sha.mjs falha se divergirem), e só o `docs/` dela é baixado, nesse
       # SHA, para dentro do workspace. O JSON gerado entra no build; o `npm run numbers` roda de novo nos pre-hooks
       # (`prebuild`, `prelint`, ...), lendo `RENDE_API_DOCS`.
-      # Este job testa a imagem `latest`, mas os números não dependem da imagem: os docs são os do SHA do compose, como no CI.
+      # Este job testa as imagens `latest`, mas os números não dependem delas: os docs são os do SHA do compose, como no CI.
       - name: Ler o SHA da API
         id: api-sha
         run: |
@@ -79,12 +79,14 @@ jobs:
       - name: Instalar navegadores
         run: npx playwright install --with-deps chromium firefox
 
-      # `RENDE_API_TAG=latest` troca a imagem da API na stack do e2e/compose.yml. A imagem de migração não tem a tag
-      # `latest`: o script descobre o SHA da `latest` e usa `<sha>-migrator`. A stack é derrubada pelo próprio script.
-      - name: Testes ponta a ponta com a API latest
+      # `RENDE_API_TAG=latest` e `RENDE_AUTH_TAG=latest` trocam as imagens da API e do login na stack do e2e/compose.yml. As
+      # de migração não têm a tag `latest`: o script descobre o SHA de cada `latest` pelo rótulo da imagem e usa
+      # `<sha>-migrator`. A stack é derrubada pelo próprio script.
+      - name: Testes ponta a ponta com a API e o login latest
         run: npm run e2e:api
         env:
           RENDE_API_TAG: latest
+          RENDE_AUTH_TAG: latest
 
       # Rede de segurança se o job for cancelado no meio do passo anterior. Só a stack de teste (e2e/compose.yml, projeto
       # `rende-e2e`): o `down -v` apaga o banco vazio dela e nada mais.

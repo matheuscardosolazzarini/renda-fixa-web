@@ -1,6 +1,6 @@
 import { ApplicationRef, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { RfField, RfFieldControl } from './rf-field';
+import { RfField, RfFieldAction, RfFieldControl } from './rf-field';
 
 @Component({
   selector: 'rf-field-test-host',
@@ -40,7 +40,59 @@ class FieldHost {
 })
 class PlainSelectHost {}
 
+@Component({
+  selector: 'rf-field-action-host',
+  imports: [RfField, RfFieldAction, RfFieldControl],
+  template: `
+    <rf-field label="Senha" hint="Uma frase.">
+      <input rfFieldControl type="password" />
+      <button rfFieldAction type="button">Mostrar</button>
+    </rf-field>
+  `,
+})
+class ActionHost {}
+
 describe('RfField', () => {
+  async function renderAction(): Promise<HTMLElement> {
+    const fixture = TestBed.createComponent(ActionHost);
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('põe o botão de rfFieldAction no fim da moldura, depois do controle (T-393)', async () => {
+    // Arrange / Act
+    const root = await renderAction();
+
+    // Assert
+    const frame = root.querySelector('.rf-field__frame');
+    const button = root.querySelector('button');
+    expect(button?.parentElement).toBe(frame);
+    expect(frame?.lastElementChild).toBe(button);
+    expect(button?.classList.contains('rf-field__action')).toBe(true);
+  });
+
+  it('o clique no botão não é levado ao controle como o do prefixo', async () => {
+    // Arrange
+    const root = await renderAction();
+    const button = root.querySelector('button') as HTMLButtonElement;
+    button.focus();
+
+    // Act
+    button.click();
+
+    // Assert
+    expect(document.activeElement).not.toBe(root.querySelector('input'));
+  });
+
+  it('esconde o botão de mostrar senha do Edge, para não haver dois', async () => {
+    // Arrange / Act
+    await renderAction();
+
+    // Assert
+    const styles = Array.from(document.querySelectorAll('style'), (style) => style.textContent).join('\n');
+    expect(styles).toMatch(/::-ms-reveal\s*\{[^}]*display:\s*none/);
+  });
+
   async function create(): Promise<{ host: FieldHost; root: HTMLElement; input: HTMLInputElement }> {
     const fixture = TestBed.createComponent(FieldHost);
     await fixture.whenStable();

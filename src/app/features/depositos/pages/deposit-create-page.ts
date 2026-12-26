@@ -1,4 +1,4 @@
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,13 +15,16 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AssetsApi } from '../../../core/assets/assets.api';
 import type { InvestmentAsset } from '../../../core/assets/asset.models';
-import { readDepositDraft } from '../../../core/deposits/deposit-draft';
+import { isForeignDraft, readDepositDraft, withoutDraft } from '../../../core/deposits/deposit-draft';
 import { depositAmountError, depositDateError } from '../../../core/deposits/deposit-rules';
 import { ApiError, toApiError } from '../../../core/http/api-error';
 import { formFieldsForError } from '../../../core/http/form-fields';
 import { writeErrorMessage } from '../../../core/http/write-error-message';
 import { focusAfterRender } from '../../../core/layout/focus-after-render';
 import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
+import { type FormContent, InterruptedForm, type TypedValues } from '../../../core/session/interrupted-form';
+import { recoveredLink, recoveredNotice } from '../../../core/session/interrupted-texts';
+import { Session } from '../../../core/session/session';
 import { describeInvestment, investmentTypeLabel } from '../../../core/portfolio/investment-description';
 import { parseMoney } from '../../../shared/format/decimal-input';
 import { RfDateOnlyPipe } from '../../../shared/format/rf-date-only.pipe';
@@ -38,6 +41,12 @@ interface DepositFormValue {
 }
 
 type DepositField = keyof DepositFormValue;
+
+/** Só os campos com algo; `null` se todos vazios. */
+function typedValues(value: Partial<DepositFormValue>): TypedValues | null {
+  const entries = Object.entries<string>(value).filter(([, typed]) => typed !== '');
+  return entries.length === 0 ? null : Object.fromEntries(entries);
+}
 
 /** Os campos do depósito, na ordem em que aparecem na tela. */
 const DEPOSIT_FIELDS: readonly DepositField[] = ['assetId', 'investedAmount', 'applicationDate'];
@@ -59,13 +68,26 @@ export class DepositCreatePage {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
+  private readonly session = inject(Session);
+  private readonly location = inject(Location);
   private readonly errorNotice = viewChild(RfNotice);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly dateOnly = new RfDateOnlyPipe();
 
   private readonly incomingAssetId = this.route.snapshot.queryParamMap.get('investimento');
-  /** Lido já na criação: depois de a lista carregar, a navegação terminou. Ao recarregar, o roteador repõe o `state`. */
-  private readonly draft = readDepositDraft(this.router.currentNavigation()?.extras.state);
+  /** Lido já na criação: depois de a lista carregar, a navegação terminou. */
+  private readonly draft = this.readDraft();
+  private readonly openForm = inject(InterruptedForm).open(() => this.content());
+  /** O que a pessoa tinha preenchido antes de a sessão se perder (T-397 e T-399). */
+  private readonly recovered = this.openForm.recover('create-deposit', this.incomingAssetId ?? '');
+  /** Some quando um envio sai de verdade: barrado pela validação, o que há para conferir continua valendo. */
+  protected readonly recoveredNotice = signal(
+    this.recovered === null ? null : recoveredNotice('create-deposit', this.recovered),
+  );
+  /** Com um envio sem resposta: conferir em outra aba, sem perder o que voltou. */
+  protected readonly recoveredLink = signal(
+    this.recovered === null ? null : recoveredLink('create-deposit', '', this.recovered),
+  );
   private initializedFromQuery = false;
   private readonly attempted = signal(false);
   private readonly externalErrors = signal<Partial<Record<DepositField, string>>>({});
@@ -123,13 +145,49 @@ export class DepositCreatePage {
     effect(() => {
       if (!this.assetsApi.list.hasValue() || this.initializedFromQuery) return;
       this.initializedFromQuery = true;
-      const assetId = this.returnAsset()?.id ?? '';
-      this.model.set({ assetId, ...this.draft });
+      const recovered = (this.recovered?.values ?? {}) as Partial<DepositFormValue>;
+      const chosen = this.assets().find((asset) => asset.id === recovered.assetId);
+      this.model.set({
+        assetId: chosen?.id ?? this.returnAsset()?.id ?? '',
+        investedAmount: recovered.investedAmount ?? this.draft.investedAmount,
+        applicationDate: recovered.applicationDate ?? this.draft.applicationDate,
+      });
     });
     effect(() => {
       const notice = this.errorNotice();
       if (notice && this.errorMessage()) notice.focus();
     });
+  }
+
+  /**
+   * O rascunho da navegação ou, quando a porta da sessão cria a página depois de ela terminar, o do histórico. O de outra
+   * conta ou de outra sessão (depois de sair ou de recarregar) é ignorado e apagado.
+   */
+  private readDraft(): ReturnType<typeof readDepositDraft> {
+    const accountId = this.session.user()?.id ?? null;
+    const sessionMark = this.session.sessionMark();
+    const state: unknown = this.router.currentNavigation()?.extras.state ?? this.location.getState();
+    if (isForeignDraft(state, accountId, sessionMark)) {
+      this.location.replaceState(this.location.path(true), '', withoutDraft(this.location.getState()));
+    }
+    return readDepositDraft(state, accountId, sessionMark);
+  }
+
+  /** O que esta tela tem a guardar se a sessão se perder agora. */
+  private content(): FormContent {
+    const target = this.incomingAssetId ?? '';
+    const url = target === '' ? '/depositos/novo' : `/depositos/novo?investimento=${encodeURIComponent(target)}`;
+    let values: TypedValues | null;
+    if (this.initializedFromQuery) {
+      const { assetId, investedAmount, applicationDate } = this.model();
+      // Só o investimento que já veio escolhido pelo endereço não é nada digitado.
+      const untouched = !investedAmount && !applicationDate && assetId === (this.returnAsset()?.id ?? '');
+      values = untouched ? null : typedValues({ assetId, investedAmount, applicationDate });
+    } else {
+      // A lista ainda não chegou: vale o que veio para preencher.
+      values = this.recovered?.values ?? typedValues(this.draft);
+    }
+    return { screen: 'create-deposit', target, url, values, investmentSaved: this.recovered?.investmentSaved };
   }
 
   protected typeLabel(asset: InvestmentAsset): string {
@@ -174,18 +232,22 @@ export class DepositCreatePage {
     const value = this.model();
     const investedAmount = parseMoney(value.investedAmount);
     if (investedAmount === null) return;
+    this.recoveredNotice.set(null);
     this.saving.set(true);
     try {
-      await firstValueFrom(
-        this.writer.create({
-          assetId: value.assetId,
-          investedAmount,
-          applicationDate: value.applicationDate,
-        }),
+      await this.openForm.send('create-deposit', 'POST', '/api/Positions', () =>
+        firstValueFrom(
+          this.writer.create({
+            assetId: value.assetId,
+            investedAmount,
+            applicationDate: value.applicationDate,
+          }),
+        ),
       );
+      this.openForm.saved(`/investimentos/${encodeURIComponent(value.assetId)}`);
       if (this.portfolio.summary() !== null) this.portfolio.reload();
       await this.router.navigate(['/investimentos', value.assetId], {
-        state: { confirmation: 'Depósito registrado.' },
+        state: { confirmation: 'Depósito registrado.', accountId: this.session.user()?.id },
       });
     } catch (error: unknown) {
       const apiError = toApiError(error);

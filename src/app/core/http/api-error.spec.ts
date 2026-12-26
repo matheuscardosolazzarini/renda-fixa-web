@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { NEVER, firstValueFrom, timeout } from 'rxjs';
 import { ApiError, CONNECTION_ERROR_MESSAGE, GENERIC_ERROR_MESSAGE, toApiError } from './api-error';
 import { errorEnvelope } from './testing/envelopes';
@@ -130,5 +130,47 @@ describe('toApiError', () => {
 
     // Assert
     expect(results).toMatchObject([{ fields: [] }, { fields: [] }, { fields: [] }, { fields: [] }]);
+  });
+});
+
+describe('toApiError: acesso (W8)', () => {
+  const ACCESS_MESSAGE = 'Não conseguimos confirmar o seu acesso agora. Espere um pouco e tente de novo.';
+
+  it('T-369 mostra a mensagem do envelope num 503', () => {
+    // Arrange
+    const httpError = new HttpErrorResponse({ status: 503, error: errorEnvelope(503, ACCESS_MESSAGE) });
+
+    // Act
+    const result = toApiError(httpError);
+
+    // Assert
+    expect(result).toMatchObject({ status: 503, message: ACCESS_MESSAGE, connection: false, access: false });
+  });
+
+  it.each([500, 501, 502, 504])('T-369 continua genérico num %i com envelope', (status) => {
+    // Arrange
+    const httpError = new HttpErrorResponse({ status, error: errorEnvelope(status, 'Detalhe do servidor.') });
+
+    // Act
+    const result = toApiError(httpError);
+
+    // Assert
+    expect(result.message).toBe(GENERIC_ERROR_MESSAGE);
+  });
+
+  it.each([
+    { header: '42', expected: 42 },
+    { header: '0', expected: 0 },
+    { header: 'Fri, 25 Dec 2026 12:00:00 GMT', expected: null },
+    { header: '', expected: null },
+  ])('lê o Retry-After em segundos ($header)', ({ header, expected }) => {
+    // Arrange
+    const httpError = new HttpErrorResponse({ status: 429, headers: new HttpHeaders({ 'Retry-After': header }) });
+
+    // Act
+    const result = toApiError(httpError);
+
+    // Assert
+    expect(result.retryAfterSeconds).toBe(expected);
   });
 });

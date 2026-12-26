@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from '../support/session';
 import {
   brDate,
   getAssetProjection,
@@ -286,13 +287,25 @@ for (const [name, id] of [
     // Arrange
     const apiCalls: string[] = [];
     page.on('request', (request) => {
-      if (new URL(request.url()).pathname.startsWith('/api/')) {
+      const path = new URL(request.url()).pathname;
+      // A retomada da sessão acontece em toda tela; o que se prova é que nada é pedido à carteira.
+      if (path.startsWith('/api/') && !path.startsWith('/api/auth/')) {
         apiCalls.push(request.url());
       }
     });
 
-    // Act
-    await page.goto(`${APP_URL}/investimentos/${id}?data=${FIXED_DATE}`);
+    // Act: o byte nulo não chega ao app numa carga inteira, porque o Nginx o recusa e manda para a "Página não
+    // encontrada" (`imagem/percent-encoding.spec.ts`). Ele entra por dentro do app, numa navegação do histórico.
+    if (id === '%00') {
+      await page.goto(`${APP_URL}/sobre-o-projeto`);
+      await expect(page.getByRole('button', { name: 'Conta', exact: true })).toBeVisible();
+      await page.evaluate((path) => {
+        history.pushState({}, '', path);
+        dispatchEvent(new PopStateEvent('popstate', { state: history.state as unknown }));
+      }, `/investimentos/${id}?data=${FIXED_DATE}`);
+    } else {
+      await page.goto(`${APP_URL}/investimentos/${id}?data=${FIXED_DATE}`);
+    }
 
     // Assert
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Investimento não encontrado');

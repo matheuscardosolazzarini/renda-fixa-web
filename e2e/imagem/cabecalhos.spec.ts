@@ -1,12 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { expectSecurityHeaders } from '../support/cabecalhos';
+import { newAccountHeaders } from '../support/conta-de-teste';
 import { rawGet, rawRequest, type RawRequest } from '../support/raw-http';
+import { test } from '../support/csp';
 
 // Projeto `imagem` (T-342, D-15): os cabeçalhos de segurança em cada tipo de resposta do Nginx. O template depende do
 // `add_header_inherit`: uma imagem base que não o conheça não sobe, e um `location` que perca os cabeçalhos falha aqui.
 // O 502 e o 504 ficam no `imagem-sem-api`.
 
-const RESPONSES: { answer: string; status: number; request: RawRequest }[] = [
+// Com `signedIn`, o pedido leva o token de uma conta nova: sem ele, a API responde 401 antes (W8).
+const RESPONSES: { answer: string; status: number; request: RawRequest; signedIn?: boolean }[] = [
   { answer: 'a página inicial', status: 200, request: { path: '/' } },
   { answer: 'uma rota do app', status: 200, request: { path: '/investimentos/x' } },
   { answer: 'um arquivo', status: 200, request: { path: '/favicon.svg' } },
@@ -20,10 +23,16 @@ const RESPONSES: { answer: string; status: number; request: RawRequest }[] = [
     status: 400,
     request: { path: '/', headers: { 'Content-Length': 'abc' } },
   },
-  { answer: 'uma leitura da API', status: 200, request: { path: '/api/Assets' } },
+  { answer: 'uma leitura da API sem token', status: 401, request: { path: '/api/Assets' } },
+  { answer: 'uma leitura da API', status: 200, request: { path: '/api/Assets' }, signedIn: true },
   { answer: '/health', status: 200, request: { path: '/health' } },
-  { answer: 'o 404 da API', status: 404, request: { path: '/api' } },
-  { answer: 'o 400 da API', status: 400, request: { path: '/api/Portfolio/summary?referenceDate=abc' } },
+  { answer: 'o 404 da API', status: 404, request: { path: '/api' }, signedIn: true },
+  {
+    answer: 'o 400 da API',
+    status: 400,
+    request: { path: '/api/Portfolio/summary?referenceDate=abc' },
+    signedIn: true,
+  },
   {
     answer: 'um pedido de outro site',
     status: 403,
@@ -31,10 +40,13 @@ const RESPONSES: { answer: string; status: number; request: RawRequest }[] = [
   },
 ];
 
-for (const { answer, status, request } of RESPONSES) {
+for (const { answer, status, request, signedIn = false } of RESPONSES) {
   test(`T-342 ${answer} (${String(status)}) leva os cabeçalhos de segurança`, async () => {
+    // Arrange
+    const headers = signedIn ? { ...request.headers, ...(await newAccountHeaders()) } : request.headers;
+
     // Act
-    const response = await rawRequest(request);
+    const response = await rawRequest({ ...request, headers });
 
     // Assert
     expect(response.status).toBe(status);

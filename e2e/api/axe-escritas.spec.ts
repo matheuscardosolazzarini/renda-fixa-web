@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from '../support/session';
 import { expectNoViolations } from '../support/axe';
 import { SEED_ASSETS } from '../support/e2e-data';
 import { findAsset } from '../support/navegacao';

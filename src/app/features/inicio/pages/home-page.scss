@@ -36,6 +36,11 @@
   }
 }
 
+// Na primeira visita a página é centralizada; o aviso mantém o texto junto do ícone.
+.rf-home__switched {
+  text-align: start;
+}
+
 .rf-home__values {
   display: flex;
   flex-direction: column;

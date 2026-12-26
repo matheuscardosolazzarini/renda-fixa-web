@@ -418,32 +418,74 @@ Passos: contratos da API e do auth; Nginx e Composes com o login; sessão (`core
 telas de entrar e de criar conta; "Conta", sair e o formulário interrompido; ponta a ponta com duas contas; CSP; smoke e job
 semanal; README e documentos.
 
-- [ ] A pessoa cria conta, entra, recarrega e sai, contra a stack real, no Chromium e no Firefox
-- [ ] Uma tela protegida pedida sem sessão abre depois de entrar, com a mesma consulta. O endereço de volta só aceita caminho
+- [x] A pessoa cria conta, entra, recarrega e sai, contra a stack real, no Chromium e no Firefox
+- [x] Uma tela protegida pedida sem sessão abre depois de entrar, com a mesma consulta. O endereço de volta só aceita caminho
   interno do app, provado por uma tabela de casos
-- [ ] O token de acesso só existe em memória e só vai, na mesma origem, às operações que o contrato da API marca com `Bearer`.
+- [x] O token de acesso só existe em memória e só vai, na mesma origem, às operações que o contrato da API marca com `Bearer`.
   `localStorage`, `sessionStorage` e `IndexedDB` ficam vazios
-- [ ] Ao abrir ou recarregar com sessão, a tela de entrada não aparece em nenhum quadro
-- [ ] Só há uma renovação por vez, entre pedidos e entre abas. Um segundo 409 não derruba a sessão, uma renovação sem resposta
+- [x] Ao abrir ou recarregar com sessão, a tela de entrada não aparece em nenhum quadro
+- [x] Só há uma renovação por vez, entre pedidos e entre abas. Um segundo 409 não derruba a sessão, uma renovação sem resposta
   não se repete sozinha, e só o 401 dela encerra a sessão
-- [ ] O 401 da API renova uma vez e repete o pedido, inclusive escrita. O 503 mostra que o login está fora do ar e mantém a
+- [x] O 401 da API renova uma vez e repete o pedido, inclusive escrita. O 503 mostra que o login está fora do ar e mantém a
   sessão. O 429 na saída não mostra a pessoa como fora
-- [ ] Sair, trocar de conta ou perder a sessão tira da memória, em todas as abas, o que é da conta anterior. Uma resposta
+- [x] Sair, trocar de conta ou perder a sessão tira da memória, em todas as abas, o que é da conta anterior. Uma resposta
   atrasada dela não aparece na conta nova. Provado com duas contas
 - [ ] A sessão que termina com um formulário preenchido não perde em silêncio o que foi digitado, e um envio sem resposta não vira
   convite para salvar duas vezes (decisão 3 da spec)
 - [ ] As duas telas funcionam com gerenciador de senhas, aceitam colar, mostram a senha a pedido e põem cada erro do servidor no
   campo certo, com 100 de acessibilidade no Lighthouse e sem violação do `axe`
-- [ ] `/api/auth/` chega ao auth e o resto de `/api/` à API. Pedidos de outro site são recusados. Só o Nginx tem porta publicada
-- [ ] O limite por IP vale para o IP real no auth e na API, e um `X-Forwarded-For` forjado não o contorna
-- [ ] Os dois Composes sobem com auth, banco e migração próprios, pelos SHAs acima; smoke, `e2e:api` e `e2e-latest` verdes com
+- [x] `/api/auth/` chega ao auth e o resto de `/api/` à API. Pedidos de outro site são recusados. Só o Nginx tem porta publicada
+- [x] O limite por IP vale para o IP real no auth e na API, e um `X-Forwarded-For` forjado não o contorna
+- [x] Os dois Composes sobem com auth, banco e migração próprios, pelos SHAs acima; smoke, `e2e:api` e `e2e-latest` verdes com
   o login
-- [ ] A `Content-Security-Policy` completa vale em toda resposta, sem `unsafe-inline`, e nenhuma tela a viola, com e sem dados, no
+- [x] A `Content-Security-Policy` completa vale em toda resposta, sem `unsafe-inline`, e nenhuma tela a viola, com e sem dados, no
   Chromium e no Firefox
-- [ ] O cookie de sessão funciona em `http://localhost`, `127.0.0.1` e `[::1]` no Chrome, no Edge e no Firefox, e o que não
+- [x] O cookie de sessão funciona em `http://localhost`, `127.0.0.1` e `[::1]` no Chrome, no Edge e no Firefox, e o que não
   funcionar está registrado
-- [ ] O README diz como atualizar uma stack que já tem investimentos, e o procedimento foi repetido do zero, com a volta à versão
+- [x] O README diz como atualizar uma stack que já tem investimentos, e o procedimento foi repetido do zero, com a volta à versão
   anterior e a restauração da cópia
+
+Evidência (26/12/2026, terceira verificação independente em `VALIDACAO-W8.md`: **aprovada com uma ressalva**): 1816 testes Vitest
+(eram 1267), 208 de scripts (eram 90), `test:e2e` 435 (eram 399), `e2e:api` 221 (eram 166), smoke 162 (eram 95), smoke
+`--http` 148, bundle inicial de 113.041 B (eram 103.579) e 100 de acessibilidade no Lighthouse nas telas da fase. O limite por
+IP da API e o cookie em `[::1]`, no Chrome e no Edge foram provados na primeira verificação, e o Nginx e os Composes não
+mudaram depois. O `e2e-latest` passou pelo equivalente local; o workflow só roda no GitHub depois do push.
+
+**Dois critérios ficam abertos, à espera do Matheus:**
+
+- **Gerenciador de senhas:** tudo o mais do critério passa, mas nenhum gerenciador real foi usado (item M1 do
+  `QA-W8-ROTEIRO.md`). Se falhar, é defeito.
+- **Formulário interrompido:** passa no fluxo normal, mas sobram os casos raros de prazo vencido sem aviso, descritos abaixo.
+  O critério só fecha se o Matheus os aceitar ou se eles forem corrigidos.
+
+Enquanto houver critério aberto, a Sobre o projeto mostra o número de testes da fase anterior: o `npm run numbers` só lê fase
+com todos os critérios marcados.
+
+**QA exploratório da W8 (26/12/2026, `docs/QA-W8.md`): sem bugs bloqueantes.** O roteiro passou pelos revisores de segurança e
+de interface, no lugar da aprovação do Matheus, como ele autorizou.
+
+- **Corrigidos, com teste antes:** QA-W8-01 (o aviso "Você já entrou em outra aba." ficava depois de a outra sair), QA-W8-02 (o
+  rascunho do depósito voltava depois de "Sair", na mesma conta; agora recarregar também o perde), QA-W8-03 (a região do leitor
+  de tela guardava o aviso da sessão anterior), QA-W8-04 (o prazo do formulário vencia sem aviso com a aba parada) e QA-W8-05 (a
+  área principal vazia até a tela de entrada chegar).
+- **Aceitos, com o motivo:**
+  - **Primeiro instante com rede muito lenta** (resto do QA-W8-05): a própria espera vem num pedaço à parte, e até ele chegar a
+    área fica vazia. No bundle inicial, passaria do teto de 10 KB da fase. O mesmo vale com sessão: a 3 s por pedido, Início e Depósitos
+    ficaram vazios por cerca de 6 s, em parte pela espera e em parte pelo pedaço da própria tela (O2 da `VALIDACAO-W8.md`).
+  - **Prazo do formulário vencido sem aviso, em três casos raros** (resto do QA-W8-04): com o computador dormindo mais de 30
+    minutos, quem já tinha e-mail e senha preenchidos e só aperta Enter, ou quem entra por outra aba, encontra o formulário
+    em branco sem ler o motivo. O terceiro caso é o clique instantâneo em "Entrar"; no clique comum o aviso aparece, mas o
+    texto mais curto sobe o botão 48 px (96 px no celular) e esse primeiro clique se perde (O1 da `VALIDACAO-W8.md`). Nada
+    vaza. Dizer o motivo dentro do app pede um texto novo, que é decisão do Matheus.
+  - **Saída presa na rede e recarga logo em seguida:** a página nova pode mostrar a Início até a próxima renovação. Exige uma
+    ordem de rede forçada pelo teste, e só a própria pessoa vê os dados dela.
+  - **503 da API numa escrita:** aparece a mensagem da API, sem "Nada foi salvo". É o que a spec pede.
+  - **Conta de demonstração:** é pública, começa vazia, e 5 senhas erradas de qualquer pessoa a bloqueiam por alguns minutos. O
+    README diz as duas primeiras coisas; o bloqueio é regra do serviço de login.
+  - **Cores forçadas:** a dica e o erro da senha ficam com a mesma cor; o texto diz o erro (mesmo motivo do R4 da W2).
+  - **Sem rede, tocar numa tela ainda não visitada não avisa nada:** anterior à W8. Fica como pendência.
+- **Só o Matheus confere:** gerenciador de senhas real, leitor de tela real, celular e o "Voltar" com a página guardada pelo
+  navegador (itens M1 a M5 do `QA-W8.md` e do roteiro).
 
 ## Plano de corte
 

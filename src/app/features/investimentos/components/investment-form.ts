@@ -255,6 +255,11 @@ export class InvestmentForm {
     this.submitted.emit(payload);
   }
 
+  /** O que está nos campos agora. */
+  typed(): InvestmentFormValue {
+    return this.model();
+  }
+
   /** Mostra cada erro no seu campo e leva o foco ao primeiro. */
   showExternalErrors(errors: readonly InvestmentExternalError[]): void {
     if (errors.length === 0) return;

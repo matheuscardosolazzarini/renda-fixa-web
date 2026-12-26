@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../support/session';
 import { createAsset, createPosition, getAssets } from '../support/api';
 import { W4_DEPOSIT_DATE } from '../support/e2e-data';
 import { APP_URL } from '../support/servers';

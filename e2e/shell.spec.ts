@@ -1,4 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { test } from './support/sessao-simulada';
 import { APP_URL } from './support/servers';
 
 const MOBILE = { width: 390, height: 844 };

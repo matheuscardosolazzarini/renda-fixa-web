@@ -40,6 +40,7 @@ import { DetailSkeleton } from '../components/detail-skeleton';
 import { DetailToday } from '../components/detail-today';
 import { DetailQuery, InvestmentDetail } from '../data/investment-detail';
 import { consumeConfirmation } from '../data/confirmation';
+import { Session } from '../../../core/session/session';
 import { sortDeposits } from '../data/deposit-texts';
 import { pointOf, type ProjectionPoint } from '../data/projection-points';
 
@@ -91,7 +92,12 @@ export class InvestmentDetailPage {
   private readonly dateSelector = viewChild(RfReferenceDate);
 
   protected readonly detail = inject(InvestmentDetail);
-  protected readonly confirmation = consumeConfirmation(this.router, inject(Location));
+  protected readonly confirmation = consumeConfirmation(
+    this.router,
+    inject(Location),
+    undefined,
+    inject(Session).user()?.id ?? null,
+  );
 
   /** O `:id` da rota, ligado pelo `withComponentInputBinding()`. */
   readonly id = input.required<string>();

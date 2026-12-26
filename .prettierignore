@@ -5,6 +5,7 @@ README.md
 openapi/
 package-lock.json
 src/app/api/schema.ts
+src/app/api/auth-schema.ts
 dist/
 coverage/
 storybook-static/

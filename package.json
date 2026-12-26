@@ -37,7 +37,9 @@
     "test:e2e": "playwright test --project=chromium --project=firefox-componentes",
     "e2e:full": "npm run build && npm run build-storybook && npm run test:e2e",
     "e2e:api": "node scripts/e2e-api.mjs",
-    "e2e:rnf05": "node scripts/e2e-api.mjs --rnf05"
+    "e2e:rnf05": "node scripts/e2e-api.mjs --rnf05",
+    "dev:stack": "node scripts/dev-stack.mjs",
+    "dev:stack:down": "node scripts/dev-stack.mjs down"
   },
   "lint-staged": {
     "*.{ts,html}": [

@@ -1,5 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { newAccountHeaders } from '../support/conta-de-teste';
 import { rawRequest } from '../support/raw-http';
+import { test } from '../support/csp';
 
 // Projeto `imagem` (T-343, D-15): o Nginx só repassa para a API o pedido que vem do próprio app. O navegador diz de onde
 // ele veio no `Sec-Fetch-Site`; quem não é navegador não manda o cabeçalho e continua passando.
@@ -47,18 +49,26 @@ for (const site of ['same-origin', 'none', undefined]) {
   test(`T-343 com Sec-Fetch-Site ${site ?? 'ausente'}, GET e POST chegam à API`, async () => {
     // Arrange
     const fetchSite = site === undefined ? {} : { 'Sec-Fetch-Site': site };
-
-    // Act
-    const read = await rawRequest({ path: '/api/Assets', headers: fetchSite });
-    const health = await rawRequest({ path: '/health', headers: fetchSite });
-    const write = await rawRequest({
+    const account = await newAccountHeaders();
+    const post = {
       method: 'POST',
       path: '/api/Assets',
       headers: { 'Content-Type': 'application/json', ...fetchSite },
       body: '{',
-    });
+    };
 
-    // Assert: o corpo inválido é recusado pela API, com o envelope dela.
+    // Act
+    const anonymousRead = await rawRequest({ path: '/api/Assets', headers: fetchSite });
+    const anonymousWrite = await rawRequest(post);
+    const read = await rawRequest({ path: '/api/Assets', headers: { ...fetchSite, ...account } });
+    const health = await rawRequest({ path: '/health', headers: fetchSite });
+    const write = await rawRequest({ ...post, headers: { ...post.headers, ...account } });
+
+    // Assert: o 401 e a recusa do corpo inválido vêm da API, com o envelope dela.
+    for (const anonymous of [anonymousRead, anonymousWrite]) {
+      expect(anonymous.status).toBe(401);
+      expect(JSON.parse(anonymous.body)).toMatchObject({ statusCode: 401, success: false });
+    }
     expect(read.status).toBe(200);
     expect(health.body).toBe('Healthy');
     expect(write.status).toBe(400);

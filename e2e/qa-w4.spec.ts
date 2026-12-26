@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { test } from './support/fonte-do-navegador';
 import { overflow } from './support/fonte';
 import { APP_URL } from './support/servers';
+import { isAuthRequest } from './support/sessao-simulada';
 import { openStory, settle } from './support/storybook';
 
 // Correções do QA exploratório da W4 (docs/QA-W4.md, seção 3), medidas no navegador. Sem API: as respostas são
@@ -31,6 +32,7 @@ function asset(overrides: Record<string, unknown> = {}): Record<string, unknown>
 /** Responde `/api` com o que o teste pede; o que ele não pede volta `null` (200). */
 async function mockApi(page: Page, answer: (pathname: string) => unknown, delayMs = 0): Promise<void> {
   await page.route('**/api/**', async (route) => {
+    if (isAuthRequest(route)) return route.fallback();
     const { pathname } = new URL(route.request().url());
     if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
     await route.fulfill({ contentType: 'application/json', body: envelope(answer(pathname)) });
@@ -170,6 +172,7 @@ test.describe('QA-W4-03: F5 e Voltar na falha parcial não trazem o cadastro vaz
     });
     let assetPosts = 0;
     await page.route('**/api/**', async (route) => {
+      if (isAuthRequest(route)) return route.fallback();
       const request = route.request();
       const { pathname } = new URL(request.url());
       if (request.method() === 'POST' && pathname === '/api/Assets') {

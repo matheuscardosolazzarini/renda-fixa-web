@@ -19,7 +19,7 @@ export class PresentationSteps {
     {
       number: '01',
       title: 'Cadastre o que você tem',
-      text: 'O tipo, quanto rende e quando vence. Está no extrato do seu banco ou corretora.',
+      text: 'Você cria uma conta com e-mail e senha. O tipo, quanto rende e o vencimento estão no extrato do seu banco ou corretora.',
     },
     {
       number: '02',

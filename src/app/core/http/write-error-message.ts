@@ -15,6 +15,19 @@ const NO_RESPONSE_MESSAGES: Record<WriteOperation, string> = {
   'partial-deposit': DEPOSIT_NO_RESPONSE_MESSAGE,
 };
 
+const NOTHING_SAVED_MESSAGE =
+  'Não conseguimos confirmar o seu acesso agora. Nada foi salvo: espere um pouco e tente de novo.';
+
+const ACCESS_MESSAGES: Record<WriteOperation, string> = {
+  'create-investment': NOTHING_SAVED_MESSAGE,
+  'edit-investment': NOTHING_SAVED_MESSAGE,
+  'delete-investment':
+    'Não conseguimos confirmar o seu acesso agora. O investimento não foi excluído: espere um pouco e tente de novo.',
+  'create-deposit': NOTHING_SAVED_MESSAGE,
+  // Como causa da falha parcial, em que o investimento já foi salvo.
+  'partial-deposit': 'Não conseguimos confirmar o seu acesso agora. Espere um pouco.',
+};
+
 const FORM_CONFLICT_MESSAGE =
   'Outra alteração neste investimento chegou ao mesmo tempo. O que você digitou continua aqui: tente de novo.';
 const DELETE_CONFLICT_MESSAGE =
@@ -32,8 +45,13 @@ export function writeErrorMessage(error: ApiError, operation: WriteOperation): s
     return NO_RESPONSE_MESSAGES[operation];
   }
 
+  if (error.access) {
+    return ACCESS_MESSAGES[operation];
+  }
+
   switch (error.status) {
     case 400:
+    case 503:
       return error.message;
     case 404:
       return NOT_FOUND_MESSAGE;

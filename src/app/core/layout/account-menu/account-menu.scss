@@ -1,0 +1,27 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+// Abaixo do botão, alinhado à direita dele, que é a margem da página (DESIGN.md, seção 10.2).
+.rf-account__panel {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-2));
+  inset-inline-end: 0;
+  z-index: calc(var(--z-nav) + 1);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  inline-size: var(--account-panel-width);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background-color: var(--color-surface);
+}
+
+// O e-mail inteiro, quebrando onde precisar.
+.rf-account__email {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

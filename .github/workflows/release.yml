@@ -117,8 +117,8 @@ jobs:
     name: Smoke da imagem publicada
     needs: publicar
     runs-on: ubuntu-latest
-    # A stack completa, com o servidor falso do SGS no lugar do Banco Central (L-06), e as três jornadas levam alguns
-    # minutos.
+    # A stack completa, com o login e o servidor falso do SGS no lugar do Banco Central (L-06), as três jornadas e o limite
+    # de login levam alguns minutos.
     timeout-minutes: 45
     permissions:
       contents: read
@@ -142,10 +142,10 @@ jobs:
         run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
 
       # Baixa tudo do registro antes de sair dele: o `npm ci` e os testes rodam sem credencial nenhuma no runner.
-      - name: Baixar a imagem pelo digest e as imagens da API
+      - name: Baixar a imagem pelo digest e as da API e do login
         env:
           RENDE_WEB_IMAGE: ${{ env.IMAGE }}@${{ needs.publicar.outputs.digest }}
-        run: docker compose -f docker-compose.yml -p rende-smoke pull web migrator api
+        run: docker compose -f docker-compose.yml -p rende-smoke pull web migrator api auth-migrator auth
 
       - name: Sair do GHCR
         if: always()

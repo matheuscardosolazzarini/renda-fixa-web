@@ -43,3 +43,41 @@ describe('consumeConfirmation', () => {
     expect(replaceState).not.toHaveBeenCalled();
   });
 });
+
+describe('confirmação de outra conta (T-378)', () => {
+  function setUp(): { router: Router; location: Location; replaceState: ReturnType<typeof vi.fn> } {
+    const replaceState = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: Location, useValue: { path: () => '/investimentos', replaceState } }],
+    });
+    return { router: TestBed.inject(Router), location: TestBed.inject(Location), replaceState };
+  }
+
+  it('mostra a da conta que está na tela', () => {
+    // Arrange
+    const { router, location } = setUp();
+
+    // Act
+    const result = consumeConfirmation(router, location, { confirmation: 'Salvo.', accountId: 'conta-a' }, 'conta-a');
+
+    // Assert
+    expect(result).toBe('Salvo.');
+  });
+
+  it.each(['conta-b', null])('a de outra conta (%s) não aparece e é apagada do histórico', (accountId) => {
+    // Arrange
+    const { router, location, replaceState } = setUp();
+
+    // Act
+    const result = consumeConfirmation(
+      router,
+      location,
+      { confirmation: 'O investimento CDB da conta A foi excluído.', accountId: 'conta-a', navigationId: 2 },
+      accountId,
+    );
+
+    // Assert
+    expect(result).toBeNull();
+    expect(replaceState).toHaveBeenCalledWith('/investimentos', '', { accountId: 'conta-a', navigationId: 2 });
+  });
+});

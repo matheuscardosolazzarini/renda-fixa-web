@@ -1,4 +1,5 @@
 import { request as httpRequest, type IncomingHttpHeaders, type OutgoingHttpHeaders } from 'node:http';
+import { gunzipSync } from 'node:zlib';
 import { APP_URL } from './servers';
 
 export interface RawAnswer {
@@ -16,7 +17,7 @@ export interface RawRequest {
 
 /**
  * Pede o caminho exatamente como veio, com o `Host` dado, sem seguir redirecionamento: um cliente que normaliza a URL
- * mandaria outra coisa. Sem `host`, vai o de `RENDE_APP_URL`.
+ * mandaria outra coisa. Sem `host`, vai o de `RENDE_APP_URL`. Um corpo que venha com gzip é aberto.
  */
 export function rawGet(path: string, host?: string): Promise<RawAnswer> {
   return rawRequest({ path, headers: host === undefined ? {} : { Host: host } });
@@ -30,10 +31,12 @@ export function rawRequest({ method = 'GET', path, headers = {}, body }: RawRequ
       const chunks: Buffer[] = [];
       response.on('data', (chunk: Buffer) => chunks.push(chunk));
       response.on('end', () => {
+        const raw = Buffer.concat(chunks);
+        const gzipped = response.headers['content-encoding'] === 'gzip' && raw.length > 0;
         resolve({
           status: response.statusCode ?? 0,
           headers: response.headers,
-          body: Buffer.concat(chunks).toString('utf8'),
+          body: (gzipped ? gunzipSync(raw) : raw).toString('utf8'),
         });
       });
     });

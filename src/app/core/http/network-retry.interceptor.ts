@@ -1,5 +1,6 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { filter, retry, throwError, timeout, timer } from 'rxjs';
+import { SESSION_REQUEST } from './session-request';
 
 const API_PREFIX = '/api/';
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -13,14 +14,14 @@ function isTransientFailure(error: unknown): boolean {
 
 /**
  * Repete `GET` de `/api/` que falham por rede (status 0) ou por proxy fora do ar (502, 503, 504), até 2 vezes, e limita
- * cada requisição a 15 s. Nunca repete 4xx, 500, escrita nem o tempo esgotado.
+ * cada requisição a 15 s. Nunca repete 4xx, 500, escrita nem o tempo esgotado. Os pedidos da sessão passam direto.
  *
  * Fica **depois** do `apiEnvelopeInterceptor` na lista: assim é interno a ele, vê o `HttpErrorResponse` bruto, e o
  * `catchError` do envelope converte tudo em `ApiError`, inclusive o `TimeoutError`. O `timeout` envolve as repetições,
  * então 15 s é o pior caso de espera da chamada inteira.
  */
 export const networkRetryInterceptor: HttpInterceptorFn = (req, next) => {
-  if (!req.url.startsWith(API_PREFIX)) {
+  if (!req.url.startsWith(API_PREFIX) || req.context.get(SESSION_REQUEST)) {
     return next(req);
   }
 

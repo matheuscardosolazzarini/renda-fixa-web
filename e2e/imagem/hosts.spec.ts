@@ -1,6 +1,8 @@
-import { expect, test } from '@playwright/test';
-import { rawGet } from '../support/raw-http';
+import { expect } from '@playwright/test';
+import { newAccountHeaders } from '../support/conta-de-teste';
+import { rawGet, rawRequest } from '../support/raw-http';
 import { APP_URL } from '../support/servers';
+import { test } from '../support/csp';
 
 // Projeto `imagem` (T-337, F17 da API): o Nginx só atende os nomes de `RENDE_ALLOWED_HOSTS`, em qualquer porta. O smoke
 // sobe a stack sem a variável, então aqui vale o padrão.
@@ -9,16 +11,22 @@ const APP_ROOT = '<rf-root';
 
 for (const host of ['localhost', 'localhost:8090', '127.0.0.1:9000', '[::1]', '[::1]:8090']) {
   test(`T-337 aceita o Host ${host}: entrega o app e chama a API`, async () => {
+    // Arrange
+    const account = await newAccountHeaders();
+
     // Act
-    const [app, api, health] = await Promise.all([
+    const [app, anonymous, api, health] = await Promise.all([
       rawGet('/', host),
       rawGet('/api/Assets', host),
+      rawRequest({ path: '/api/Assets', headers: { Host: host, ...account } }),
       rawGet('/health', host),
     ]);
 
     // Assert
     expect(app.status).toBe(200);
     expect(app.body).toContain(APP_ROOT);
+    expect(anonymous.status).toBe(401);
+    expect(JSON.parse(anonymous.body)).toMatchObject({ statusCode: 401, success: false });
     expect(api.status).toBe(200);
     expect(JSON.parse(api.body)).toMatchObject({ statusCode: 200, success: true });
     expect(health.status).toBe(200);

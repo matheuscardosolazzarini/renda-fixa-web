@@ -276,7 +276,10 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 - **CA-39.** Dada a troca de conta, então nenhum dado, confirmação ou resposta atrasada da anterior aparece, em nenhuma aba.
 - **CA-40.** Dado um formulário preenchido quando a sessão termina, então a pessoa é avisada e, entrando com a mesma conta em até 30
   minutos, o encontra como deixou. Se foi descartado pelo prazo, ou porque outra aba saiu ou trocou de conta, a tela diz. Se havia um envio sem
-  resposta, a tela pede para conferir antes de salvar de novo. Quem entra com outra conta na mesma aba não fica sabendo do formulário.
+  resposta, a tela pede para conferir antes de salvar de novo, com um link que abre a lista certa em outra aba, e o formulário
+  continua como estava. Se o cadastro parou depois de salvar o investimento, a tela de entrada diz que ele foi salvo e o que
+  houve com o depósito, também no prazo vencido e na saída. Quem entra com outra conta na mesma aba não fica sabendo do
+  formulário. (Link e aviso do investimento salvo: decisões do Matheus de 26/12/2026.)
 - **CA-41.** Dado um gerenciador de senhas, então ele preenche as duas telas e oferece guardar a senha nova; colar funciona.
 
 ### Em todas as telas

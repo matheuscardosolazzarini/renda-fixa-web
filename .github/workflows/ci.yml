@@ -112,8 +112,8 @@ jobs:
       - name: Verificar tipos
         run: npm run typecheck
 
-      # Confere se o schema.ts gerado ainda bate com o snapshot do contrato da API. Se a API mudou
-      # e o front não foi regenerado, o build passaria; este passo falha antes.
+      # Confere se o schema.ts e o auth-schema.ts gerados ainda batem com os snapshots dos contratos da API e do login. Se um
+      # snapshot mudou e os tipos não foram gerados de novo, o build passaria; este passo falha antes.
       - name: Conferir tipos do contrato
         run: npm run api:types:check
 
@@ -205,8 +205,8 @@ jobs:
         run: npx playwright install --with-deps chromium firefox
 
       # A imagem da entrega, testada já no PR: um Dockerfile ou um Nginx quebrado não chega à main. Sem as três jornadas
-      # (`--http`), que o release.yml roda contra a imagem publicada. Vem antes dos outros testes: se o `docker build`
-      # falhar, não há relatório de um passo que passou para ser publicado no lugar.
+      # (`--http`), que o release.yml roda contra a imagem publicada, mas com o limite de login pelo Nginx. Vem antes dos
+      # outros testes: se o `docker build` falhar, não há relatório de um passo que passou para ser publicado no lugar.
       - name: Construir a imagem
         run: docker build --tag rende-web:ci .
 
@@ -219,11 +219,11 @@ jobs:
       - name: Testes ponta a ponta sem API
         run: npm run test:e2e
 
-      # Sobe a stack do `e2e/compose.yml` (PostgreSQL e a API pela tag do SHA, no GHCR público), roda os projetos com a
-      # API (`api-pronta`, `api-vazia`, `api-dados`, `chromium-api` e `firefox`) e derruba a stack com `down -v` no fim,
-      # com ou sem falha (`scripts/e2e-api.mjs`). O CDI e o IPCA vêm de um servidor falso do SGS (`e2e/compose.sgs.yml`),
-      # e não do Banco Central (L-06). O projeto `rnf-05` (medição) fica fora do CI. A imagem é a do SHA fixo,
-      # para o PR ser reproduzível; o workflow `e2e-latest.yml` (semanal) roda o mesmo teste com a `latest` (D-13).
+      # Sobe a stack do `e2e/compose.yml` (os dois PostgreSQL, a API e o login pela tag do SHA, no GHCR público, e o Nginx do
+      # repositório com o build), roda os projetos com a API (os da carteira, as escritas e os de conta) e derruba a stack
+      # com `down -v` no fim, com ou sem falha (`scripts/e2e-api.mjs`). O CDI e o IPCA vêm de um servidor falso do SGS
+      # (`e2e/compose.sgs.yml`), e não do Banco Central (L-06). O projeto `rnf-05` (medição) fica fora do CI. As imagens são
+      # as dos SHAs fixos, para o PR ser reproduzível; o `e2e-latest.yml` (semanal) roda o mesmo teste com a `latest` (D-13).
       - name: Testes ponta a ponta com a API
         run: npm run e2e:api
 

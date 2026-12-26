@@ -29,6 +29,8 @@ export class RouteFocus {
   private started = false;
   private previousPath: string | null = null;
   private transition: TrackedTransition | null = null;
+  /** A porta da sessão ainda não tinha desenhado o `<h1>` quando o foco chegou. */
+  private missed = false;
 
   /** Começa a ouvir a navegação. Chamado pelo shell; chamar de novo não faz nada. */
   start(): void {
@@ -46,10 +48,24 @@ export class RouteFocus {
     this.transition = transition;
   }
 
+  /** A tela voltou sem navegação (a porta da sessão): o foco vai ao `<h1>` dela. */
+  focusAfterReturn(): void {
+    this.focusHeadingWhenReady(null);
+  }
+
+  /** O `<h1>` que faltava chegou: o foco da navegação é dado agora. */
+  claimMissedHeading(): void {
+    if (this.missed) {
+      this.missed = false;
+      this.focusHeading();
+    }
+  }
+
   private onRouterEvent(event: Event): void {
     if (!(event instanceof NavigationEnd)) {
       return;
     }
+    this.missed = false;
     const path = pathOf(event.urlAfterRedirects);
     const transition = this.transition;
     this.transition = null;
@@ -81,7 +97,9 @@ export class RouteFocus {
   private focusHeading(): void {
     const heading = this.document.querySelector<HTMLElement>('main h1');
     if (!heading) {
-      if (isDevMode()) {
+      if (this.document.querySelector('main[data-rf-gated]') !== null) {
+        this.missed = true;
+      } else if (isDevMode()) {
         console.warn('RouteFocus: a página nova não tem <h1> dentro do <main>; o foco não foi movido.');
       }
       return;

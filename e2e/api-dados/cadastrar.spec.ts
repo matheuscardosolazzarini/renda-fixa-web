@@ -1,9 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../support/session';
 import { createAsset, createPosition, getAssetProjection, getAssets, getSummary } from '../support/api';
-import { E2E_PREFIX, FIXED_DATE, SEED_ASSETS } from '../support/e2e-data';
+import { E2E_PREFIX, FIXED_DATE, J01_SEED, SEED_ASSETS } from '../support/e2e-data';
 
 // Projeto `api-dados` (P11): cadastra pela API, pelo servidor do app, os dados `E2E-` da W3 que os testes seguintes leem.
 // Roda depois do J-01 e uma vez por stack; a stack é descartada no fim (`down -v`), então os dados nunca se acumulam.
+// Desde a W8 eles são da conta A. O J-01 passou a criar a própria conta, então o investimento dele também é cadastrado aqui,
+// igual: a carteira que os testes seguintes leem não mudou, e o depósito posterior à data fixa continua de fora dela.
 
 test.describe.configure({ mode: 'serial' });
 
@@ -19,7 +22,7 @@ test('cadastra um CDB, uma LCI, um Tesouro IPCA+ e um CDB de sete dígitos com o
   ).toEqual([]);
 
   // Act
-  for (const seed of SEED_ASSETS) {
+  for (const seed of [J01_SEED, ...SEED_ASSETS]) {
     const { deposits, ...asset } = seed;
     const created = await createAsset(request, asset);
     for (const deposit of deposits) {
@@ -27,7 +30,7 @@ test('cadastra um CDB, uma LCI, um Tesouro IPCA+ e um CDB de sete dígitos com o
     }
   }
 
-  // Assert: J-01 já cadastrou outro E2E-. Comparamos só os itens da W3 e os depósitos deles na data fixa.
+  // Assert: há outro E2E-, o do J-01. Comparamos só os itens da W3 e os depósitos deles na data fixa.
   const assets = await getAssets(request);
   const seedNames = new Set(SEED_ASSETS.map((seed) => seed.name));
   const seedAssets = assets.filter((asset) => seedNames.has(asset.name));

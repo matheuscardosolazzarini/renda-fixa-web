@@ -27,7 +27,7 @@ Front-end em Angular 22 da renda-fixa-api. Leia antes de qualquer tarefa:
 ## Convenções
 
 - Standalone, zoneless, OnPush, signals. `input()`, `output()`, `computed()`, `inject()`. Control flow `@if`, `@for`.
-- Sem `any`. Tipos do contrato só de `src/app/api/schema.ts`, gerado (não editar à mão).
+- Sem `any`. Tipos do contrato só de `src/app/api/`, gerados (não editar à mão).
 - Nenhum cálculo financeiro no front. Datas `DateOnly` ficam string, nunca `new Date()` (D-07).
 - Componentes visuais só do nosso design system em `shared/ui`. Nada de Angular Material, PrimeNG ou similar (D-10).
 - Estilo em SCSS com BEM, valores sempre dos tokens (nunca cor ou medida solta). Stylelint precisa passar (D-10).

@@ -96,8 +96,23 @@ const topo = () => config().replace(/^(?:server|map) [\s\S]*?^\}/gm, '');
 const locations = () =>
   [...config().matchAll(/^ {4}location (.*) \{\r?\n([\s\S]*?)^ {4}\}/gm)].map(([, path, body]) => ({ path, body }));
 
+// A política exata da W8 (P8), com o nonce no lugar do `<N>`. O nonce é o `$request_id`: um por resposta.
+const POLITICA = [
+  "default-src 'none'",
+  "script-src 'self' 'nonce-$request_id'",
+  "style-src 'self' 'nonce-$request_id'",
+  "font-src 'self'",
+  "img-src 'self'",
+  "connect-src 'self'",
+  "base-uri 'self'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+  "require-trusted-types-for 'script'",
+  'trusted-types angular angular#bundler angular#components',
+].join('; ');
+
 const CABECALHOS_DE_SEGURANCA = [
-  'Content-Security-Policy "frame-ancestors \'none\'"',
+  `Content-Security-Policy "${POLITICA}"`,
   'X-Frame-Options DENY',
   'X-Content-Type-Options nosniff',
   'Referrer-Policy same-origin',
@@ -120,7 +135,7 @@ describe('cabeçalhos de segurança do Nginx (T-342)', () => {
   });
 });
 
-describe('pedidos de outro site para a API (T-343)', () => {
+describe('pedidos de outro site para a API e o login (T-343)', () => {
   it('só cross-site e same-site são recusados; sem o cabeçalho, o pedido passa', () => {
     const map = /^map \$http_sec_fetch_site \$rende_outro_site \{\r?\n([\s\S]*?)^\}/m.exec(config());
 
@@ -134,15 +149,55 @@ describe('pedidos de outro site para a API (T-343)', () => {
     );
   });
 
-  it('todo location que repassa para a API recusa antes do proxy_pass', () => {
-    const daApi = locations().filter(({ body }) => body.includes('proxy_pass'));
+  it('todo location que repassa recusa outro site e caminho disfarçado antes do proxy_pass', () => {
+    const comProxy = locations().filter(({ body }) => body.includes('proxy_pass'));
 
     assert.deepEqual(
-      daApi.map(({ path }) => path),
-      ['= /api', '^~ /api/', '= /health'],
+      comProxy.map(({ path }) => path),
+      ['= /api/auth', '^~ /api/auth/', '= /api', '^~ /api/', '= /health'],
     );
-    for (const { path, body } of daApi) {
-      assert.match(body, /^\s*if \(\$rende_outro_site\) \{\s*return 403;\s*\}\s*proxy_pass /, path);
+    for (const { path, body } of comProxy) {
+      assert.match(
+        body,
+        /^\s*if \(\$rende_outro_site\) \{\s*return 403;\s*\}\s*if \(\$rende_caminho_disfarcado\) \{\s*return 400;\s*\}\s*proxy_pass /,
+        path,
+      );
     }
+  });
+});
+
+// W8, P8: o `index.html` leva um marcador, e o Nginx põe nele o mesmo nonce do cabeçalho daquela resposta.
+describe('nonce da Content-Security-Policy no index.html (T-421, T-422)', () => {
+  const app = () => locations().find(({ path }) => path === '/' && config().includes('try_files $uri /index.html'));
+  const rotas = () => locations().filter(({ body }) => body.includes('try_files $uri /index.html'));
+
+  it('o src/index.html leva o marcador no elemento raiz', () => {
+    const html = readFileSync(join(ROOT, 'src', 'index.html'), 'utf8');
+
+    assert.match(html, /<rf-root ngCspNonce="__CSP_NONCE__"><\/rf-root>/);
+  });
+
+  it('o location das rotas troca todas as ocorrências do marcador pelo $request_id', () => {
+    assert.ok(app());
+    assert.equal(rotas().length, 1);
+    const [{ body }] = rotas();
+
+    assert.match(body, /^\s*sub_filter '?__CSP_NONCE__'? \$request_id;/m);
+    assert.match(body, /^\s*sub_filter_once off;/m);
+  });
+
+  // Um 304 entregaria o cabeçalho novo para o HTML antigo, guardado no navegador com o nonce da visita anterior.
+  it('o HTML não responde 304: sem ETag e sem comparar o If-Modified-Since', () => {
+    const [{ body }] = rotas();
+
+    assert.match(body, /^\s*etag off;/m);
+    assert.match(body, /^\s*if_modified_since off;/m);
+    assert.doesNotMatch(body, /sub_filter_last_modified/);
+  });
+
+  // O `sub_filter` não troca nada numa resposta que já venha comprimida do disco.
+  it('nada entrega HTML comprimido do disco', () => {
+    assert.doesNotMatch(config(), /gzip_static/);
+    assert.doesNotMatch(readFileSync(join(ROOT, 'nginx', 'nginx.conf'), 'utf8'), /^\s*gzip_static/m);
   });
 });

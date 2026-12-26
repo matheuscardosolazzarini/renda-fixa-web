@@ -25,6 +25,10 @@ export class AboutArchitecture {
       { title: 'PostgreSQL 16', text: 'EF Core e migrations' },
     ],
     [
+      { title: 'Login .NET 10', text: 'contas, sessão e o token que a API confere' },
+      { title: 'PostgreSQL 16', text: 'banco só das contas' },
+    ],
+    [
       { title: 'Banco Central (SGS)', text: 'CDI e IPCA importados sozinhos' },
       { title: 'Importação diária', text: 'retry e resiliência HTTP' },
     ],

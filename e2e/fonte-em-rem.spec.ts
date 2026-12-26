@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './support/sessao-simulada';
 import { fontSize, overflow, useBrowserFont200 } from './support/fonte';
 import { APP_URL } from './support/servers';
 import { openStory, setStoryArgs, settle } from './support/storybook';

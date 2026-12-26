@@ -26,8 +26,30 @@ export interface paths {
                         "text/json": components["schemas"]["AssetResponseIEnumerableApiResponse"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssetResponseIEnumerableApiResponse"];
+                        "application/json": components["schemas"]["AssetResponseIEnumerableApiResponse"];
+                        "text/json": components["schemas"]["AssetResponseIEnumerableApiResponse"];
+                    };
+                };
                 /** @description Too Many Requests */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssetResponseIEnumerableApiResponse"];
+                        "application/json": components["schemas"]["AssetResponseIEnumerableApiResponse"];
+                        "text/json": components["schemas"]["AssetResponseIEnumerableApiResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -77,8 +99,30 @@ export interface paths {
                         "text/json": components["schemas"]["AssetResponseApiResponse"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssetResponseApiResponse"];
+                        "application/json": components["schemas"]["AssetResponseApiResponse"];
+                        "text/json": components["schemas"]["AssetResponseApiResponse"];
+                    };
+                };
                 /** @description Too Many Requests */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssetResponseApiResponse"];
+                        "application/json": components["schemas"]["AssetResponseApiResponse"];
+                        "text/json": components["schemas"]["AssetResponseApiResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -125,6 +169,17 @@ export interface paths {
                         "text/json": components["schemas"]["AssetResponseApiResponse"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssetResponseApiResponse"];
+                        "application/json": components["schemas"]["AssetResponseApiResponse"];
+                        "text/json": components["schemas"]["AssetResponseApiResponse"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -138,6 +193,17 @@ export interface paths {
                 };
                 /** @description Too Many Requests */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssetResponseApiResponse"];
+                        "application/json": components["schemas"]["AssetResponseApiResponse"];
+                        "text/json": components["schemas"]["AssetResponseApiResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -188,6 +254,17 @@ export interface paths {
                         "text/json": components["schemas"]["AssetResponseApiResponse"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssetResponseApiResponse"];
+                        "application/json": components["schemas"]["AssetResponseApiResponse"];
+                        "text/json": components["schemas"]["AssetResponseApiResponse"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -212,6 +289,17 @@ export interface paths {
                 };
                 /** @description Too Many Requests */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssetResponseApiResponse"];
+                        "application/json": components["schemas"]["AssetResponseApiResponse"];
+                        "text/json": components["schemas"]["AssetResponseApiResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -257,6 +345,17 @@ export interface paths {
                         "text/json": components["schemas"]["ObjectApiResponse"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ObjectApiResponse"];
+                        "application/json": components["schemas"]["ObjectApiResponse"];
+                        "text/json": components["schemas"]["ObjectApiResponse"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -281,6 +380,17 @@ export interface paths {
                 };
                 /** @description Too Many Requests */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ObjectApiResponse"];
+                        "application/json": components["schemas"]["ObjectApiResponse"];
+                        "text/json": components["schemas"]["ObjectApiResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -339,6 +449,17 @@ export interface paths {
                         "text/json": components["schemas"]["AssetProjectionResponseApiResponse"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssetProjectionResponseApiResponse"];
+                        "application/json": components["schemas"]["AssetProjectionResponseApiResponse"];
+                        "text/json": components["schemas"]["AssetProjectionResponseApiResponse"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -352,6 +473,17 @@ export interface paths {
                 };
                 /** @description Too Many Requests */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["AssetProjectionResponseApiResponse"];
+                        "application/json": components["schemas"]["AssetProjectionResponseApiResponse"];
+                        "text/json": components["schemas"]["AssetProjectionResponseApiResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -603,6 +735,17 @@ export interface paths {
                         "text/json": components["schemas"]["PortfolioSummaryResponseApiResponse"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PortfolioSummaryResponseApiResponse"];
+                        "application/json": components["schemas"]["PortfolioSummaryResponseApiResponse"];
+                        "text/json": components["schemas"]["PortfolioSummaryResponseApiResponse"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -616,6 +759,17 @@ export interface paths {
                 };
                 /** @description Too Many Requests */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PortfolioSummaryResponseApiResponse"];
+                        "application/json": components["schemas"]["PortfolioSummaryResponseApiResponse"];
+                        "text/json": components["schemas"]["PortfolioSummaryResponseApiResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -662,8 +816,30 @@ export interface paths {
                         "text/json": components["schemas"]["PositionResponseIEnumerableApiResponse"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PositionResponseIEnumerableApiResponse"];
+                        "application/json": components["schemas"]["PositionResponseIEnumerableApiResponse"];
+                        "text/json": components["schemas"]["PositionResponseIEnumerableApiResponse"];
+                    };
+                };
                 /** @description Too Many Requests */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PositionResponseIEnumerableApiResponse"];
+                        "application/json": components["schemas"]["PositionResponseIEnumerableApiResponse"];
+                        "text/json": components["schemas"]["PositionResponseIEnumerableApiResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -713,6 +889,17 @@ export interface paths {
                         "text/json": components["schemas"]["PositionResponseApiResponse"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PositionResponseApiResponse"];
+                        "application/json": components["schemas"]["PositionResponseApiResponse"];
+                        "text/json": components["schemas"]["PositionResponseApiResponse"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -737,6 +924,17 @@ export interface paths {
                 };
                 /** @description Too Many Requests */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PositionResponseApiResponse"];
+                        "application/json": components["schemas"]["PositionResponseApiResponse"];
+                        "text/json": components["schemas"]["PositionResponseApiResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -796,6 +994,17 @@ export interface paths {
                         "text/json": components["schemas"]["PositionProjectionResponseApiResponse"];
                     };
                 };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PositionProjectionResponseApiResponse"];
+                        "application/json": components["schemas"]["PositionProjectionResponseApiResponse"];
+                        "text/json": components["schemas"]["PositionProjectionResponseApiResponse"];
+                    };
+                };
                 /** @description Not Found */
                 404: {
                     headers: {
@@ -809,6 +1018,17 @@ export interface paths {
                 };
                 /** @description Too Many Requests */
                 429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PositionProjectionResponseApiResponse"];
+                        "application/json": components["schemas"]["PositionProjectionResponseApiResponse"];
+                        "text/json": components["schemas"]["PositionProjectionResponseApiResponse"];
+                    };
+                };
+                /** @description Service Unavailable */
+                503: {
                     headers: {
                         [name: string]: unknown;
                     };

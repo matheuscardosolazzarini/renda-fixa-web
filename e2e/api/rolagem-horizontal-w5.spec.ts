@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { CDB_NAME, FIXED_DATE, TESOURO_NAME } from '../support/e2e-data';
 import { fontSize } from '../support/fonte';
-import { test } from '../support/fonte-do-navegador';
+import { apiTest as test } from '../support/fonte-do-navegador';
 import { todayInSaoPaulo, yearOf } from '../support/indices';
 import { findAsset } from '../support/navegacao';
 import { expectNoHorizontalScrollAt, expectNoHorizontalScrollAtAllWidths, WIDTHS } from '../support/rolagem';

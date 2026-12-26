@@ -1,9 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { ACCOUNT_A, signInContext, test } from '../support/session';
 import { expectNoViolations } from '../support/axe';
 import { CDB_NAME, FIXED_DATE, TESOURO_NAME } from '../support/e2e-data';
 import { todayInSaoPaulo, yearOf } from '../support/indices';
 import { findAsset } from '../support/navegacao';
 import { APP_URL } from '../support/servers';
+import { isAuthRequest } from '../support/sessao-simulada';
 
 // T-307: o axe (WCAG 2.2 A e AA) em cada tela da W5, nos dois temas e em 1280 e 390 px, com a API de verdade: a tela de CDI
 // e inflação (dados, tabelas abertas, formulário com erro, vazio, erro 400 e sem resposta), o Detalhe com o gráfico de
@@ -104,8 +106,11 @@ for (const colorScheme of ['dark', 'light'] as const) {
         // Arrange
         test.setTimeout(60_000);
         const context = await browser.newContext({ colorScheme, viewport: size });
+        await signInContext(context, ACCOUNT_A);
         const page = await context.newPage();
-        await page.route('**/api/**', (route) => route.abort('connectionrefused'));
+        await page.route('**/api/**', (route) =>
+          isAuthRequest(route) ? route.fallback() : route.abort('connectionrefused'),
+        );
 
         try {
           // Act: o interceptor repete duas vezes antes de desistir (cerca de 2 s)

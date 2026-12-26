@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, Injectable } from '@angular/core';
 import { DIALOG_DATA, Dialog, DialogConfig, DialogRef } from '@angular/cdk/dialog';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, map } from 'rxjs';
 import { RfButton } from '../rf-button/rf-button';
+import { RF_CONFIRM_DISMISS } from './rf-confirm-dismiss';
 
 export interface RfConfirmOptions {
   readonly title: string;
@@ -40,6 +42,14 @@ export class RfConfirmDialog {
 export class RfConfirm {
   private readonly dialog = inject(Dialog);
   private nextDialogId = 0;
+
+  constructor() {
+    inject(RF_CONFIRM_DISMISS, { optional: true })
+      ?.pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        this.dialog.closeAll();
+      });
+  }
 
   open(options: RfConfirmOptions): Observable<boolean> {
     const id = ++this.nextDialogId;
