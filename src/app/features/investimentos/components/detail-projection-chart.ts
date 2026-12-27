@@ -1,8 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, ElementRef, input, output, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { estimatedNotice, TREASURY_NOTE } from '../../../core/portfolio/portfolio-notices';
-import { RfCurrencyPipe } from '../../../shared/format/rf-currency.pipe';
+import { AMOUNTS_HIDDEN } from '../../../shared/format/amounts-hidden';
 import { RfDateOnlyPipe } from '../../../shared/format/rf-date-only.pipe';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
+import { RfMoney } from '../../../shared/ui/rf-money/rf-money';
 import { RfNotice } from '../../../shared/ui/rf-notice/rf-notice';
 import { RfSkeleton } from '../../../shared/ui/rf-skeleton/rf-skeleton';
 import { RfTable } from '../../../shared/ui/rf-table/rf-table';
@@ -21,9 +31,8 @@ const RATE_LIMIT_MESSAGE = 'Muitas consultas em pouco tempo. Espere um minuto e 
 const DASHED_NOTE =
   'A parte tracejada supõe que o CDI e a inflação mais recentes se mantêm até o vencimento. É uma estimativa, não uma garantia.';
 
-const currency = new RfCurrencyPipe();
 const dateOnly = new RfDateOnlyPipe();
-const amounts = new Intl.ListFormat('pt-BR', { style: 'long', type: 'conjunction' });
+const list = new Intl.ListFormat('pt-BR', { style: 'long', type: 'conjunction' });
 
 interface Segment {
   x1: string;
@@ -47,15 +56,24 @@ interface TodayMark {
   /** A posição horizontal sem unidade, para o rótulo se ancorar nela. */
   at: number;
   label: string;
-  /** O valor, sem o "cerca de" nem o asterisco do Tesouro: o prefixo é texto comum e só o número é mono. */
-  value: string;
+  /** O valor, sem o "cerca de": o prefixo é texto comum e só o número é mono. */
+  value: number;
+  /** O asterisco do Tesouro, colado ao número. */
+  star: boolean;
   approximate: boolean;
+}
+
+/** Um valor de depósito e o que vem antes dele: ", depósitos de ", ", " ou " e ". */
+interface DepositPart {
+  lead: string;
+  amount: number;
 }
 
 interface Row {
   date: string;
-  /** "cerca de R$ 1.060,50" ou "R$ 1.060,50", sem o asterisco do Tesouro. */
-  value: string;
+  deposits: DepositPart[];
+  value: number;
+  approximate: boolean;
   star: boolean;
 }
 
@@ -63,7 +81,7 @@ interface Model {
   ariaLabel: string;
   firstText: string;
   lastText: string;
-  maturityValue: string;
+  maturityValue: number;
   maturityApproximate: boolean;
   segments: Segment[];
   markers: Marker[];
@@ -83,12 +101,28 @@ function isApproximate(point: ProjectionPoint): boolean {
   return point.projected || point.estimated;
 }
 
-function amountText(point: ProjectionPoint): string {
-  return `${isApproximate(point) ? 'cerca de ' : ''}${currency.transform(point.netAmount)}`;
+/**
+ * "depósitos de R$ 1.000,00 e R$ 800,00", em partes: cada valor é escrito pelo `rf-money`, que sabe se esconder. A lista é
+ * montada só com as posições, para as vírgulas e o "e" serem os do português.
+ */
+function depositParts(day: DepositDay): DepositPart[] {
+  const parts: DepositPart[] = [];
+  let lead = `, ${day.amounts.length === 1 ? 'depósito' : 'depósitos'} de `;
+  for (const part of list.formatToParts(day.amounts.map((_, index) => String(index)))) {
+    if (part.type === 'element') {
+      parts.push({ lead, amount: day.amounts[Number(part.value)] });
+      lead = '';
+    } else {
+      lead += part.value;
+    }
+  }
+  return parts;
 }
 
-function depositText(day: DepositDay): string {
-  return `${day.amounts.length === 1 ? 'depósito' : 'depósitos'} de ${amounts.format(day.amounts.map((amount) => currency.transform(amount)))}`;
+/** A data da linha e, se houve depósito nela, quanto entrou. */
+function rowDate(point: ProjectionPoint, depositDays: ReadonlyMap<string, DepositDay>): Pick<Row, 'date' | 'deposits'> {
+  const day = depositDays.get(point.date);
+  return { date: dateOnly.transform(point.date), deposits: day === undefined ? [] : depositParts(day) };
 }
 
 /**
@@ -103,7 +137,7 @@ function depositText(day: DepositDay): string {
  */
 @Component({
   selector: 'rf-detail-projection-chart',
-  imports: [RfButton, RfNotice, RfSkeleton, RfTable],
+  imports: [RfButton, RfMoney, RfNotice, RfSkeleton, RfTable],
   templateUrl: './detail-projection-chart.html',
   styleUrl: './detail-projection-chart.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -126,6 +160,7 @@ export class DetailProjectionChart {
   /** Pedido de "Tentar de novo" do gráfico. */
   readonly retry = output();
 
+  private readonly hidden = inject(AMOUNTS_HIDDEN);
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
 
   protected readonly baseNote = BASE_NOTE;
@@ -150,7 +185,8 @@ export class DetailProjectionChart {
     // O marcador de hoje só existe dentro do eixo: do primeiro depósito até antes do vencimento (T-296).
     const marked = today !== null && today.date >= first && today.date < maturity ? today : null;
     const merged = withToday(chart.points, today);
-    const placed = placePoints(merged, first, maturity);
+    const hidden = this.hidden();
+    const placed = placePoints(merged, first, maturity, hidden);
     const depositDays = new Map(deposits.map((day) => [day.date, day]));
     const treasury = this.treasury();
 
@@ -180,18 +216,19 @@ export class DetailProjectionChart {
     const star = (point: ProjectionPoint): boolean => treasury && point.date < maturity;
 
     return {
-      ariaLabel: `Gráfico de quanto você receberia ao longo do tempo, de ${dateOnly.transform(first)} ao vencimento em ${dateOnly.transform(maturity)}. Os valores estão em Ver em tabela, logo abaixo.`,
+      ariaLabel: `Gráfico de quanto você receberia ao longo do tempo, de ${dateOnly.transform(first)} ao vencimento em ${dateOnly.transform(maturity)}. Os valores estão ${hidden ? 'escondidos, também ' : ''}em Ver em tabela, logo abaixo.`,
       firstText: dateOnly.transform(first),
       lastText: dateOnly.transform(maturity),
-      maturityValue: currency.transform(placed[placed.length - 1].netAmount),
+      maturityValue: placed[placed.length - 1].netAmount,
       maturityApproximate: isApproximate(placed[placed.length - 1]),
       segments,
       markers,
       today: todayPlaced === undefined ? null : this.todayMark(todayPlaced, star(todayPlaced)),
       hasDeposit: markers.some((marker) => marker.deposit),
       rows: placed.map<Row>((point) => ({
-        date: this.rowDate(point, depositDays),
-        value: amountText(point),
+        ...rowDate(point, depositDays),
+        value: point.netAmount,
+        approximate: isApproximate(point),
         star: star(point),
       })),
       projected: merged.some((point) => point.projected),
@@ -218,14 +255,9 @@ export class DetailProjectionChart {
       y: percent(point.y),
       at: point.x,
       label,
-      value: `${currency.transform(point.netAmount)}${star ? '*' : ''}`,
+      value: point.netAmount,
+      star,
       approximate: isApproximate(point),
     };
-  }
-
-  private rowDate(point: ProjectionPoint, depositDays: ReadonlyMap<string, DepositDay>): string {
-    const day = depositDays.get(point.date);
-    const date = dateOnly.transform(point.date);
-    return day === undefined ? date : `${date}, ${depositText(day)}`;
   }
 }

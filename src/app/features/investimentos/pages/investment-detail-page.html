@@ -55,6 +55,7 @@
       }
     </rf-notice>
     } @case ('loading') {
+    <rf-hidden-amounts-note reserved />
     <rf-detail-skeleton />
     } @case ('empty') { @if (referenceDate() === null) {
     <div class="rf-detail__not-found">
@@ -63,10 +64,13 @@
     </div>
     } @else {
     <p class="rf-detail__empty">Nenhum depósito deste investimento até {{ referenceDate() | rfDateOnly }}.</p>
-    } @if (chartVisible()) {
+    } @if (chartVisible()) { @if (chart().status === 'ready') {
+    <rf-hidden-amounts-note />
+    }
     <ng-container *ngTemplateOutlet="chartSection" />
     } } @case ('data') { @let current = projection(); @let dateTexts = texts(); @let asset_ = asset(); @if (current &&
     dateTexts && asset_) {
+    <rf-hidden-amounts-note />
     <div class="rf-detail__cards">
       <rf-detail-today
         [projection]="current"

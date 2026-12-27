@@ -32,10 +32,6 @@
     flex-basis: 100%;
   }
 
-  .rf-investments__skeleton-filters {
-    min-block-size: calc(var(--space-10) * 2.3);
-  }
-
   .rf-investments__empty {
     padding-block: var(--space-8);
   }
@@ -81,13 +77,6 @@
   inline-size: min(100%, calc(var(--space-10) * 7));
 }
 
-.rf-investments__date-line {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-small);
-}
-
 .rf-investments__content {
   display: flex;
   flex-direction: column;
@@ -117,10 +106,15 @@
   }
 }
 
-// O lugar dos filtros (legenda e pílulas), que a tela real mostra antes da tabela: duas linhas no celular.
-.rf-investments__skeleton-filters {
-  min-block-size: calc(var(--space-10) * 1.1);
+// O lugar exato dos filtros (a legenda e as pílulas): a linha de valores escondidos e a tabela vêm logo abaixo e não podem
+// pular quando os dados chegam. Em 21,2rem de espaço as pílulas passam a duas linhas (medido).
+rf-skeleton.rf-investments__skeleton-filters {
+  block-size: calc(var(--line-box-small) + var(--space-3) + var(--touch-min));
   margin-block-end: var(--space-3);
+
+  @container rf-table (max-width: 21.2rem) {
+    margin-block-end: calc(var(--touch-min) + var(--space-5)); // o vão de sempre e mais uma linha de pílulas
+  }
 }
 
 .rf-investments__skeleton-row {
@@ -138,10 +132,6 @@
     min-block-size: calc(var(--space-10) * 4.6);
     border-radius: var(--radius-card);
   }
-}
-
-.rf-investments__filters {
-  display: block;
 }
 
 .rf-investments__empty,
@@ -216,9 +206,10 @@
   color: var(--color-negative);
 }
 
+.rf-investments__date-line,
 .rf-investments__treasury-note,
 .rf-investments__footnote {
-  margin: calc(var(--space-4) * -1) 0 0;
+  margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
@@ -236,4 +227,9 @@
 
 .rf-investments__title:focus:not(:focus-visible) {
   outline: none;
+}
+
+.rf-investments__treasury-note,
+.rf-investments__footnote {
+  margin-block-start: calc(var(--space-4) * -1);
 }

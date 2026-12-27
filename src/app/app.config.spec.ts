@@ -7,6 +7,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { appConfig } from './app.config';
 import { exampleAsset, successEnvelope } from './core/http/testing/envelopes';
+import { HiddenAmounts } from './core/preferences/hidden-amounts';
 import { Session } from './core/session/session';
 import { SESSION_LOCKS } from './core/session/session-lock';
 import { FakeLocks, USER_A } from './core/session/testing/session-fakes';
@@ -88,6 +89,19 @@ describe('appConfig', () => {
     ]);
     expect(session.status()).toBe('signed-out');
     vi.unstubAllGlobals();
+  });
+
+  it('T-447 lê a preferência "Esconder valores" no início do app, antes de alguém pedir um valor', () => {
+    // Arrange
+    const storage = (document.defaultView as Window).localStorage;
+    storage.setItem('rende-esconder-valores', '1');
+
+    // Act: o app nasce, e só depois a escolha some do navegador
+    TestBed.inject(Router);
+    storage.clear();
+
+    // Assert
+    expect(TestBed.inject(HiddenAmounts).hidden()).toBe(true);
   });
 
   it('registra os dados de locale pt-BR: formatNumber usa ponto no milhar e vírgula nos decimais', () => {

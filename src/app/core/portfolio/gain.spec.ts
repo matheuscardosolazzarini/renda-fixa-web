@@ -13,8 +13,8 @@ describe('describeGain', () => {
     const neutral = describeGain(zero);
 
     // Assert
-    expect(gain).toEqual({ sign: '+', tone: 'positive', text: '\u00a0R$\u00a010,50' });
-    expect(loss).toEqual({ sign: '−', tone: 'negative', text: '\u00a0R$\u00a010,50' });
-    expect(neutral).toEqual({ sign: '', tone: 'neutral', text: 'R$\u00a00,00' });
+    expect(gain).toEqual({ sign: '+\u00a0', tone: 'positive', amount: 10.5 });
+    expect(loss).toEqual({ sign: '−\u00a0', tone: 'negative', amount: -10.5 });
+    expect(neutral).toEqual({ sign: '', tone: 'neutral', amount: 0 });
   });
 });

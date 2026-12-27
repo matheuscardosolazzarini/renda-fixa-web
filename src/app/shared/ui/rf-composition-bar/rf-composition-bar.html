@@ -33,9 +33,14 @@
       <span class="rf-composition-bar__approximate">cerca de </span>
       } @if (row.sign) {
       <span class="rf-composition-bar__sign">{{ row.sign }}</span>
-      } @let amount = split(row.text);
+      } @if (row.masked) {
+      <span class="rf-composition-bar__amount"
+        >{{ row.text }}<span aria-hidden="true">{{ dots }}</span
+        ><span class="cdk-visually-hidden">{{ spoken }}</span></span
+      >
+      } @else { @let amount = split(row.text);
       <span class="rf-composition-bar__amount">{{ amount.lead }}<wbr />{{ amount.rest }}</span>
-      }
+      } }
     </dd>
   </div>
   }

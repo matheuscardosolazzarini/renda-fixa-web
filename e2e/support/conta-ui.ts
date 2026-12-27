@@ -16,6 +16,19 @@ export function signOutButton(page: Page): Locator {
   return page.getByRole('banner').getByRole('button', { name: 'Sair', exact: true });
 }
 
+/** O interruptor "Esconder valores", com o painel "Conta" aberto. */
+export function hideAmountsSwitch(page: Page): Locator {
+  return page.getByRole('banner').getByRole('switch', { name: 'Esconder valores' });
+}
+
+/** Abre o painel, troca "Esconder valores" e o fecha, com o foco de volta em "Conta". */
+export async function setAmountsHidden(page: Page, hidden: boolean): Promise<void> {
+  await accountButton(page).click();
+  await hideAmountsSwitch(page).setChecked(hidden);
+  await page.keyboard.press('Escape');
+  await expect(accountButton(page)).toHaveAttribute('aria-expanded', 'false');
+}
+
 /**
  * A tela nova recebeu o foco no título (R2). Antes disso, abrir o painel "Conta" não vale: o foco que chega ao título o
  * fecha.

@@ -4,6 +4,7 @@ import { register, type TestAccount } from '../support/api';
 import { expectNoViolations } from '../support/axe';
 import {
   accountButton,
+  hideAmountsSwitch,
   expectSignedInAs,
   pageHeading,
   passwordField,
@@ -109,6 +110,8 @@ for (const colorScheme of ['dark', 'light'] as const) {
       await expect(accountButton(page)).toHaveAttribute('aria-expanded', 'true');
       await checkBothWidths(page);
       await page.keyboard.press('Tab');
+      await expect(hideAmountsSwitch(page)).toBeFocused();
+      await page.keyboard.press('Tab');
       await expect(signOutButton(page)).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(accountButton(page)).toBeFocused();
@@ -116,6 +119,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
       // Act: sair só com o teclado
       await page.keyboard.press('Enter');
       await expect(signOutButton(page)).toBeVisible();
+      await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       await expect(signOutButton(page)).toBeFocused();
       await page.keyboard.press('Enter');

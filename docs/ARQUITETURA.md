@@ -75,6 +75,10 @@ Revisto em 25/12/2026 (W8): `core/session` guarda a sessão (D-18), porque o int
 dependem dela. As telas de entrar e de criar conta ficam em `features/conta`. O botão "Conta" fica em `core/layout`. Em `api/`
 passam a existir dois arquivos gerados, `schema.ts` e `auth-schema.ts`.
 
+Revisto em 27/12/2026 (W9): `core/preferences` guarda a preferência "Esconder valores" (D-04 e D-18) e a linha que diz como mostrar os
+valores, usada por três features. `shared` não importa `core`, então os componentes leem a escolha por um token de injeção,
+`AMOUNTS_HIDDEN`, em `shared/format`; `provideHiddenAmounts()` liga o token ao serviço, e o `app.config.ts` só o chama.
+
 Em `shared`: os parsers do campo de dinheiro e da taxa (`parseMoney`, `parseDecimal` e `formatDecimalInput`, em
 `shared/format/decimal-input.ts`, funções puras que nunca passam por `number`) e os componentes `rf-confirm-dialog`
 (diálogo de confirmação sobre o `Dialog` do CDK) e `rf-checkbox`, em `shared/ui`. Os serviços de escrita de cada
@@ -114,6 +118,9 @@ Regras de dependência, verificadas pelo ESLint (`eslint-plugin-boundaries`), co
 - **Sessão (W8, 25/12/2026):** é um serviço com signals em `core/session`, e não um SignalStore. O token precisa ficar num campo
   privado, que nenhum estado inspecionável expõe, e a sessão está no bundle inicial, onde o SignalStore não entra. O
   `PortfolioStore` se inscreve no fim da sessão para se zerar; a sessão não conhece o store.
+- **Preferência (W9, 27/12/2026):** "Esconder valores" é um serviço com signals em `core/preferences` (`HiddenAmounts`), e não um SignalStore:
+  é um valor só, precisa existir antes do primeiro componente e fica no bundle inicial. É do navegador, e não da conta, e por isso não se
+  zera no fim da sessão.
 - **Resto:** `httpResource()` (estável desde a v22) nos serviços das features e signals no componente para estado local.
 - **Escrita:** `HttpClient`, nos métodos do store ou do serviço da feature (`InvestmentWriter` e `DepositWriter`, no
   `providers` da página). Nenhuma escrita é repetida pelo interceptor de rede.
@@ -187,6 +194,9 @@ A API responde sempre `{ statusCode, success, message, data, fields }` (`fields`
   dividido pelo maior valor absoluto da lista, e a posição dos pontos da projeção do Detalhe é a distância em dias civis
   entre as datas, em aritmética inteira, com o valor entre o menor e o maior. Mesma natureza da barra de composição:
   razão entre números da API, só para desenhar, nunca texto nem `aria-label`.
+- Decisão de 26/12/2026 (W9), limite dessa exceção: com "Esconder valores" ligado, toda medida que nasce de dinheiro vai ao DOM com uma
+  casa decimal (a posição e a largura dos segmentos e das linhas de separação da barra de composição, e a altura dos pontos do gráfico de
+  projeção). Com todas as casas, a razão entre dois valores em centavos podia ser recuperada da largura.
 - Decisão de 30/11/2026 (decisão 7 da spec da W3), duas leituras que não são cálculo e ficam registradas aqui:
   - **O número que sobe** (`rf-amount` com `animate`) só desenha. Os quadros intermediários da interpolação são
     `aria-hidden`, e o último quadro mostra o valor que a API mandou, não um resultado do front. O leitor de tela já
@@ -242,7 +252,8 @@ Revistas em 27/11/2026 para o público leigo (`DESIGN.md`, seções 7 e 11):
 - **SCSS com BEM e Stylelint** nos componentes (decisão de 16/11/2026, pedida nas vagas da área). O SCSS serve para
   organização e mixins; os valores vêm sempre dos tokens, nunca de cor ou medida solta.
 - O design system começa com 8 componentes, os que a W3 usa, e cresce sob demanda até no máximo uns 15, em `shared/ui`.
-  Na W5 chega a 14, com o `rf-monthly-bars`, e o `rf-choice` ganha a pílula de escolha única (decisão de 15/12/2026).
+  Na W5 chega a 14, com o `rf-monthly-bars`, e o `rf-choice` ganha a pílula de escolha única (decisão de 15/12/2026). Na W9 chega a 15,
+  o limite, com o `rf-money`: o valor em reais dentro de uma frase ou célula, que sabe se esconder.
 - Regras de visual: números com `font-variant-numeric: tabular-nums`, uma única cor de destaque (azul gelo), sem verde e
   vermelho. Ganho e imposto se distinguem por cor, sinal e rótulo juntos.
 - Fontes (Space Grotesk, Inter e JetBrains Mono) servidas pelo próprio app, só o subconjunto latino, sem CDN.
@@ -266,6 +277,9 @@ Na barra de composição, a legenda em `<dl>` (rótulo e valor de cada parte) é
 tem só um `aria-label` curto, sem valores; ela dispensa o "Ver em tabela". O gráfico mensal (W5) continua com tabela
 equivalente. Decisão de 27/11/2026, na revisão da spec da W2, para o leitor de tela não ouvir os
 valores duas vezes.
+
+Com "Esconder valores" ligado (W9, 27/12/2026), a tabela equivalente do gráfico e a legenda da barra continuam, com as datas, os rótulos e
+os sinais, e sem os reais: onde quem vê encontra "••••", o leitor de tela ouve "valor escondido".
 
 ### D-12 — Idioma
 
@@ -422,6 +436,12 @@ O `renda-fixa-auth` devolve um token de acesso de 15 minutos no corpo e um token
 - **Uma recarga, e só uma.** Se a navegação feita pela própria sessão (sair, entrar, trocar de conta) não acha o pedaço da
   tela, porque a imagem do front mudou no ar, o endereço é carregado por inteiro, com uma marca no `history.state` sem dado
   de conta. Falhando de novo, a tela para em "Não deu para abrir agora".
+
+- **O app não grava nada em `localStorage`, `sessionStorage` nem `IndexedDB`,** com uma exceção (W9, 27/12/2026): a preferência "Esconder valores", numa chave do `localStorage`
+  (`rende-esconder-valores`) com um valor fixo, sem dado da conta nem da carteira. Só um arquivo pode usar o `localStorage`
+  (`core/preferences/hidden-amounts.ts`), e o ESLint e um teste de script recusam qualquer outro. A preferência continua depois da saída, de
+  propósito. O que chega de outra aba só esconde; mostrar é um clique na própria aba, ou a recarga. O
+  `history.state` é outra coisa: leva o rascunho do depósito que falhou no cadastro, preso à conta e à sessão, e ele sai no envio.
 
 O que isso não resolve: um script malicioso na própria origem usa a sessão enquanto a aba está aberta. A defesa é a CSP (D-15).
 

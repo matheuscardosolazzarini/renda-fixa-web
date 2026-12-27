@@ -21,6 +21,18 @@
     <p class="rf-account__label">Você entrou como</p>
     <p class="rf-account__email">{{ session.user()?.email }}</p>
   </div>
+  <div>
+    <rf-checkbox
+      variant="switch"
+      label="Esconder valores"
+      [checked]="preference.hidden()"
+      (checkedChange)="preference.set($event)"
+      [describedBy]="unsavedText() ? 'rf-account-unsaved' : null"
+    />
+    @if (unsavedText(); as message) {
+    <p id="rf-account-unsaved" class="rf-account__label">{{ message }}</p>
+    }
+  </div>
   @if (failure(); as message) {
   <rf-notice tone="error" focusable>{{ message }}</rf-notice>
   }

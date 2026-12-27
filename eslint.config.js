@@ -4,6 +4,14 @@ const tseslint = require('typescript-eslint');
 const boundaries = require('eslint-plugin-boundaries');
 const eslintConfigPrettier = require('eslint-config-prettier/flat');
 
+/** As duas regras que recusam os armazenamentos do navegador (D-18), por qualquer caminho. */
+const forbidStorages = (storages) => ({
+  'no-restricted-globals': ['error', ...storages.map((name) => ({ name, message: STORAGE_MESSAGE }))],
+  'no-restricted-properties': ['error', ...storages.map((property) => ({ property, message: STORAGE_MESSAGE }))],
+});
+const STORAGE_MESSAGE =
+  'O app não grava nada no navegador (D-18). A única exceção é a preferência em core/preferences/hidden-amounts.ts.';
+
 module.exports = defineConfig([
   globalIgnores([
     'dist/**',
@@ -110,22 +118,13 @@ module.exports = defineConfig([
   {
     files: ['src/**/*.ts'],
     ignores: ['src/**/*.spec.ts'],
-    rules: {
-      'no-restricted-globals': [
-        'error',
-        ...['localStorage', 'sessionStorage', 'indexedDB'].map((name) => ({
-          name,
-          message: 'O app não grava nada no navegador (D-18).',
-        })),
-      ],
-      'no-restricted-properties': [
-        'error',
-        ...['localStorage', 'sessionStorage', 'indexedDB'].map((property) => ({
-          property,
-          message: 'O app não grava nada no navegador (D-18).',
-        })),
-      ],
-    },
+    rules: forbidStorages(['localStorage', 'sessionStorage', 'indexedDB']),
+  },
+  // A preferência "Esconder valores" (W9). Este bloco troca o de cima por inteiro no arquivo dela, então repete o que
+  // continua proibido.
+  {
+    files: ['src/app/core/preferences/hidden-amounts.ts'],
+    rules: forbidStorages(['sessionStorage', 'indexedDB']),
   },
 
   {

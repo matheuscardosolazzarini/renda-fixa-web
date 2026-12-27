@@ -164,8 +164,14 @@ Fonte: `POST /api/auth/register`, que já deixa a pessoa dentro.
 
 ### Conta e sair (W8)
 
-Fonte: `POST /api/auth/logout`. O botão "Conta", no cabeçalho, mostra o e-mail e "Sair", em todas as telas menos a Apresentação,
-Entrar e Criar conta.
+Fonte: `POST /api/auth/logout`. O botão "Conta", no cabeçalho, com a inicial do e-mail e uma seta, abre um painel com "Você entrou como", o
+e-mail, o interruptor "Esconder valores" e "Sair". Existe em todas as telas menos a Apresentação, Entrar e Criar conta.
+
+**Esconder valores (W9).** Troca os valores em reais da carteira por "••••" na Início, em Meus investimentos, em Depósitos e no Detalhe.
+Só o número some: percentuais, taxas, datas, contagens, sinais, "cerca de", barras e linhas continuam, assim como o que a pessoa digita e os
+exemplos da Apresentação. Vale na hora, sem novo pedido à API. Esconder vale em todas as abas, ao recarregar e depois de sair; mostrar vale só
+na aba em que a pessoa clicou, e as outras seguem escondidas até recarregar. As quatro telas dizem como mostrar os valores. Serve para abrir
+o app perto de outras pessoas. Não protege de quem está com o navegador na mão: para isso, é preciso sair.
 
 ### Quais telas pedem conta (W8)
 
@@ -284,6 +290,31 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
   funciona e "Mostrar senha" mostra o que foi digitado. Oferecer guardar e preencher é do navegador e fica fora do critério.
   (Alterado em 26/12/2026, decisão do Matheus.)
 
+### Menu "Conta" e esconder valores (W9)
+
+- **CA-42.** Dada a pessoa dentro, então o botão do cabeçalho mostra a inicial do e-mail, "Conta" e a seta, com o nome acessível
+  "Conta", e a seta aponta para cima com o painel aberto.
+- **CA-43.** Dado o painel aberto, então mostra "Você entrou como", o e-mail inteiro e "Sair", sem cortar nem rolar de lado, em 320 px e
+  com a fonte em 200%.
+- **CA-44.** Dado "Sair" com o mouse por cima ou com o foco do teclado, então o fundo fica coral e o texto escuro, com contraste de pelo
+  menos 4,5:1. No toque, nenhum hover fica preso.
+- **CA-45.** Dado movimento reduzido, então nada se move aos poucos: a cor, a seta e o interruptor trocam na hora, e nada cresce, anda nem
+  afunda.
+- **CA-46.** Dado o painel novo, então abrir, fechar, foco, carregamento e aviso de saída não confirmada funcionam como na W8.
+- **CA-47.** Dado "Esconder valores" ligado numa aba, então nenhum valor em reais da carteira aparece nas quatro telas com dinheiro, em nenhuma aba aberta, sem novo
+  pedido à API. Dado desligado numa aba, então só ela mostra os valores, e as outras continuam escondidas até recarregar.
+- **CA-48.** Dado o mesmo, então o valor não está em texto, `aria-label`, texto só para leitor de tela, anúncio, título da aba nem
+  atributo, e o leitor de tela ouve "valor escondido".
+- **CA-49.** Dada a página recarregada, ou aberta em outra aba, com a escolha guardada, então nenhum valor aparece em nenhum momento, nem
+  na animação do número. O mesmo vale depois de sair e entrar. Se a escolha não está guardada (o navegador recusou, ou a pessoa mostrou os valores em outra aba), o painel diz isso.
+- **CA-50.** Dado o mesmo, então percentuais, taxas, datas, contagens, sinais, "cerca de", barras e linhas continuam, e o campo "Valor"
+  mostra o que foi digitado.
+- **CA-51.** Dada a Apresentação, então os exemplos aparecem com os valores, com a escolha ligada ou não.
+- **CA-52.** Dado o painel aberto, então o interruptor fica entre o e-mail e "Sair", funciona com mouse, toque e teclado, diz ao leitor de
+  tela o nome e o estado, age na hora, também durante a saída, e não fecha o painel.
+- **CA-53.** Dado algum valor escondido na tela, então as quatro telas com dinheiro dizem como mostrar. Sem valor na tela, a linha não
+  aparece, e nada pula de lugar quando os dados chegam.
+
 ### Em todas as telas
 
 - **CA-24.** A tela é navegável só pelo teclado, com foco visível, e o `axe` não aponta violação (D-11).
@@ -306,7 +337,7 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 
 | Código | Regra |
 |---|---|
-| UI-01 | Valores financeiros e percentuais vêm prontos da API e são só formatados (D-07). Só geometria, nunca texto: a largura dos segmentos da barra de composição e a interpolação do número que sobe (os quadros intermediários são `aria-hidden`, e o último mostra o valor da API). De 15/12/2026, pela decisão 9 da spec da W5, também geometria: a altura das barras mensais (o valor sobre o maior absoluto da lista) e a posição dos pontos da projeção do Detalhe (dias civis entre datas e o valor entre o menor e o maior). |
+| UI-01 | Valores financeiros e percentuais vêm prontos da API e são só formatados (D-07). Só geometria, nunca texto: a largura dos segmentos da barra de composição e a interpolação do número que sobe (os quadros intermediários são `aria-hidden`, e o último mostra o valor da API). De 15/12/2026, pela decisão 9 da spec da W5, também geometria: a altura das barras mensais (o valor sobre o maior absoluto da lista) e a posição dos pontos da projeção do Detalhe (dias civis entre datas e o valor entre o menor e o maior). De 26/12/2026 (W9), com "Esconder valores" ligado, a geometria que nasce de dinheiro vai ao DOM com uma casa decimal. |
 | UI-02 | Datas `DateOnly` ficam string e são exibidas como `dd/mm/aaaa`, sem conversão de fuso (D-07). |
 | UI-03 | Enums aparecem na linguagem do glossário: `Cdb` "CDB", `Lci` "LCI", `Lca` "LCA", `TreasuryBond` "Tesouro"; `PreFixed` "taxa fixa", `Cdi` "uma porcentagem do CDI", `Ipca` "inflação mais uma taxa". |
 | UI-04 | Toda leitura tem estado de carregamento, de vazio e de erro (`DESIGN.md`, seção 8). O erro diz o que aconteceu e permite tentar de novo. |
@@ -324,6 +355,8 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 | UI-16 | Sair, trocar de conta ou perder a sessão tira da tela e da memória, em todas as abas, tudo o que é da conta anterior. A única exceção é o formulário interrompido: só o que a pessoa digitou, na memória da aba, devolvido à mesma conta e descartado em 30 minutos, na saída, ao recarregar ou se entrar outra conta (decisão 3 da spec, W8). |
 | UI-17 | Os campos de conta têm os atributos padrão que um gerenciador de senhas procura, aceitam colar e não cortam o que foi digitado. A senha pode ser mostrada a pedido (W8). |
 | UI-18 | Erro de login não diz se o e-mail existe: aparece no topo, com a mensagem do serviço, sem marcar campo. No cadastro, o serviço diz que o e-mail já tem conta, risco aceito por ele (W8). |
+| UI-19 | Todo valor em reais da carteira passa por `rf-money`, `rf-amount` ou `rf-composition-bar`. Com "Esconder valores" ligado, ele não existe no DOM, e o leitor de tela ouve "valor escondido" (W9). |
+| UI-20 | Em `localStorage`, `sessionStorage` e `IndexedDB`, o app só grava a preferência "Esconder valores": uma chave com valor fixo, sem dado da conta nem da carteira (W9). |
 
 ## Contrato consumido
 

@@ -93,7 +93,7 @@ Pendências herdadas da W2 (detalhe em `QA-W2.md`; aceitas pelo Matheus em 30/11
   - **QA-W2-05**: o `:hover` de `rf-button`, `rf-choice` e `rf-nav` fica preso depois do toque; levar as regras para
     `@media (hover: hover)`. **Corrigido em parte na W5 (15/12/2026 e 17/12/2026):** o hover do `rf-choice` está nela
     por inteiro, nas pílulas (`mode="pills"`, o que vale também para as pílulas do filtro da W4) e, desde 17/12/2026,
-    nos cartões (`mode="cards"`). Faltam o `rf-button` e o `rf-nav`.
+    nos cartões (`mode="cards"`). Na W9 (26/12/2026), também o `rf-button`. Falta só o `rf-nav`.
   - **QA-W2-07**: a história do `rf-nav` troca a URL do iframe do Storybook, e recarregar dá 404. Só afeta a
     ferramenta.
   - **QA-W2-09**: com o espaçamento de texto do WCAG 1.4.12, "Investimentos" passa da coluna da barra inferior em 360 e
@@ -240,7 +240,7 @@ suficientes nas revisões).
 
 Nesta fase (15/12/2026 e 17/12/2026): o hover do `rf-choice` (pílula e cartões) passou a ficar dentro de `@media (hover:
 hover)`. Vale também para as pílulas do filtro da W4 e resolve o `rf-choice` por inteiro no QA-W2-05 (ver W2); o
-`rf-button` e o `rf-nav` seguem pendentes.
+`rf-button` e o `rf-nav` seguem pendentes (o `rf-button` foi resolvido na W9).
 
 **QA exploratório da W5 (21/12/2026, `docs/QA-W5.md`), decisões do Matheus:**
 
@@ -497,24 +497,33 @@ aprovada pelo Matheus em 26/12/2026.
 Passos: variante do `rf-button` e hover sem prender no toque; painel e cabeçalho; preferência no navegador; componentes do valor e
 interruptor; telas; interruptor no painel; ponta a ponta e documentos.
 
-- [ ] O botão mostra a inicial do e-mail, "Conta" e a seta, com o nome acessível "Conta". O painel mostra "Você entrou como", o e-mail
+- [x] O botão mostra a inicial do e-mail, "Conta" e a seta, com o nome acessível "Conta". O painel mostra "Você entrou como", o e-mail
   inteiro e "Sair", sem corte nem rolagem de lado em 320 px e com a fonte em 200%
-- [ ] "Sair" tem contraste AA em repouso, hover, foco, pressionado e carregando, e nenhum hover fica preso no toque
-- [ ] Com movimento reduzido, nada se move aos poucos: a cor, a seta e o interruptor trocam na hora
-- [ ] Abrir, fechar, foco, carregamento e aviso de saída não confirmada funcionam como na W8, provado pelos mesmos testes
-- [ ] Com "Esconder valores" ligado, nenhum valor em reais da carteira aparece nas quatro telas com dinheiro: cartões, listas,
+- [x] "Sair" tem contraste AA em repouso, hover, foco, pressionado e carregando, e nenhum hover fica preso no toque
+- [x] Com movimento reduzido, nada se move aos poucos: a cor, a seta e o interruptor trocam na hora
+- [x] Abrir, fechar, foco, carregamento e aviso de saída não confirmada funcionam como na W8, provado pelos mesmos testes
+- [x] Com "Esconder valores" ligado, nenhum valor em reais da carteira aparece nas quatro telas com dinheiro: cartões, listas,
   tabelas, gráficos, textos e avisos
-- [ ] O valor escondido não está em `aria-label`, texto só para leitor de tela, anúncio, título da aba, atributo do DOM nem na
+- [x] O valor escondido não está em `aria-label`, texto só para leitor de tela, anúncio, título da aba, atributo do DOM nem na
   animação do número, e o leitor de tela recebe "valor escondido". A geometria dos gráficos, sozinha, não permite recalculá-lo
-- [ ] Esconder vale em todas as abas, ao recarregar e depois de sair, e nenhum valor aparece nem por um instante, provado por um
+- [x] Esconder vale em todas as abas, ao recarregar e depois de sair, e nenhum valor aparece nem por um instante, provado por um
   observador do DOM ligado antes do app. Mostrar numa aba não mostra nas outras (decisão 4 da spec)
-- [ ] O interruptor funciona por mouse, toque e teclado, age na hora e não fecha o painel, e as telas com valores escondidos dizem como
+- [x] O interruptor funciona por mouse, toque e teclado, age na hora e não fecha o painel, e as telas com valores escondidos dizem como
   mostrá-los (decisão 8 da spec)
-- [ ] O navegador guarda só a preferência, numa chave de valor fixo, sem dado da conta nem da carteira. Se ele a recusar, o
+- [x] O navegador guarda só a preferência, numa chave de valor fixo, sem dado da conta nem da carteira. Se ele a recusar, o
   app funciona e o painel avisa
-- [ ] Percentuais, taxas, datas, barras e linhas continuam visíveis, assim como o que a pessoa digita e os exemplos da Apresentação
-- [ ] Um teste impede que uma tela nova mostre reais por fora dos componentes que sabem escondê-los
-- [ ] 100 de acessibilidade no Lighthouse e nenhuma violação do `axe`, com o painel aberto e com os valores escondidos
+- [x] Percentuais, taxas, datas, barras e linhas continuam visíveis, assim como o que a pessoa digita e os exemplos da Apresentação
+- [x] Um teste impede que uma tela nova mostre reais por fora dos componentes que sabem escondê-los
+- [x] 100 de acessibilidade no Lighthouse e nenhuma violação do `axe`, com o painel aberto e com os valores escondidos
+
+Evidência (27/12/2026, verificação independente em `VALIDACAO-W9.md`: **aprovada**): 1938 testes Vitest (eram 1816), 217 de scripts (eram 208),
+`test:e2e` 504 (eram 435), `e2e:api` 239 (eram 221), smoke 162 e smoke `--http` 148, 32 pares de contraste, bundle inicial de 114.095 B (teto da fase
+115.089). O QA exploratório (`QA-W9.md`) não achou bugs. Falta o CI remoto, que só roda depois do commit. Sem prova: leitor de tela de verdade,
+tema de contraste do Windows e "Voltar" com a página guardada no Firefox.
+
+Pendência achada na W9, anterior a ela (W4): se a API grava e a tela seguinte não abre, porque a imagem do front mudou no ar, o cadastro, a
+edição, a exclusão e o registro de depósito mostram um erro de escrita, e a pessoa pode registrar o depósito duas vezes. A navegação precisa
+sair do `try` do envio. Achada por leitura, não reproduzida no navegador.
 
 ### Próximos passos, fora da W9
 

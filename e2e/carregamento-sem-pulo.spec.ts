@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { isAuthRequest, test } from './support/sessao-simulada';
 import { APP_URL } from './support/servers';
+import { hiddenNote, startHidden } from './support/valores-escondidos';
 
 // CLS no carregamento (DESIGN.md, seção 8: nada pula de lugar). Com a API atrasada em 800 ms, o esqueleto nunca tem a
 // altura exata do conteúdo (depende de quantos investimentos há), e o rodapé do shell, visível, descia quando os dados
@@ -138,10 +139,18 @@ const motions = [
   { reducedMotion: 'no-preference', motion: 'movimento permitido' },
 ] as const;
 
-const runs = cases.flatMap((item) => motions.map((motion) => ({ ...item, ...motion })));
+// Com "Esconder valores" ligado (T-468), a linha que diz como mostrar os valores tem o lugar guardado no esqueleto.
+const choices = [
+  { hidden: false, choice: '' },
+  { hidden: true, choice: ', com os valores escondidos (T-468)' },
+] as const;
 
-for (const { path, name, viewport, ready, reducedMotion, motion } of runs) {
-  test.describe(`${name} em ${String(viewport.width)}x${String(viewport.height)}, ${motion}`, () => {
+const runs = cases.flatMap((item) =>
+  motions.flatMap((motion) => choices.map((choice) => ({ ...item, ...motion, ...choice }))),
+);
+
+for (const { path, name, viewport, ready, reducedMotion, motion, hidden, choice } of runs) {
+  test.describe(`${name} em ${String(viewport.width)}x${String(viewport.height)}, ${motion}${choice}`, () => {
     test.use({ viewport, reducedMotion });
 
     test('com a API lenta, o CLS fica perto de zero e o rodapé só aparece com a página pronta', async ({ page }) => {
@@ -149,6 +158,7 @@ for (const { path, name, viewport, ready, reducedMotion, motion } of runs) {
       let release = (): void => undefined;
       await mockSlowApi(page, new Promise((resolve) => (release = resolve)));
       await page.addInitScript(watchLayoutShift);
+      if (hidden) await startHidden(page);
 
       // Act
       await page.goto(`${APP_URL}${path}`);
@@ -164,6 +174,7 @@ for (const { path, name, viewport, ready, reducedMotion, motion } of runs) {
       await expect
         .poll(() => footerVisibility(page), { message: 'o rodapé deveria voltar com a página pronta' })
         .toBe('visible');
+      await expect(hiddenNote(page)).toHaveCount(hidden ? 1 : 0);
       const cls = await page.evaluate(() => window.__rfCls ?? -1);
       expect(cls, 'CLS do carregamento').toBeLessThan(MAX_CLS);
     });

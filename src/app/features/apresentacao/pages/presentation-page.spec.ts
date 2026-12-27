@@ -1,9 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import type { Provider } from '@angular/core';
+import { type Provider, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { SectionAnchors } from '../../../core/layout/section-anchors';
+import { amountsHiddenAs, seen } from '../../../core/preferences/testing/hidden-amounts-checks';
 import { PresentationPage } from './presentation-page';
 
 /** Tira todo espaço (inclusive o U+00A0 do formatador): compara o texto sem depender de como a legenda o quebra. */
@@ -115,6 +116,20 @@ describe('PresentationPage', () => {
     );
     expect(how?.classList.contains('rf-button--secondary')).toBe(true);
     expect(how?.getAttribute('href')).toBe('/#como');
+  });
+
+  it('com "Esconder valores" ligado, os exemplos continuam com os valores: não são da pessoa (T-458)', async () => {
+    // Arrange
+    const shown = seen(await render());
+    TestBed.resetTestingModule();
+
+    // Act
+    const root = await render([amountsHiddenAs(signal(true))]);
+
+    // Assert
+    expect(seen(root)).toBe(shown);
+    expect(shown).toContain('16.089');
+    expect(root.textContent).not.toContain('••••');
   });
 
   describe('cartão de exemplo', () => {

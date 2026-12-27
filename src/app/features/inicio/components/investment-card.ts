@@ -4,6 +4,7 @@ import { describeInvestment } from '../../../core/portfolio/investment-descripti
 import { isTreasuryBeforeMaturity, maturityText } from '../../../core/portfolio/investment-status';
 import type { InvestmentSummary } from '../../../core/portfolio/portfolio.models';
 import { RfAmount } from '../../../shared/ui/rf-amount/rf-amount';
+import { RfMoney } from '../../../shared/ui/rf-money/rf-money';
 import { describeGain } from '../../../core/portfolio/gain';
 
 /**
@@ -13,7 +14,7 @@ import { describeGain } from '../../../core/portfolio/gain';
  */
 @Component({
   selector: 'rf-investment-card',
-  imports: [RfAmount, RouterLink],
+  imports: [RfAmount, RfMoney, RouterLink],
   templateUrl: './investment-card.html',
   styleUrl: './investment-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

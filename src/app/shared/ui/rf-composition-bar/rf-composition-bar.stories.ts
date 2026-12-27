@@ -1,4 +1,6 @@
+import { signal } from '@angular/core';
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
+import { AMOUNTS_HIDDEN } from '../../format/amounts-hidden';
 import { RfCompositionBar, type CompositionSegment } from './rf-composition-bar';
 
 interface CompositionBarArgs {
@@ -31,6 +33,8 @@ legenda embaixo. SVG próprio, sem biblioteca de gráfico.
   "Ver em tabela" para ele.
 - **\`approximate\`:** quando o consolidado ou a projeção é estimado ou projetado (CA-03, UI-09), a legenda põe "cerca de"
   antes do sinal de cada valor, menos "Você colocou" (é o que a pessoa depositou) e os zeros.
+- **"Esconder valores" (UI-19):** os números da legenda viram pontos ("valor escondido" para o leitor de tela), e as larguras
+  do desenho passam a ter uma casa só: com todas elas, a proporção permitiria refazer os centavos.
 - Movimento: a barra cresce a partir da base (900ms). Com \`prefers-reduced-motion: reduce\` ela aparece pronta.
 
 ## Teclado
@@ -132,4 +136,16 @@ export const RendimentoNegativo: Story = {
     total: 1000,
     segments: [invested(1000), netYield(-150.5), tax(0), iof(0)],
   },
+};
+
+export const Escondido: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Com "Esconder valores" ligado: os sinais e as cores ficam, os números somem, e o desenho é arredondado.',
+      },
+    },
+  },
+  decorators: [moduleMetadata({ providers: [{ provide: AMOUNTS_HIDDEN, useValue: signal(true) }] })],
 };

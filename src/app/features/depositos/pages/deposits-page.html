@@ -19,6 +19,7 @@
     @if (loading()) {
     <section class="rf-deposits__skeleton" aria-label="Carregando depósitos">
       <span class="cdk-visually-hidden">Carregando depósitos</span>
+      <rf-hidden-amounts-note reserved />
       <div class="rf-deposits__skeleton-table-head">
         <rf-skeleton shape="line" />
         <rf-skeleton shape="line" />
@@ -62,6 +63,7 @@
       }
     </div>
     } @else {
+    <rf-hidden-amounts-note />
     <rf-table>
       <table>
         <caption>
@@ -87,7 +89,7 @@
               }
             </td>
             <td data-label="Valor" class="rf-table__number">
-              <span class="rf-table__value rf-deposits__nowrap">{{ row.deposit.investedAmount | rfCurrency }}</span>
+              <span class="rf-table__value rf-deposits__nowrap"><rf-money [value]="row.deposit.investedAmount" /></span>
             </td>
           </tr>
           }

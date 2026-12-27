@@ -7,7 +7,16 @@
   [approximate]="approximate()"
   [note]="note()"
 >
-  <span class="rf-home-summary__support">{{ support() }}</span>
+  <span class="rf-home-summary__support">
+    @let about = approximate() ? 'cerca de ' : ''; @if (totalNetYield() < 0) { Você colocou
+    <rf-money [value]="totalInvestedAmount()" /> e, já sem o imposto, perdeu {{ about }}<rf-money
+      [value]="totalNetYield()"
+      unsigned
+    />. } @else { Você colocou <rf-money [value]="totalInvestedAmount()" /> e ficou para você {{ about }}<rf-money
+      [value]="totalNetYield()"
+      unsigned
+    />, já sem o imposto. }
+  </span>
 </rf-amount>
 <div class="rf-home-summary__actions">
   <a rf-button routerLink="/investimentos/novo">Cadastrar investimento</a>

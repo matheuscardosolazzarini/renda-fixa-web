@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { PositionProjection } from '../../../core/portfolio/portfolio.models';
-import { RfCurrencyPipe } from '../../../shared/format/rf-currency.pipe';
 import { RfDateOnlyPipe } from '../../../shared/format/rf-date-only.pipe';
+import { RfMoney } from '../../../shared/ui/rf-money/rf-money';
 import { RfTable } from '../../../shared/ui/rf-table/rf-table';
 import { iofFreeHint, iofLine, nextTaxText, signedAmount, taxLabel, taxLine } from '../data/deposit-texts';
 
@@ -13,7 +13,7 @@ import { iofFreeHint, iofLine, nextTaxText, signedAmount, taxLabel, taxLine } fr
  */
 @Component({
   selector: 'rf-detail-deposits',
-  imports: [RfCurrencyPipe, RfDateOnlyPipe, RfTable],
+  imports: [RfDateOnlyPipe, RfMoney, RfTable],
   templateUrl: './detail-deposits.html',
   styleUrl: './detail-deposits.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

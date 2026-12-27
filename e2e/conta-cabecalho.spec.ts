@@ -198,6 +198,7 @@ test.describe('painel "Conta" (T-395)', () => {
     // Arrange
     await openAbout(page, 1280);
     const { banner, account } = header(page);
+    const hideAmounts = banner.getByRole('switch', { name: 'Esconder valores' });
     const signOut = banner.getByRole('button', { name: 'Sair', exact: true });
 
     // Act
@@ -208,7 +209,9 @@ test.describe('painel "Conta" (T-395)', () => {
     await expect(account).toHaveAttribute('aria-expanded', 'true');
     await expect(banner.getByText('pessoa@example.com')).toBeVisible();
 
-    // Act: Tab até "Sair", e mais um sai do painel.
+    // Act: Tab até o interruptor e até "Sair", e mais um sai do painel.
+    await page.keyboard.press('Tab');
+    await expect(hideAmounts).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(signOut).toBeFocused();
     await page.keyboard.press('Tab');
@@ -222,6 +225,7 @@ test.describe('painel "Conta" (T-395)', () => {
     await page.keyboard.press('Space');
     // O painel é desenhado depois da tecla: um Tab antes disso passaria direto por ele.
     await expect(signOut).toBeVisible();
+    await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     await expect(signOut).toBeFocused();
     await page.keyboard.press('Escape');

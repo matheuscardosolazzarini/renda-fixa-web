@@ -31,7 +31,8 @@ Front-end em Angular 22 da renda-fixa-api. Leia antes de qualquer tarefa:
 - Nenhum cálculo financeiro no front. Datas `DateOnly` ficam string, nunca `new Date()` (D-07).
 - Componentes visuais só do nosso design system em `shared/ui`. Nada de Angular Material, PrimeNG ou similar (D-10).
 - Estilo em SCSS com BEM, valores sempre dos tokens (nunca cor ou medida solta). Stylelint precisa passar (D-10).
-- Estado compartilhado só no SignalStore da carteira e, desde a W8, na sessão, os dois em `core` (D-04, D-18). No resto, signals e `httpResource`.
+- Estado compartilhado só no SignalStore da carteira e, desde a W8, na sessão, os dois em `core` (D-04, D-18). A preferência "Esconder valores" é um
+  serviço em `core/preferences`, o único que usa o `localStorage` (W9). No resto, signals e `httpResource`.
 - Respeite as fronteiras entre `features`, `core`, `shared` e `api` (D-03).
 - Textos da interface em português; identificadores em inglês.
 - Testes: Vitest, nomes em português, Arrange/Act/Assert. Teste antes do código.

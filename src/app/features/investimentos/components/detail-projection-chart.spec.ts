@@ -1,4 +1,12 @@
+import { signal, type WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import {
+  amountsHiddenAs,
+  amountsLeft,
+  heard,
+  masked,
+  seen,
+} from '../../../core/preferences/testing/hidden-amounts-checks';
 import type { ChartState } from '../data/investment-detail';
 import type { ChartPlan, ProjectionPoint } from '../data/projection-points';
 import { DetailProjectionChart } from './detail-projection-chart';
@@ -513,6 +521,98 @@ describe('DetailProjectionChart', () => {
 
       // Assert
       expect(text(root)).not.toContain('*');
+    });
+  });
+
+  describe('com os valores escondidos (T-456, UI-19)', () => {
+    let hidden: WritableSignal<boolean>;
+
+    const AMOUNTS = [1003.27, 1060.51, 1560.52, 1590.13, 1673.44, 1000.17, 500.83];
+
+    beforeEach(() => {
+      hidden = signal(true);
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ imports: [DetailProjectionChart], providers: [amountsHiddenAs(hidden)] });
+      fixture = TestBed.createComponent(DetailProjectionChart);
+      fixture.componentRef.setInput(
+        'chart',
+        ready(
+          [
+            point('2026-06-01', 1003.27),
+            point('2026-11-17', 1060.51),
+            point('2026-11-18', 1560.52),
+            point('2027-06-01', 1673.44, { projected: true }),
+          ],
+          {
+            ...PLAN,
+            deposits: [
+              { date: '2026-06-01', amounts: [1000.17] },
+              { date: '2026-11-18', amounts: [500.83, 500.83] },
+            ],
+          },
+        ),
+      );
+      fixture.componentRef.setInput('today', point('2026-12-10', 1590.13));
+      fixture.componentRef.setInput('todayDate', '2026-12-10');
+      fixture.componentRef.setInput('assetName', 'Tesouro');
+      fixture.componentRef.setInput('treasury', true);
+    });
+
+    /** As posições do desenho, pelo nome do atributo. */
+    function positions(root: HTMLElement, names: readonly string[]): string[] {
+      return all(root, 'svg *').flatMap((element) => names.flatMap((name) => element.getAttribute(name) ?? []));
+    }
+
+    it('os rótulos e a tabela perdem os valores, e o resto do texto é o mesmo (linhas 13 a 16, T-456, T-457)', () => {
+      // Arrange
+      const root = render();
+      const left = amountsLeft(root, AMOUNTS);
+      const [seenHidden, heardHidden] = [seen(root), heard(root)];
+
+      // Act
+      hidden.set(false);
+      fixture.detectChanges();
+
+      // Assert
+      expect(left).toEqual([]);
+      expect(seenHidden).toBe(masked(seen(root), '••••'));
+      expect(heardHidden).toBe(masked(heard(root), 'valor escondido'));
+      expect(cells(rows(root)[2])[0]).toBe(`18/11/2026, depósitos de ${money('500,83')} e ${money('500,83')}`);
+    });
+
+    it('a descrição do desenho não manda procurar os valores onde eles também estão escondidos (T-456)', () => {
+      // Arrange e Act
+      const root = render();
+
+      // Assert
+      expect(root.querySelector('svg[role="img"]')?.getAttribute('aria-label')).toBe(
+        'Gráfico de quanto você receberia ao longo do tempo, de 01/06/2026 ao vencimento em 01/06/2027. Os valores estão escondidos, também em Ver em tabela, logo abaixo.',
+      );
+    });
+
+    it('nenhuma altura tem mais de uma casa, e a posição horizontal, que vem das datas, não muda (T-456)', () => {
+      // Arrange
+      const root = render();
+      const heights = positions(root, ['y', 'y1', 'y2', 'cy']);
+      const across = positions(root, ['x', 'x1', 'x2', 'cx']);
+
+      // Act
+      hidden.set(false);
+      fixture.detectChanges();
+
+      // Assert
+      expect(heights.length).toBeGreaterThan(8);
+      for (const height of heights) expect(height).toMatch(/^\d+(\.\d)?%$/);
+      expect(positions(root, ['x', 'x1', 'x2', 'cx'])).toEqual(across);
+      expect(positions(root, ['y', 'y1', 'y2', 'cy'])).not.toEqual(heights);
+    });
+
+    it('cada célula da tabela é um elemento só, para o asterisco não descer sozinho no cartão do celular', () => {
+      // Arrange e Act
+      const root = render();
+
+      // Assert
+      for (const cell of all(root, 'td')) expect(cell.childElementCount).toBe(1);
     });
   });
 

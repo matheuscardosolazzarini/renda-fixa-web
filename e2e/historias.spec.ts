@@ -19,8 +19,9 @@ test.describe('histórias do Storybook', () => {
     );
 
     // Assert
-    // W4 acrescenta rf-checkbox e rf-confirm-dialog ao design system; W5, o rf-monthly-bars (14º, P4).
-    expect(components).toHaveLength(14);
+    // W4 acrescenta rf-checkbox e rf-confirm-dialog ao design system; W5, o rf-monthly-bars (14º, P4);
+    // W9, o rf-money (15º, P4).
+    expect(components).toHaveLength(15);
     expect(withoutStory).toEqual([]);
   });
 

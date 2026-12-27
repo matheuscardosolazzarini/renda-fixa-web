@@ -5,8 +5,8 @@ import { APP_URL } from './support/servers';
 import { test } from './support/sessao-simulada';
 import { listAnimations, openStory } from './support/storybook';
 
-// W9, P2: o painel "Conta" do desenho novo num navegador de verdade (T-439 a T-442, e o axe das histórias "Perigo",
-// do T-433).
+// W9: o painel "Conta" do desenho novo num navegador de verdade (P2: T-439 a T-442, e o axe das histórias "Perigo", do
+// T-433), com o interruptor "Esconder valores" (P6: T-439 e T-466).
 
 const LONG_EMAIL = `${'um-nome-muito-comprido.'.repeat(5)}pessoa@um-dominio-tambem-comprido.example.com`;
 
@@ -17,6 +17,7 @@ interface Parts {
   banner: Locator;
   account: Locator;
   panel: Locator;
+  hideAmounts: Locator;
   signOut: Locator;
 }
 
@@ -26,6 +27,7 @@ function parts(page: Page): Parts {
     banner,
     account: banner.getByRole('button', { name: 'Conta', exact: true }),
     panel: page.locator('#rf-account-panel'),
+    hideAmounts: banner.getByRole('switch', { name: 'Esconder valores' }),
     // Em carregamento o nome ganha "Carregando".
     signOut: banner.getByRole('button', { name: /^Sair( ?Carregando)?$/ }),
   };
@@ -45,6 +47,13 @@ async function openPanel(page: Page, width = 1280): Promise<Parts> {
   await found.account.click();
   await expect(found.signOut).toBeVisible();
   return found;
+}
+
+/** Com o foco em "Conta" e o painel aberto: o interruptor vem antes de "Sair". */
+async function tabToSignOut(page: Page): Promise<void> {
+  await page.keyboard.press('Tab');
+  await expect(parts(page).hideAmounts).toBeFocused();
+  await page.keyboard.press('Tab');
 }
 
 /** A saída responde erro: a pessoa continua dentro, com o aviso no painel. */
@@ -112,6 +121,57 @@ async function filledLook(page: Page): Promise<Look> {
 const styleOf = (locator: Locator, property: string): Promise<string> =>
   locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
 
+async function useLongEmail(context: BrowserContext): Promise<void> {
+  await context.route('**/api/auth/refresh', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        statusCode: 200,
+        success: true,
+        message: null,
+        data: {
+          accessToken: 'token-de-mentira',
+          expiresAt: '2099-01-01T00:00:00+00:00',
+          user: { id: '7c1f0e52-3a4b-4e0d-9b8a-2d5c6f1a9e01', email: LONG_EMAIL },
+        },
+      }),
+    }),
+  );
+}
+
+/** O painel e tudo o que há nele cabem na tela, sem corte e sem rolagem de lado. */
+async function expectPanelFits(panel: Locator): Promise<void> {
+  const measured = await panel.evaluate((element) => {
+    const box = (node: Element): { left: number; right: number; cut: number } => {
+      const rect = node.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, cut: node.scrollWidth - node.clientWidth };
+    };
+    return {
+      viewport: document.documentElement.clientWidth,
+      scroll: document.documentElement.scrollWidth,
+      panel: box(element),
+      content: Array.from(element.querySelectorAll('p, button, label, input')).map(box),
+    };
+  });
+  expect(measured.panel.left, 'a borda esquerda do painel').toBeGreaterThanOrEqual(0);
+  expect(measured.panel.right, 'a borda direita do painel').toBeLessThanOrEqual(measured.viewport);
+  expect(measured.scroll, 'sem rolagem de lado').toBeLessThanOrEqual(measured.viewport);
+  for (const content of measured.content) {
+    expect(content.cut, 'nada cortado dentro do painel').toBeLessThanOrEqual(0);
+    expect(content.left).toBeGreaterThanOrEqual(measured.panel.left);
+    expect(content.right).toBeLessThanOrEqual(measured.panel.right);
+  }
+}
+
+/** O navegador recusa guardar qualquer coisa. */
+async function refuseStorage(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Sem espaço.', 'QuotaExceededError');
+    };
+  });
+}
+
 test.describe('painel "Conta": tamanho e quebra (T-439)', () => {
   for (const width of [320, 390, 1280] as const) {
     for (const font of [100, 200] as const) {
@@ -120,21 +180,7 @@ test.describe('painel "Conta": tamanho e quebra (T-439)', () => {
         context,
       }) => {
         // Arrange
-        await context.route('**/api/auth/refresh', (route) =>
-          route.fulfill({
-            contentType: 'application/json',
-            body: JSON.stringify({
-              statusCode: 200,
-              success: true,
-              message: null,
-              data: {
-                accessToken: 'token-de-mentira',
-                expiresAt: '2099-01-01T00:00:00+00:00',
-                user: { id: '7c1f0e52-3a4b-4e0d-9b8a-2d5c6f1a9e01', email: LONG_EMAIL },
-              },
-            }),
-          }),
-        );
+        await useLongEmail(context);
         await openAbout(page, width);
         if (font === 200) await useBrowserFont200(page);
 
@@ -146,27 +192,36 @@ test.describe('painel "Conta": tamanho e quebra (T-439)', () => {
         await expect(panel.getByText('Você entrou como', { exact: true })).toBeVisible();
         const email = banner.getByText(LONG_EMAIL, { exact: true });
         await expect(email).toBeVisible();
-        const measured = await panel.evaluate((element) => {
-          const box = (node: Element): { left: number; right: number; cut: number } => {
-            const rect = node.getBoundingClientRect();
-            return { left: rect.left, right: rect.right, cut: node.scrollWidth - node.clientWidth };
-          };
-          return {
-            viewport: document.documentElement.clientWidth,
-            scroll: document.documentElement.scrollWidth,
-            panel: box(element),
-            content: Array.from(element.querySelectorAll('p, button')).map(box),
-          };
-        });
-        expect(measured.panel.left, 'a borda esquerda do painel').toBeGreaterThanOrEqual(0);
-        expect(measured.panel.right, 'a borda direita do painel').toBeLessThanOrEqual(measured.viewport);
-        expect(measured.scroll, 'sem rolagem de lado').toBeLessThanOrEqual(measured.viewport);
-        for (const content of measured.content) {
-          expect(content.cut, 'nada cortado dentro do painel').toBeLessThanOrEqual(0);
-          expect(content.left).toBeGreaterThanOrEqual(measured.panel.left);
-          expect(content.right).toBeLessThanOrEqual(measured.panel.right);
-        }
+        await expectPanelFits(panel);
         await expect(signOut).toBeVisible();
+      });
+
+      test(`em ${String(width)} px com a fonte em ${String(font)}%, cabem também o aviso do interruptor e o da saída (T-439, T-466)`, async ({
+        page,
+        context,
+      }) => {
+        // Arrange
+        await useLongEmail(context);
+        await refuseSignOut(context);
+        await refuseStorage(page);
+        const { account, panel, hideAmounts, signOut } = await openAbout(page, width);
+        if (font === 200) await useBrowserFont200(page);
+        await account.click();
+
+        // Act
+        await panel.getByText('Esconder valores', { exact: true }).click();
+        await signOut.click();
+        await expect(panel.getByRole('alert')).toBeVisible();
+
+        // Assert
+        await expect(hideAmounts).toBeChecked();
+        await expect(hideAmounts).toHaveAccessibleDescription(
+          'Este navegador não guardou a escolha. Ela vale só nesta aba, até recarregar.',
+        );
+        await expectPanelFits(panel);
+        const row = await panel.locator('.rf-checkbox__label').boundingBox();
+        expect(row?.height, 'a linha do interruptor').toBeGreaterThanOrEqual(44);
+        await expectNoViolations(page);
       });
     }
   }
@@ -196,7 +251,7 @@ test.describe('"Sair": as cores em cada estado (T-440)', () => {
 
     // Act / Assert: o teclado
     await account.focus();
-    await page.keyboard.press('Tab');
+    await tabToSignOut(page);
     await expect(signOut).toBeFocused();
     expect(await lookOf(signOut)).toEqual(filled);
     expect(await styleOf(signOut, 'outline-offset')).toBe(
@@ -233,7 +288,7 @@ test.describe('"Sair": as cores em cada estado (T-440)', () => {
     const { account, signOut } = await openPanel(page);
     const rest = await restLook(page);
     await account.focus();
-    await page.keyboard.press('Tab');
+    await tabToSignOut(page);
     await expect(signOut).toBeFocused();
 
     // Act
@@ -346,7 +401,7 @@ test.describe('movimento reduzido (T-441)', () => {
 
     // Act / Assert: foco pelo teclado
     await account.focus();
-    await page.keyboard.press('Tab');
+    await tabToSignOut(page);
     await expect(signOut).toBeFocused();
     expect(await styleOf(icon, 'transform')).toBe('none');
     expect(await listAnimations(page)).toEqual([]);
@@ -621,7 +676,7 @@ test.describe('painel "Conta": acessibilidade (T-442)', () => {
 
       // Act / Assert: foco pelo teclado
       await account.focus();
-      await page.keyboard.press('Tab');
+      await tabToSignOut(page);
       await expect(signOut).toBeFocused();
       expect(await styleOf(signOut, 'outline-style')).toBe('solid');
       expect(await styleOf(signOut, 'outline-width')).toBe(

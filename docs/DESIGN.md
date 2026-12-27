@@ -25,7 +25,8 @@ mostra stack, endpoint ou nome de regra de negócio.
    é a parte dividida pelo total, ambos vindos da API, e serve só para desenhar. Esse resultado nunca vira texto. Pela
    decisão de 15/12/2026 (decisão 9 da spec da W5), a mesma natureza vale para a altura de cada barra mensal (o valor
    sobre o maior absoluto da lista) e para a posição dos pontos da projeção do Detalhe (dias civis entre datas, em
-   aritmética inteira, e o valor entre o menor e o maior).
+   aritmética inteira, e o valor entre o menor e o maior). Com "Esconder valores" ligado, essas medidas vão ao DOM com uma casa
+   decimal, para ninguém recalcular o valor pela largura (W9, 26/12/2026).
 4. **Honestidade sobre o que é estimativa.** Valor projetado ou estimado vem com "cerca de" e um aviso curto (seção 8).
 5. **Um único acento.** O azul gelo marca o que é ação ou "você está aqui". Nunca decora.
 6. **Sem cara de template.** Sem gradiente, sem brilho, sem sombra pesada, sem card com borda colorida de um lado só,
@@ -63,7 +64,7 @@ usam apenas os semânticos, então um modo claro futuro troca só o nível 2.
 | `--palette-fog-50` | `#E6EDF3` | texto principal |
 | `--palette-ice-300` | `#A8DDF0` | acento |
 | `--palette-ice-100` | `#D4F0FA` | hover do acento |
-| `--palette-coral-400` | `#E0897A` | imposto, IOF, erro, deflação |
+| `--palette-coral-400` | `#E0897A` | imposto, IOF, erro, deflação e "Sair" (W9) |
 | `--palette-coral-950` | `#1E1412` | fundo do aviso de erro |
 | `--palette-coral-800` | `#6B3A33` | borda do aviso de erro |
 
@@ -96,9 +97,11 @@ usam apenas os semânticos, então um modo claro futuro troca só o nível 2.
 ### 4.3 Regras
 
 - **Acento só para:** botão principal, link, aba ativa, foco, filtro selecionado, marcador "hoje" e o "você está aqui" da
-  régua de IR. Número grande é branco, não azul.
+  régua de IR, e o interruptor ligado (W9). Número grande é branco, não azul.
 - **Ganho** usa `--color-positive` com o sinal "+". **Imposto e IOF** usam `--color-negative` com o sinal "−". A cor
   nunca é a única pista: o sinal e o rótulo sempre vêm junto.
+- **"Sair"** (variante `danger` do `rf-button`, W9): texto e ícone em `--color-negative`, borda em `--color-danger-border`. Com o mouse em cima, no
+  foco do teclado e pressionado, o fundo fica coral e o texto em `--color-on-accent` (7,39:1).
 - Verde e vermelho não entram. Ganho não é "sucesso" e imposto não é "erro".
 - Gráfico: o que você colocou em `--color-chart-invested`, o rendimento em `--color-chart-yield`, imposto em
   `--color-chart-tax`. Segmentos vizinhos têm 2 px de separação e legenda com valor.
@@ -161,14 +164,16 @@ Regras:
 | `--dialog-max-height` | altura da tela menos `--space-4` em cima e embaixo; acima disso o diálogo rola por dentro (QA-W4-04) |
 | `--field-control-min` | 8 caracteres do próprio controle; abaixo disso, prefixo, controle e sufixo do `rf-field` quebram em linhas (QA-W4-01) |
 | `--touch-min` | 44px |
+| `--account-initial-size` | 1,75rem (o círculo da inicial em "Conta", W9) |
+| `--account-icon-size` | 1rem (a seta de "Conta" e o ícone de "Sair", W9) |
 
 - Breakpoints: até 640px é celular (navegação embaixo, número dominante em 40px); acima disso, desktop com abas no topo.
   A tabela de dados (`rf-table`) não segue esse limite: ela vira cards quando o `rf-table` tem 44rem ou menos de largura
   (container query, que acompanha a fonte do navegador). Com a fonte padrão isso vale em janelas de até ~780px (celular e
   tablet em retrato); com a fonte em 200%, sempre, no Detalhe (QA-W3-04). Os sete dígitos de um depósito são só a
   justificativa do valor de 44rem (a coluna do valor precisa caber), não uma condição.
-- Marca, abas e o botão "Conta" não cabem juntos numa linha até 49em (784px com a fonte padrão; mixin
-  `header-two-lines`, W8): a marca e "Conta" ficam em cima, e as abas descem. O limite é em `em`, para acompanhar a fonte
+- Marca, abas e o botão "Conta" não cabem juntos numa linha até 51em (816px com a fonte padrão; mixin
+  `header-two-lines`; era 49em na W8, antes da inicial e da seta): a marca e "Conta" ficam em cima, e as abas descem. O limite é em `em`, para acompanhar a fonte
   do navegador. No celular, as abas continuam embaixo da tela.
 - Os dois valores da Apresentação ("No extrato" e "Você recebe") ficam lado a lado só acima de 40em (mixin
   `mobile-by-font` em `src/styles/_breakpoints.scss`, de 17/12/2026). Numa `@media` o `em` é o tamanho de fonte do
@@ -268,6 +273,8 @@ Toda tela que lê dados tem os quatro primeiros; os outros aparecem quando a API
 | A conta mudou em outra aba (W8) | na Início, aviso de informação: "Você entrou com outra conta em outra aba. Esta aba agora mostra a conta <e-mail>." Com formulário preenchido nesta aba, soma "O que você tinha preenchido em <tela>, na outra conta, foi descartado." ou, com envio sem resposta, "Não sabemos se o que você enviou em <tela>, na outra conta, foi salvo." |
 | Endereço sem contexto seguro (W8) | "Por segurança, só dá para entrar abrindo o Rende por localhost ou por um endereço que comece com https://.", com o formulário desligado |
 | Saída não confirmada (W8) | no painel "Conta", que fica aberto, com `role="alert"` e o foco. 429: "Muitas tentativas em pouco tempo. Você continua na sua conta: espere um minuto e tente sair de novo." Outros: "Não conseguimos confirmar a saída. Considere que a sua conta continua aberta neste navegador e tente de novo." |
+| Valores escondidos (W9) | cada valor em reais da carteira vira quatro pontos, sempre quatro ("••••"), e o leitor de tela ouve "valor escondido". O sinal, "cerca de", o asterisco e os percentuais ficam. Quem não tem valor continua com o traço. Antes do primeiro valor da tela, em texto pequeno e apagado: "Valores escondidos. Para mostrar, abra Conta e desligue Esconder valores." A linha só aparece com algum valor escondido na tela, e o esqueleto guarda o lugar dela |
+| Escolha não guardada (W9) | no painel "Conta", abaixo do interruptor, em texto apagado e anunciado: "Este navegador não guardou a escolha. Ela vale só nesta aba, até recarregar." Quando os valores foram mostrados em outra aba: "Você mostrou os valores em outra aba. Aqui eles continuam escondidos até recarregar." |
 
 ## 9. Movimento
 
@@ -278,6 +285,7 @@ Toda tela que lê dados tem os quatro primeiros; os outros aparecem quando a API
 | `--duration-enter` | 600ms (entrada de seção) |
 | `--duration-data` | 900ms (barras, linha do gráfico) |
 | `--ease-out` | `cubic-bezier(.2, .8, .2, 1)` |
+| `--motion-open-scale` | 0,96 (de onde um painel cresce ao abrir, W9) |
 
 Catálogo, todo em CSS, sem biblioteca de animação:
 
@@ -294,7 +302,11 @@ Catálogo, todo em CSS, sem biblioteca de animação:
 - **Dados:** barras crescem a partir da base; a linha do gráfico se desenha, e a da projeção do Detalhe se desenha da
   esquerda para a direita (keyframe `rf-reveal-x` e mixin `reveal-x` em `src/styles/_motion.scss`, de 15/12/2026, na
   duração de dados); o número dominante sobe de zero até o valor da API. O número que sobe fica com
-  `aria-hidden="true"`, e ao lado vai o valor final em texto só para leitor de tela, para ninguém ouvir a contagem.
+  `aria-hidden="true"`, e ao lado vai o valor final em texto só para leitor de tela, para ninguém ouvir a contagem. Com os valores
+  escondidos ele não sobe, e ao mostrar de novo aparece já no valor final (W9).
+- **Painel "Conta"** (W9): cresce de 96% a 100% a partir do canto superior direito, aparecendo junto (keyframe `rf-open` e mixin `open` em
+  `src/styles/_motion.scss`), em `--duration-fast`, e fecha na hora. A seta gira meia volta. O botão deslizante do interruptor anda em
+  `--duration-fast`.
 - **Botão de ação:** afunda 3% ao pressionar e solta um pulso do centro ao soltar (branco no primário, gelo no
   secundário). Só em botões de ação; aba e link não têm onda.
 - **Esqueleto:** brilho lento de 1,4s.
@@ -308,11 +320,11 @@ de ponta a ponta e visuais rodam com esse modo ligado (seção 12), então nenhu
 
 | Componente | Variações e estados | Base de comportamento |
 |---|---|---|
-| `rf-button` | primário, secundário, link; normal, foco, pressionado, carregando | `<button>` ou `<a>` nativo |
+| `rf-button` | primário, secundário, link e, desde a W9, `danger` ("Sair"); normal, foco, pressionado, carregando | `<button>` ou `<a>` nativo |
 | `rf-field` | texto, número com prefixo R$ ou sufixo %, data nativa, select; dica, erro | Signal Forms (D-08), `<select>` nativo. O campo de dinheiro aceita "1.234,56" e "1234,56", e manda à API uma string decimal com ponto ("1234.56"), sem passar por `number` |
 | `rf-choice` | grupo de opções em cartão (tipo, indexador) e filtro em pílula | rádio nativo e `aria-pressed` |
-| `rf-amount` | número dominante com centavos menores, rótulo, linha de apoio, "cerca de" | pipes de formatação da W1 |
-| `rf-composition-bar` | colocou, rendeu, imposto e IOF, com legenda | SVG próprio; largura pela regra de geometria do princípio 3 |
+| `rf-amount` | número dominante com centavos menores, rótulo, linha de apoio, "cerca de", escondido (W9) | pipes de formatação da W1 |
+| `rf-composition-bar` | colocou, rendeu, imposto e IOF, com legenda; escondida (W9) | SVG próprio; largura pela regra de geometria do princípio 3 |
 | `rf-notice` | informação (gelo), erro (coral) | `role="alert"` no erro, CDK `LiveAnnouncer` |
 | `rf-skeleton` | linha, bloco, cartão | `aria-busy` no contêiner |
 | `rf-nav` | abas no topo (desktop) e barra inferior (celular) | `<nav>` com `aria-current` |
@@ -380,6 +392,21 @@ Previstos para a W8 (nenhum componente novo, continuam 14):
 - O painel "Conta" é do layout (`core/layout/account-menu`), porque só o cabeçalho o usa. Superfície `--color-surface`, borda
   `--color-border-strong`, raio `--radius-card`, sem sombra.
 - Token novo: `--auth-column-max` (26rem), a largura da coluna de Entrar e Criar conta.
+
+Feitos na W9:
+
+- `rf-money` (15º componente): o valor em reais dentro de uma frase, de uma célula ou de uma lista. À mostra é só o texto do `rfCurrency`;
+  escondido, "••••" e "valor escondido" para o leitor de tela. Todo valor em reais da pessoa passa por ele, pelo `rf-amount` ou pelo
+  `rf-composition-bar`, e um teste impede uma tela de escrever reais por fora.
+- `rf-checkbox` com `variant="switch"`: a mesma `<input type="checkbox">`, com `role="switch"`, o rótulo à esquerda e o interruptor à direita, na
+  largura toda. Trilho de `--space-9` por `--space-6`. Desligado: borda `--color-border-field` e botão à esquerda em `--color-text-muted`. Ligado:
+  trilho `--color-accent` e botão à direita em `--color-on-accent`. A posição diz o estado sem depender da cor. Em cores forçadas, as do
+  sistema.
+- `rf-button` com `variant="danger"`, para "Sair". O hover das quatro variantes fica em `@media (hover: hover)`: no toque nenhum estado fica
+  preso, o que resolve o `rf-button` no QA-W2-05. Só o `rf-nav` continua pendente.
+
+- A linha "Valores escondidos. Para mostrar…" é o `rf-hidden-amounts-note`, em `core/preferences`, e não do design system. Toda tela com dinheiro
+  da pessoa a põe antes do primeiro valor, e o esqueleto dela usa a mesma linha com `reserved`, que guarda o lugar sem mostrá-la.
 
 Movido para a W5, com os gráficos mensais, e feito em 15/12/2026: gráfico de projeção do Detalhe (decisão 1 da spec da
 W3, 30/11/2026; recomendação A da spec da W5). É componente da feature (`detail-projection-chart`), não do design
@@ -526,6 +553,13 @@ O "Abrir o Rende" da Apresentação não vira "Entrar": leva à Início, que abr
 está. "Começar agora" leva a Criar conta (decisão 9 da spec), que manda para a Início quem já está dentro. A Apresentação não
 consulta a sessão.
 
+### Painel "Conta" (W9)
+
+Também sem artboard: a verificação visual compara com os dois desenhos da `SPEC-W9-EXECUCAO.md`. O botão tem um círculo com a inicial do
+e-mail, "Conta" e a seta. O painel tem, nesta ordem: "Você entrou como", o e-mail inteiro, "Esconder valores" com o interruptor, o aviso da escolha não
+guardada, quando há, o aviso da saída
+não confirmada, quando há, e "Sair" na largura toda, com o ícone à direita.
+
 ## 12. Acessibilidade
 
 - Entrar e criar conta (W8): o formulário tem os atributos padrão que um gerenciador de senhas procura, colar
@@ -535,9 +569,11 @@ consulta a sessão.
 - Contraste conferido nos semânticos (tabela 4.2). `--color-border` e `--color-border-strong` são só decorativas e
   nunca são a única borda de um campo.
 - Foco visível: anel de 2px em `--color-focus`, com 1px de afastamento. No botão primário, que já é gelo, o afastamento
-  é de 3px, para o anel não se fundir com o fundo do botão.
+  é de 3px, para o anel não se fundir com o fundo do botão. O mesmo vale para "Sair" e para o interruptor (W9).
 - Área de toque de pelo menos 44px no celular.
 - Todo gráfico tem descrição no `aria-label` e tabela equivalente em "Ver em tabela".
+- Com "Esconder valores" ligado (W9), a tabela equivalente do gráfico e a legenda da barra ficam sem os reais, e o `aria-label` do gráfico diz
+  que os valores estão escondidos.
 - Termos inevitáveis (CDI, IPCA) têm explicação em `<details>`, que funciona por teclado sem script.
 - Playwright roda com `locale: 'pt-BR'`, `timezoneId: 'America/Sao_Paulo'`, `colorScheme: 'dark'` e
   `reducedMotion: 'reduce'`, para que vírgula decimal, datas e capturas sejam as mesmas em qualquer máquina e no CI.

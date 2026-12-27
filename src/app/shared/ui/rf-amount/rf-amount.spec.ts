@@ -1,5 +1,6 @@
 import { Component, inputBinding, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { AMOUNTS_HIDDEN } from '../../format/amounts-hidden';
 import { RfAmount, type AmountSize } from './rf-amount';
 
 @Component({
@@ -31,6 +32,11 @@ interface RenderOptions {
 }
 
 describe('RfAmount', () => {
+  /** O HTML do componente, sem os atributos do encapsulamento do Angular (têm números que não são do valor). */
+  function markup(root: HTMLElement): string {
+    return root.innerHTML.replace(/ _ng(content|host)-[\w-]+=""/g, '');
+  }
+
   async function render(options: RenderOptions): Promise<HTMLElement> {
     const bindings = [
       inputBinding('label', () => 'Se você resgatar tudo hoje, recebe'),
@@ -243,6 +249,57 @@ describe('RfAmount', () => {
     expect(spoken(root).textContent.trim()).toBe('sem valor');
   });
 
+  describe('com os valores escondidos (T-449, UI-19)', () => {
+    beforeEach(() => {
+      TestBed.configureTestingModule({ providers: [{ provide: AMOUNTS_HIDDEN, useValue: signal(true) }] });
+    });
+
+    it.each(['display', 'hero', 'body'] as const)(
+      'em %s, quatro pontos para quem vê e "valor escondido" para quem ouve, e o número em lugar nenhum (T-449)',
+      async (size) => {
+        // Arrange e Act
+        const root = await render({ value: 51913.12, size });
+
+        // Assert
+        expect(visual(root).textContent.trim()).toBe('••••');
+        expect(visual(root).getAttribute('aria-hidden')).toBe('true');
+        expect(spoken(root).textContent.trim()).toBe('valor escondido');
+        expect(markup(root)).not.toMatch(/R\$|\d{2}/);
+        expect(root.querySelector('.rf-amount__label')?.textContent).toBe('Se você resgatar tudo hoje, recebe');
+      },
+    );
+
+    it('"cerca de", o asterisco e "(veja a nota)" continuam em volta (T-457)', async () => {
+      // Arrange e Act
+      const root = await render({ value: 11900, approximate: true, note: true });
+
+      // Assert
+      expect(visual(root).textContent.replace(/\s+/g, ' ').trim()).toBe('cerca de ••••*');
+      expect(spoken(root).textContent.trim()).toBe('cerca de valor escondido (veja a nota)');
+    });
+
+    it('sem valor continua sem valor, e o zero se esconde (T-449)', async () => {
+      // Arrange e Act
+      const empty = await render({ value: null });
+      const zero = await render({ value: 0 });
+
+      // Assert
+      expect(empty.querySelector('.rf-amount__empty')?.textContent).toBe('—');
+      expect(spoken(empty).textContent).toBe('sem valor');
+      expect(empty.textContent).not.toContain('•');
+      expect(visual(zero).textContent.trim()).toBe('••••');
+    });
+
+    it('o sinal do valor negativo continua, porque só o número some', async () => {
+      // Arrange e Act
+      const root = await render({ value: -5.2 });
+
+      // Assert
+      expect(visual(root).textContent.trim()).toBe('-••••');
+      expect(spoken(root).textContent.trim()).toBe('-valor escondido');
+    });
+  });
+
   describe('número que sobe (animate)', () => {
     const MOTION_ALLOWED_QUERY = '(prefers-reduced-motion: no-preference)';
     const FRAME = 16;
@@ -315,7 +372,7 @@ describe('RfAmount', () => {
       original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
       allowMotion(true);
       setTokens('900ms');
-      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'performance'] });
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
     });
 
     afterEach(() => {
@@ -405,6 +462,88 @@ describe('RfAmount', () => {
       // Assert
       expect(vi.getTimerCount()).toBeLessThanOrEqual(pending);
       expect(drawn(mounted.root)).toBe(FINAL);
+    });
+
+    describe('esconder e mostrar (T-449)', () => {
+      function hiding(initially: boolean): ReturnType<typeof signal<boolean>> {
+        const hidden = signal(initially);
+        TestBed.configureTestingModule({ providers: [{ provide: AMOUNTS_HIDDEN, useValue: hidden }] });
+        return hidden;
+      }
+
+      it('nasce escondido sem pedir nenhum quadro (T-449)', async () => {
+        // Arrange
+        hiding(true);
+        const requested = vi.spyOn(window, 'requestAnimationFrame');
+
+        // Act
+        const mounted = await mount(FINAL);
+        await advance(mounted, FRAME * 3);
+
+        // Assert
+        expect(ownFrames(requested)).toHaveLength(0);
+        expect(visual(mounted.root).textContent.trim()).toBe('••••');
+      });
+
+      it('esconder no meio da subida para a contagem na hora (T-449)', async () => {
+        // Arrange
+        const hidden = hiding(false);
+        const mounted = await mount(FINAL);
+        await advance(mounted, 300);
+        expect(drawn(mounted.root)).toBeGreaterThan(0);
+
+        // Act
+        hidden.set(true);
+        await mounted.fixture.whenStable();
+        const requested = vi.spyOn(window, 'requestAnimationFrame');
+        await advance(mounted, FRAME * 5);
+
+        // Assert
+        expect(ownFrames(requested)).toHaveLength(0);
+        expect(markup(mounted.root)).not.toMatch(/R\$|\d{2}/);
+      });
+
+      it.each([
+        ['depois de nascer escondido', true],
+        ['depois de esconder no meio da subida', false],
+      ])('mostrar traz o valor final, sem subir do zero, %s (T-449)', async (_when, initially) => {
+        // Arrange
+        const hidden = hiding(initially);
+        const mounted = await mount(FINAL);
+        await advance(mounted, 300);
+        hidden.set(true);
+        await mounted.fixture.whenStable();
+        const requested = vi.spyOn(window, 'requestAnimationFrame');
+
+        // Act
+        hidden.set(false);
+        await mounted.fixture.whenStable();
+
+        // Assert
+        expect(drawn(mounted.root)).toBe(FINAL);
+        expect(ownFrames(requested)).toHaveLength(0);
+      });
+
+      it('o valor que chegou escondido aparece final, e o que chega depois de mostrar sobe (T-449)', async () => {
+        // Arrange
+        const hidden = hiding(true);
+        const mounted = await mount(FINAL);
+        mounted.value.set(20000);
+        await mounted.fixture.whenStable();
+
+        // Act
+        hidden.set(false);
+        await mounted.fixture.whenStable();
+        const revealed = drawn(mounted.root);
+        mounted.value.set(30000);
+        await mounted.fixture.whenStable();
+
+        // Assert
+        expect(revealed).toBe(20000);
+        expect(drawn(mounted.root)).toBe(0);
+        await advance(mounted, 2000);
+        expect(drawn(mounted.root)).toBe(30000);
+      });
     });
 
     it('com movimento reduzido não pede nenhum quadro e o valor final aparece de imediato (T-110)', async () => {

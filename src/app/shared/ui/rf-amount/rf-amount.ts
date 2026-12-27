@@ -11,6 +11,7 @@ import {
   linkedSignal,
   untracked,
 } from '@angular/core';
+import { AMOUNTS_HIDDEN, HIDDEN_AMOUNT, HIDDEN_AMOUNT_SPOKEN } from '../../format/amounts-hidden';
 import { RfCurrencyPipe } from '../../format/rf-currency.pipe';
 import { readAmountMotion } from './amount-motion';
 
@@ -37,6 +38,9 @@ interface AmountParts {
  * Com `animate` o bloco visual sobe de zero até o valor (`--duration-data` e `--ease-out`), quadro a quadro. O texto
  * para leitor de tela já nasce com o valor final e não muda durante a subida. A interpolação só desenha, como a
  * geometria da barra; o último quadro mostra o `value` recebido, não o resultado dela.
+ *
+ * Com "Esconder valores" ligado (UI-19) o número vira quatro pontos, e "valor escondido" para o leitor de tela. O rótulo,
+ * o "cerca de", o sinal e a nota continuam. Esconder para a subida na hora; mostrar traz o valor final, sem subir.
  */
 @Component({
   selector: 'rf-amount',
@@ -67,28 +71,38 @@ export class RfAmount {
   private readonly currency = new RfCurrencyPipe();
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly view = inject(DOCUMENT).defaultView;
+  private readonly hidden = inject(AMOUNTS_HIDDEN);
 
   /**
    * O valor que o bloco visual desenha enquanto sobe; `null` quando ele desenha o `value`. Começa em zero já no
-   * primeiro render, e a cada novo `value`, para o valor final não piscar antes da subida.
+   * primeiro render, e a cada novo `value`, para o valor final não piscar antes da subida. Escondido não há o que subir, e
+   * o valor que acaba de voltar a aparecer já aparece final.
    */
-  private readonly frame = linkedSignal<{ value: number | null; animate: boolean }, number | null>({
-    source: () => ({ value: this.value(), animate: this.animate() }),
-    computation: ({ value, animate }) =>
-      animate && value !== null && Number.isFinite(value) && this.motionAllowed() ? 0 : null,
+  private readonly frame = linkedSignal<{ value: number | null; animate: boolean; hidden: boolean }, number | null>({
+    source: () => ({ value: this.value(), animate: this.animate(), hidden: this.hidden() }),
+    computation: ({ value, animate, hidden }, previous) =>
+      animate && !hidden && !previous?.source.hidden && value !== null && Number.isFinite(value) && this.motionAllowed()
+        ? 0
+        : null,
   });
 
   protected readonly parts = computed<AmountParts | null>(() => {
     const shown = this.frame() ?? this.value();
-    return shown === null ? null : this.split(this.currency.transform(shown));
+    if (shown === null) return null;
+    return this.hidden()
+      ? { lead: '', rest: this.mask(HIDDEN_AMOUNT), cents: null }
+      : this.split(this.currency.transform(shown));
   });
 
-  /** O valor completo e final, para o leitor de tela (`R$ 51.913,12`). */
-  protected readonly spoken = computed(() => this.currency.transform(this.value()));
+  /** O valor completo e final, para o leitor de tela (`R$ 51.913,12`), ou o aviso de que ele está escondido. */
+  protected readonly spoken = computed(() =>
+    this.hidden() ? this.mask(HIDDEN_AMOUNT_SPOKEN) : this.currency.transform(this.value()),
+  );
 
   constructor() {
     effect((onCleanup) => {
       const target = this.value();
+      this.hidden(); // esconder no meio da subida cancela os quadros pendentes (a limpeza deste efeito)
       untracked(() => {
         if (target === null || this.frame() === null) {
           return;
@@ -123,6 +137,11 @@ export class RfAmount {
   private motionAllowed(): boolean {
     const view: Partial<Window> | null = this.view;
     return view?.matchMedia?.('(prefers-reduced-motion: no-preference)').matches ?? false;
+  }
+
+  /** O texto que substitui o número, com o sinal do negativo na frente: só o número some. */
+  private mask(text: string): string {
+    return this.currency.transform(this.value()).startsWith('-') ? `-${text}` : text;
   }
 
   private split(full: string): AmountParts {

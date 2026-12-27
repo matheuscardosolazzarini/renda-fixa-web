@@ -24,11 +24,12 @@ import type { InvestmentSummary } from '../../../core/portfolio/portfolio.models
 import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
 import { parseReferenceDate } from '../../../core/portfolio/reference-date';
 import { referenceDateTexts } from '../../../core/portfolio/reference-date-texts';
+import { HiddenAmountsNote } from '../../../core/preferences/hidden-amounts-note';
 import { TODAY } from '../../../core/time/today-in-sao-paulo';
-import { RfCurrencyPipe } from '../../../shared/format/rf-currency.pipe';
 import { RfDateOnlyPipe } from '../../../shared/format/rf-date-only.pipe';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
 import { RfChoice, type ChoiceOption } from '../../../shared/ui/rf-choice/rf-choice';
+import { RfMoney } from '../../../shared/ui/rf-money/rf-money';
 import { RfNotice } from '../../../shared/ui/rf-notice/rf-notice';
 import { RfReferenceDate } from '../../../shared/ui/rf-reference-date/rf-reference-date';
 import { RfSkeleton } from '../../../shared/ui/rf-skeleton/rf-skeleton';
@@ -57,10 +58,11 @@ const CURRENCY_LABEL = 'Você colocou';
 @Component({
   selector: 'rf-investments-page',
   imports: [
+    HiddenAmountsNote,
     RfButton,
     RfChoice,
-    RfCurrencyPipe,
     RfDateOnlyPipe,
+    RfMoney,
     RfNotice,
     RfReferenceDate,
     RfSkeleton,
@@ -146,6 +148,10 @@ export class InvestmentsPage {
   protected readonly valueColumn = computed(() => this.texts()?.column ?? 'Recebe hoje');
   protected readonly hasTreasuryNote = computed(() => this.visibleRows().some((row) => row.treasuryNote));
   protected readonly hasPortfolioData = computed(() => this.store.summary() !== null && this.portfolioError() === null);
+  /** Alguma linha à vista tem valor: sem nenhum, não há o que ensinar a mostrar (UI-19). */
+  protected readonly hasVisibleAmounts = computed(
+    () => this.hasPortfolioData() && this.visibleRows().some((row) => row.investment !== null),
+  );
   protected readonly portfolioBusy = computed(
     () => this.assetsApi.list.isLoading() || this.store.status() === 'loading' || this.store.status() === 'idle',
   );

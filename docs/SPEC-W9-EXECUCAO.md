@@ -16,9 +16,27 @@ Para retomar em outra sessão: leia esta seção, confira `git status` e continu
 - [x] Etapa 1: P2 (painel e cabeçalho), 26/12/2026. 1825 testes Vitest, 209 de scripts, `test:e2e` 466, `e2e:api` 221, bundle 113.571 B, build
   sem aviso. Lighthouse 100 de acessibilidade com o painel aberto, em computador e celular, na Início com dados. Capturas em
   `docs/capturas/w9/conta-*` (fechado, aberto, hover, foco, erro e saindo, em 1280 e 390 px)
-- [ ] **PARADO AQUI: o Matheus aprova o visual da Etapa 1** na `rende-dev` (`http://127.0.0.1:18082`). A Etapa 2 só começa depois disso
-- [ ] Etapa 2: P3, P4, P5, P6, P7
-- [ ] Revisões, verificação independente e QA. **PARAR: o fechamento é do Matheus**
+- [x] O Matheus aprovou o visual do menu "Conta" (26/12/2026)
+- [x] Etapa 2: P3 (preferência), 27/12/2026. 22 testes vistos falhar antes do código; 37 de `hidden-amounts` e `app.config` e 5 de scripts passando
+- [x] Etapa 2: P4 (componentes), 27/12/2026. 28 testes vistos falhar antes do código; 102 dos quatro componentes passando, 100 de ponta a ponta
+  das histórias e da caixa de marcar, 15 componentes no Storybook, conferidos em 1280 e 390 px
+- [x] Etapa 2: P5 (telas), 27/12/2026. 35 testes vistos falhar antes do código; 861 das telas passando, sem mudar nenhuma asserção de
+  página, e 214 de scripts. Bundle 114.053 B, build sem aviso. Em 10 telas e 2 larguras, comparado com a versão da Etapa 1: o texto visível
+  e a árvore de acessibilidade são iguais, e escondido não sobra "R$"
+- [x] Etapa 2: P6 (interruptor no painel), 27/12/2026. 7 testes de unidade vistos falhar antes do código; 217 de layout e preferência passando, e
+  60 de ponta a ponta do cabeçalho (T-395, T-439 a T-442, com o interruptor, o aviso da escolha não guardada e o da saída, em 320, 390 e
+  1280 px, com a fonte em 100% e 200%, sem violação do `axe`). Painel conferido em 1280 e 390 px, sem erro de console
+- [x] Etapa 2: P7 (ponta a ponta e documentos), 27/12/2026. T-460 a T-465, T-467 e T-468 em `e2e/conta/esconder-valores.spec.ts` (18 testes, com a
+  stack de verdade), `e2e/valores-escondidos.spec.ts` (2) e `e2e/carregamento-sem-pulo.spec.ts` (4 a mais). Bundle 114.093 B
+- [x] Etapa 2: revisões de arquitetura, UX e segurança, 27/12/2026: as três aprovaram, sem achado alto. Os médios e a maioria dos baixos foram
+  corrigidos (ver "Decisões pequenas"). Depois disso: lint, estilos, tipos, formato e build sem aviso; 1938 testes Vitest (98,62% dos comandos,
+  97,01% dos ramos), 216 de scripts, 32 pares de contraste, `test:e2e` 504, `e2e:api` 239, bundle 114.095 B
+- [x] Etapa 2: smoke 162 e `--http` 148 com a imagem `rende-web:w9`; Lighthouse 100 de acessibilidade nas quatro telas com os valores escondidos e
+  com o painel aberto, em computador e celular, sem mensagem no console; capturas em `docs/capturas/w9/esconder-*`, 27/12/2026
+- [x] Etapa 2: QA exploratório, 27/12/2026 (`QA-W9.md`): nenhum bug
+- [x] Etapa 2: verificação independente, 27/12/2026 (`VALIDACAO-W9.md`): aprovada, com os 12 critérios do ROADMAP provados e só achados baixos.
+  Depois dela mudaram o T-459, os documentos, duas capturas e o número de testes na Sobre o projeto
+- [ ] Fechamento, commit, PR e CI remoto. **PARADO: são do Matheus**
 
 ### Decisões pequenas tomadas na implementação
 
@@ -30,7 +48,41 @@ Para retomar em outra sessão: leia esta seção, confira `git status` e continu
 - **P2:** com o fundo coral preenchido, o fundo do próprio botão também fica coral no fim do trajeto: sem isso sobrava um vão escuro nos
   cantos. Em cores forçadas, as cores do preenchido não se aplicam.
 - **P2:** o `axe` em cores forçadas confere só o cabeçalho. No corpo da Sobre o projeto ele acusa o botão primário (1,08:1), que esta fase não
-  mudou em repouso. Sem prova se é defeito ou artefato da emulação: conferir no QA.
+  mudou em repouso. Conferido no QA em 27/12/2026: é artefato, e não defeito. O texto é pintado na
+  cor do sistema; o Chromium continua devolvendo a cor do autor em `-webkit-text-fill-color`, e o `axe` lê essa propriedade antes da `color`. Um
+  `<button>` isolado, sem o app, dá o mesmo alerta. Nada a mudar no estilo.
+- **P4:** o sinal do negativo escrito pelo formatador também fica ("-••••"): só o número some. Sem valor, o `rf-money` não escreve nada.
+- **P5, asterisco do Tesouro no celular:** em "Ver em tabela" ele descia sozinho para outra linha do cartão. Com o valor e ele no mesmo
+  elemento, isso foi corrigido. É a única diferença visível com os valores à mostra.
+- **P5, rascunho do depósito:** a spec mandava apagá-lo depois de gravar. Quem sai da tela com o envio em andamento já está em outra entrada
+  do histórico, e a dele não poderia mais ser alterada. O rascunho sai no envio e volta se o envio falhar com a pessoa ainda na tela.
+- **P6, testes da própria Etapa 1:** quatro testes de `e2e/conta-menu.spec.ts` chegavam a "Sair" com um Tab, como o T-395 e o T-417, e também
+  ganham um Tab a mais. As asserções finais são as mesmas. Eles não estavam na lista de "Testes existentes que mudam" porque nasceram nesta
+  fase.
+- **P7, defeito encontrado e corrigido:** em Meus investimentos, o esqueleto dos filtros era mais alto que os filtros no computador e mais
+  baixo no celular, e a tabela mudava até 36 px de lugar quando os dados chegavam. Vinha da W4. Com a linha da decisão 8 logo abaixo, o CA-53
+  não passava. O esqueleto agora tem a altura exata.
+- **P7, aceito:** no Detalhe em celular, a descrição do investimento ocupa uma ou duas linhas conforme o texto dele, e o esqueleto não a
+  conhece. Quando são duas, o que vem abaixo desce 24 px, com os valores escondidos ou não. Já era assim antes desta fase.
+- **P7, envio em andamento:** quem sai do registro de depósito com o envio no ar é levado ao investimento quando a API confirma. É o
+  comportamento da W4 e não mudou; o T-463 confere que a entrada do formulário no histórico fica vazia.
+- **Revisões, corrigidos:** (1) em cores forçadas com tema claro, o anel de foco da caixa de marcar e do interruptor ficava gelo sobre branco;
+  agora é a cor do sistema. (2) O rascunho do depósito voltava ao histórico também quando o depósito era gravado e a tela seguinte não abria.
+  (3) O T-459 não pegava um valor escrito sem "R$", por outro formatador ou cru no template.
+- **Revisões, aceitos:** (1) limpar os dados do site com o app aberto mostra o aviso "Você mostrou os valores em outra aba", que não é o
+  que houve; os valores continuam escondidos, e a consequência descrita está certa. (2) Em Meus investimentos sem nenhum depósito, a linha
+  não aparece e a tabela sobe a altura dela: o esqueleto não tem como saber antes. (3) Numa aba que continua escondida, guardar a escolha
+  de novo sem mostrar os valores nela se faz ligando na outra aba; o aviso não diz isso.
+- **Revisões, extração:** `createInvestment` e `refuseFirstDeposit` saíram de `e2e/conta/rascunho-do-deposito.spec.ts` para
+  `e2e/support/cadastro.ts`, sem mudar nada, porque o T-463 os usa.
+- **Revisões, simulação do quadro:** o `beforeEach` do `rf-amount.spec.ts` passou a simular também o `cancelAnimationFrame`, para provar que
+  esconder cancela a subida. Nenhuma asserção que já existia mudou.
+- **Verificação, corrigido:** o T-459 também pega um campo em reais ligado a um atributo ou ao texto de um elemento.
+- **QA, aceitos:** copiar um valor escondido cola "••••valor escondido", porque o texto do leitor de tela vai junto, sem nenhum real; o Enter não
+  troca o interruptor, como em toda caixa de marcar nativa; saltos pequenos no carregamento de Depósitos (6 px) e do Detalhe em 390 px, que não
+  vêm desta fase; botões ilegíveis no Firefox com cores do sistema forçadas por configuração, também anteriores e sem prova de defeito.
+- **P5, antes do primeiro depósito:** a linha da decisão 8 aparece junto com o gráfico, abaixo do que já está na tela, e não precisa de lugar
+  reservado.
 
 ## Contexto
 
@@ -269,7 +321,7 @@ já sem o imposto."
 
 ### Regras
 
-1. **O número sai do DOM.** Não é CSS por cima: com os valores escondidos, o texto formatado nem é criado.
+1. **O número sai do DOM.** Não é CSS por cima: com os valores escondidos, o texto formatado nem chega a ele.
 2. **Uma fonte só.** O sinal "escondido ou não" é lido por quem desenha o valor. Nenhuma tela decide por conta própria.
 3. **Quem não tem valor continua sem valor.** O traço e "sem valor" (UI-09) não viram "••••". O zero vira.
 4. **A animação não roda escondida.** Esconder no meio da subida para a contagem na hora. Mostrar de novo traz o valor final, sem subir
@@ -538,6 +590,7 @@ com dinheiro com os valores escondidos, cada uma com 100 de acessibilidade no Li
 | A mudança do hover no `rf-button` atingir todas as telas | só muda no toque; o T-440 confere, e as capturas da fase comparam o resto |
 | Página guardada pelo navegador | o Playwright não a guarda: o T-462 simula os eventos. Testar à mão no Chrome e no Firefox, no QA |
 | Aba parada em segundo plano | o navegador pode congelá-la e mostrar por um instante o último quadro ao voltar, e as miniaturas do sistema são imagens antigas. A página não controla isso. Testar à mão no QA |
+| Aba descartada pelo navegador para economizar memória, ou sessão restaurada | é uma recarga: segue a escolha guardada. Uma aba que continuava escondida porque os valores foram mostrados em outra volta com eles à mostra, como o aviso do painel diz ("até recarregar"), mas sem a pessoa ter recarregado. Apontado no QA, por raciocínio, sem teste |
 | Leitor de tela de verdade | sem prova, como na W8. O teste confere o texto exposto, não a fala |
 
 **Aceitos por natureza:** a preferência é por endereço (`localhost` e `127.0.0.1` são dois); limpar os dados do navegador a apaga; em

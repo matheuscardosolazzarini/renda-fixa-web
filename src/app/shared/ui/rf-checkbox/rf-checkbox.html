@@ -1,7 +1,9 @@
-<label class="rf-checkbox__label">
+<label class="rf-checkbox__label" [class.rf-checkbox__label--switch]="variant() === 'switch'">
   <input
     class="rf-checkbox__input"
     type="checkbox"
+    [attr.role]="variant() === 'switch' ? 'switch' : null"
+    [attr.aria-describedby]="describedBy()"
     [checked]="checked()"
     (change)="updateChecked($event)"
     (blur)="touch.emit()"
