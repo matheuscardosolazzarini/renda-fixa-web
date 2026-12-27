@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   effect,
   ElementRef,
   inject,
@@ -70,6 +71,7 @@ export class DepositCreatePage {
   private readonly injector = inject(Injector);
   private readonly session = inject(Session);
   private readonly location = inject(Location);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly errorNotice = viewChild(RfNotice);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
   private readonly dateOnly = new RfDateOnlyPipe();
@@ -173,6 +175,20 @@ export class DepositCreatePage {
     return readDepositDraft(state, accountId, sessionMark);
   }
 
+  /**
+   * Apaga o rascunho da entrada do histórico já no envio, e devolve como repô-lo. Depois de gravado, "Voltar" mostraria de
+   * novo o valor, com os valores escondidos ou não. Esperar a resposta não serve: quem sai da tela com o envio em andamento
+   * já está em outra entrada. Se o envio falha, só a própria tela o repõe.
+   */
+  private forgetDraft(): () => void {
+    if (typedValues(this.draft) === null) return () => undefined;
+    const state = this.location.getState();
+    this.location.replaceState(this.location.path(true), '', withoutDraft(state));
+    return () => {
+      if (!this.destroyRef.destroyed) this.location.replaceState(this.location.path(true), '', state);
+    };
+  }
+
   /** O que esta tela tem a guardar se a sessão se perder agora. */
   private content(): FormContent {
     const target = this.incomingAssetId ?? '';
@@ -234,16 +250,23 @@ export class DepositCreatePage {
     if (investedAmount === null) return;
     this.recoveredNotice.set(null);
     this.saving.set(true);
+    const restoreDraft = this.forgetDraft();
     try {
-      await this.openForm.send('create-deposit', 'POST', '/api/Positions', () =>
-        firstValueFrom(
-          this.writer.create({
-            assetId: value.assetId,
-            investedAmount,
-            applicationDate: value.applicationDate,
-          }),
-        ),
-      );
+      await this.openForm
+        .send('create-deposit', 'POST', '/api/Positions', () =>
+          firstValueFrom(
+            this.writer.create({
+              assetId: value.assetId,
+              investedAmount,
+              applicationDate: value.applicationDate,
+            }),
+          ),
+        )
+        .catch((error: unknown) => {
+          // Só a falha do envio: depois de gravado, nem uma navegação que não abre traz o rascunho de volta.
+          restoreDraft();
+          throw error;
+        });
       this.openForm.saved(`/investimentos/${encodeURIComponent(value.assetId)}`);
       if (this.portfolio.summary() !== null) this.portfolio.reload();
       await this.router.navigate(['/investimentos', value.assetId], {

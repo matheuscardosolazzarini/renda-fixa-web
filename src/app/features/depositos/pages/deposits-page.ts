@@ -4,9 +4,10 @@ import { AssetsApi } from '../../../core/assets/assets.api';
 import type { InvestmentAsset } from '../../../core/assets/asset.models';
 import { ApiError, GENERIC_ERROR_MESSAGE, toApiError } from '../../../core/http/api-error';
 import { investmentTypeLabel } from '../../../core/portfolio/investment-description';
-import { RfCurrencyPipe } from '../../../shared/format/rf-currency.pipe';
+import { HiddenAmountsNote } from '../../../core/preferences/hidden-amounts-note';
 import { RfDateOnlyPipe } from '../../../shared/format/rf-date-only.pipe';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
+import { RfMoney } from '../../../shared/ui/rf-money/rf-money';
 import { RfNotice } from '../../../shared/ui/rf-notice/rf-notice';
 import { RfSkeleton } from '../../../shared/ui/rf-skeleton/rf-skeleton';
 import { RfTable } from '../../../shared/ui/rf-table/rf-table';
@@ -21,7 +22,7 @@ interface DepositRow {
 /** Lista os depósitos e cruza seus investimentos com a leitura independente de ativos (P9, L-02). */
 @Component({
   selector: 'rf-deposits-page',
-  imports: [RfButton, RfCurrencyPipe, RfDateOnlyPipe, RfNotice, RfSkeleton, RfTable, RouterLink],
+  imports: [HiddenAmountsNote, RfButton, RfDateOnlyPipe, RfMoney, RfNotice, RfSkeleton, RfTable, RouterLink],
   providers: [DepositsApi, AssetsApi],
   templateUrl: './deposits-page.html',
   styleUrl: './deposits-page.scss',

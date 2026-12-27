@@ -1,14 +1,25 @@
 import { PositionProjection } from '../../../core/portfolio/portfolio.models';
-import { RfCurrencyPipe } from '../../../shared/format/rf-currency.pipe';
 import { RfDateOnlyPipe } from '../../../shared/format/rf-date-only.pipe';
 import { RfPercentPipe } from '../../../shared/format/rf-percent.pipe';
 
-const currency = new RfCurrencyPipe();
 const dateOnly = new RfDateOnlyPipe();
 const percent = new RfPercentPipe();
 
 const MINUS = '−';
 const NBSP = String.fromCodePoint(0xa0);
+
+/**
+ * Uma frase com um valor no meio. Vem em partes, e não pronta, porque quem escreve o valor é o `rf-money`: escondido
+ * (UI-19), ele mostra pontos para quem vê e diz "valor escondido" para quem ouve.
+ */
+export interface AmountLine {
+  /** O que vem antes do valor, com o sinal e o espaço sem quebra depois dele: "cerca de − ". */
+  lead: string;
+  /** O valor da API. O sinal já está em `lead`: escreva-o sem sinal. */
+  amount: number;
+  /** O que vem depois do valor: " de Imposto de Renda". */
+  tail: string;
+}
 
 function aboutPrefix(approximate: boolean): string {
   return approximate ? 'cerca de ' : '';
@@ -44,22 +55,23 @@ export function nextTaxText(position: Pick<PositionProjection, 'nextTaxRate' | '
   return `o imposto cai para ${percent.transform(nextTaxRate, 'compact')} em ${dateOnly.transform(nextTaxRateDate)}`;
 }
 
-/** O valor com o sinal na frente e o "R$" separado dele por espaço sem quebra: "+ R$ 103,50", "− R$ 4,20". */
-export function signedAmount(amount: number): string {
-  const text = currency.transform(amount, 'unsigned');
-  if (amount > 0) {
-    return `+${NBSP}${text}`;
-  }
-  return amount < 0 ? `${MINUS}${NBSP}${text}` : text;
+/** O valor com o sinal na frente, separado do "R$" por espaço sem quebra: "+ R$ 103,50", "− R$ 4,20". */
+export function signedAmount(amount: number): AmountLine {
+  const sign = amount > 0 ? '+' : amount < 0 ? MINUS : '';
+  return { lead: sign && sign + NBSP, amount, tail: '' };
 }
 
 /**
  * "− R$ 18,11 de Imposto de Renda", só quando o imposto é maior que zero. Com `approximate` (depósito estimado ou
  * projetado) vem "cerca de" na frente, como na legenda da barra.
  */
-export function taxLine(position: Pick<PositionProjection, 'taxAmount'>, approximate = false): string | null {
+export function taxLine(position: Pick<PositionProjection, 'taxAmount'>, approximate = false): AmountLine | null {
   return position.taxAmount > 0
-    ? `${aboutPrefix(approximate)}${MINUS}${NBSP}${currency.transform(position.taxAmount, 'unsigned')} de Imposto de Renda`
+    ? {
+        lead: aboutPrefix(approximate) + MINUS + NBSP,
+        amount: position.taxAmount,
+        tail: ' de Imposto de Renda',
+      }
     : null;
 }
 
@@ -67,9 +79,13 @@ export function taxLine(position: Pick<PositionProjection, 'taxAmount'>, approxi
 export function iofLine(
   position: Pick<PositionProjection, 'iofAmount' | 'iofRate'>,
   approximate = false,
-): string | null {
+): AmountLine | null {
   return position.iofAmount > 0
-    ? `${aboutPrefix(approximate)}${MINUS}${NBSP}${currency.transform(position.iofAmount, 'unsigned')} de IOF (${percent.transform(position.iofRate, 'compact')} do rendimento)`
+    ? {
+        lead: aboutPrefix(approximate) + MINUS + NBSP,
+        amount: position.iofAmount,
+        tail: ` de IOF (${percent.transform(position.iofRate, 'compact')} do rendimento)`,
+      }
     : null;
 }
 

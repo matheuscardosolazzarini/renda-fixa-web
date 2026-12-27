@@ -1,10 +1,62 @@
+@use 'motion';
+
 :host {
   position: relative;
   display: block;
 }
 
+// O botão "Conta": pílula com a inicial e a seta. O `shell-header.scss` reserva o mesmo tamanho antes de ele chegar: o que
+// mudar a largura ou a altura aqui muda lá.
+.rf-account__trigger {
+  // No topo da linha: a linha de base do círculo deixaria o host mais alto que o botão.
+  vertical-align: top;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
+}
+
+// A inicial do e-mail num círculo que cresce com a fonte. Sem o acento, que nunca decora.
+.rf-account__initial {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: var(--account-initial-size);
+  block-size: var(--account-initial-size);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-round);
+  background-color: var(--color-track);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-account__chevron,
+.rf-account__sign-out-icon {
+  flex: none;
+  inline-size: var(--account-icon-size);
+  block-size: var(--account-icon-size);
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: var(--icon-stroke-width);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// A seta virada é estado: sem movimento permitido, vira de uma vez.
+.rf-account__trigger[aria-expanded='true'] .rf-account__chevron {
+  transform: rotate(180deg);
+}
+
+@include motion.allowed {
+  .rf-account__chevron {
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+}
+
 // Abaixo do botão, alinhado à direita dele, que é a margem da página (DESIGN.md, seção 10.2).
 .rf-account__panel {
+  @include motion.open;
+
   position: absolute;
   inset-block-start: calc(100% + var(--space-2));
   inset-inline-end: 0;
@@ -20,8 +72,69 @@
   background-color: var(--color-surface);
 }
 
+.rf-account__label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
 // O e-mail inteiro, quebrando onde precisar.
 .rf-account__email {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+// "Sair" (rf-button danger) na largura do painel: o texto à esquerda, junto do anel de carregamento, e o ícone à direita.
+.rf-account__sign-out {
+  justify-content: flex-start;
+  inline-size: 100%;
+}
+
+// O ícone é deste componente (o rf-button não alcança conteúdo projetado): cor e movimento seguem aqui as condições do
+// rf-button-reactions.scss. A cor é explícita, e não herdada, para a transição dele não se encadear na do botão.
+.rf-account__sign-out-icon {
+  margin-inline-start: auto;
+  color: var(--color-negative);
+}
+
+// Na volta o ícone é o primeiro a ser descoberto pelo fundo que recolhe: a cor troca sem atraso.
+@include motion.allowed {
+  .rf-account__sign-out-icon {
+    transition:
+      color var(--duration-fast) var(--ease-out),
+      transform var(--duration-fast) var(--ease-out);
+  }
+}
+
+// Sobre o fundo coral. Na ida ele chega ao ícone por último: a cor espera o que a do texto espera na volta.
+@mixin icon-filled {
+  @media (forced-colors: none) {
+    color: var(--color-on-accent);
+  }
+
+  @include motion.allowed {
+    transform: translateX(var(--space-1));
+    transition:
+      color var(--duration-fast) var(--ease-out) calc((var(--duration-base) - var(--duration-fast)) / 2),
+      transform var(--duration-fast) var(--ease-out);
+  }
+}
+
+// O carregamento vence o hover, o foco e o pressionado.
+.rf-account__sign-out:is(:focus-visible, :active):not(:disabled, .rf-button--loading) .rf-account__sign-out-icon {
+  @include icon-filled;
+}
+
+@media (hover: hover) {
+  .rf-account__sign-out:hover:not(:disabled, .rf-button--loading) .rf-account__sign-out-icon {
+    @include icon-filled;
+  }
+}
+
+// Cores forçadas: o navegador volta a mandar na cor do SVG, apesar da cor explícita daqui.
+@media (forced-colors: active) {
+  .rf-account__sign-out-icon {
+    forced-color-adjust: auto;
+  }
 }

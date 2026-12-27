@@ -68,6 +68,48 @@
   overflow-wrap: anywhere;
 }
 
+// O interruptor é o mesmo `input` nativo: o trilho é ele, e o botão é o `::before`. O estado se lê pela posição do botão, não
+// só pela cor.
+.rf-checkbox__label--switch {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+
+  .rf-checkbox__input {
+    align-items: center;
+    place-content: stretch;
+    inline-size: var(--space-9);
+    block-size: var(--space-6);
+    padding: calc(var(--space-1) - var(--border-width));
+    border-radius: var(--radius-pill);
+
+    &::before {
+      inline-size: var(--space-4);
+      block-size: var(--space-4);
+      border: 0;
+      border-radius: var(--radius-pill);
+      background-color: var(--color-text-muted);
+      content: '';
+
+      @include motion.allowed {
+        transition-property: transform, background-color;
+        transition-duration: var(--duration-fast);
+        transition-timing-function: var(--ease-out);
+      }
+    }
+
+    &:checked::before {
+      background-color: var(--color-on-accent);
+      transform: translateX(calc(var(--space-9) - var(--space-6)));
+    }
+
+    // Afastado do trilho: ligado, o anel tem a cor do próprio trilho.
+    &:focus-visible {
+      outline-offset: var(--focus-offset-strong);
+    }
+  }
+}
+
 @media (forced-colors: active) {
   .rf-checkbox__input {
     border-color: CanvasText;
@@ -79,6 +121,21 @@
       border-color: Highlight;
       background-color: Highlight;
       color: HighlightText;
+    }
+
+    // Sem o ajuste automático, o anel ficaria gelo também sobre o fundo branco de um tema claro.
+    &:focus-visible {
+      outline-color: CanvasText;
+    }
+  }
+
+  .rf-checkbox__label--switch .rf-checkbox__input {
+    &::before {
+      background-color: CanvasText;
+    }
+
+    &:checked::before {
+      background-color: HighlightText;
     }
   }
 }

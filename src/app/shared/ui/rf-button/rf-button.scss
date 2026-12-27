@@ -53,13 +53,13 @@
   }
 }
 
-// Hover e pressionado trocam a cor, também com movimento reduzido (o afundar fica em motion.allowed). Em carregamento
-// o botão não reage: a ação já está em andamento.
-:host(.rf-button--primary:is(:hover, :active):not(:disabled, .rf-button--loading)) {
+// Pressionado troca a cor, também no toque e com movimento reduzido (o afundar fica em motion.allowed); o hover, com a
+// mesma cor, está no rf-button-reactions.scss. Em carregamento o botão não reage: a ação já está em andamento.
+:host(.rf-button--primary:active:not(:disabled, .rf-button--loading)) {
   background-color: var(--color-accent-hover);
 }
 
-:host(.rf-button--secondary:is(:hover, :active):not(:disabled, .rf-button--loading)) {
+:host(.rf-button--secondary:active:not(:disabled, .rf-button--loading)) {
   background-color: var(--color-surface-hover);
 }
 
@@ -78,7 +78,7 @@
   text-decoration: underline;
 }
 
-:host(.rf-button--link:is(:hover, :active):not(:disabled, .rf-button--loading)) {
+:host(.rf-button--link:active:not(:disabled, .rf-button--loading)) {
   color: var(--color-accent-hover);
 }
 

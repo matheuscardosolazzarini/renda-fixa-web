@@ -194,8 +194,17 @@ describe('telas de entrar e de criar conta no app', () => {
     expect(url()).toBe('/inicio');
   });
 
+  /** O texto sem o que é `aria-hidden` (a inicial e a seta do botão "Conta"). */
+  const spokenText = (element: Element): string => {
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => {
+      hidden.remove();
+    });
+    return copy.textContent.trim();
+  };
+
   const account = (): HTMLButtonElement | undefined =>
-    Array.from(header().querySelectorAll('button')).find((button) => button.textContent.trim() === 'Conta');
+    Array.from(header().querySelectorAll('button')).find((button) => spokenText(button) === 'Conta');
 
   it('dentro, o cabeçalho tem a marca, as abas e "Conta", nessa ordem, e a marca leva à Início (T-403)', async () => {
     // Arrange
@@ -205,7 +214,7 @@ describe('telas de entrar e de criar conta no app', () => {
     await refreshAs('signed-in');
 
     // Assert
-    const order = Array.from(header().querySelectorAll('a, button')).map((item) => item.textContent.trim());
+    const order = Array.from(header().querySelectorAll('a, button')).map(spokenText);
     expect(order).toHaveLength(6);
     expect(order[0]).toBe('Rende');
     expect(order[5]).toBe('Conta');

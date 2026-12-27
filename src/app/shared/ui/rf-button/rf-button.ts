@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'link';
+export type ButtonVariant = 'primary' | 'secondary' | 'link' | 'danger';
 
 /** Eventos que ativam o botão ou abrem o destino da âncora e que o carregamento barra, na captura. */
 const BLOCKED_EVENTS = ['click', 'auxclick'] as const;
@@ -23,13 +23,15 @@ const BLOCKED_EVENTS = ['click', 'auxclick'] as const;
 @Component({
   selector: 'button[rf-button], a[rf-button]',
   templateUrl: './rf-button.html',
-  styleUrl: './rf-button.scss',
+  // O hover de todas as variantes e a `danger` ficam no segundo arquivo (orçamento de estilo). A ordem importa.
+  styleUrls: ['./rf-button.scss', './rf-button-reactions.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'rf-button',
     '[class.rf-button--primary]': "variant() === 'primary'",
     '[class.rf-button--secondary]': "variant() === 'secondary'",
     '[class.rf-button--link]': "variant() === 'link'",
+    '[class.rf-button--danger]': "variant() === 'danger'",
     '[class.rf-button--inline]': 'inline()',
     '[class.rf-button--loading]': 'loading()',
     '[attr.aria-disabled]': "loading() ? 'true' : null",
@@ -42,7 +44,7 @@ const BLOCKED_EVENTS = ['click', 'auxclick'] as const;
   },
 })
 export class RfButton {
-  /** Aparência: `primary` (ação principal), `secondary` ou `link`. */
+  /** Aparência: `primary` (ação principal), `secondary`, `link` ou `danger` (sair; o fundo coral vem na reação). */
   readonly variant = input<ButtonVariant>('primary');
   /** Ação em andamento: mantém o rótulo, anuncia "Carregando" e barra o clique. */
   readonly loading = input(false, { transform: booleanAttribute });

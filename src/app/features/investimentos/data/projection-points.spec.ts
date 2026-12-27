@@ -310,6 +310,20 @@ describe('placePoints', () => {
     expect(placed[1].y).toBeGreaterThan(placed[2].y);
   });
 
+  it('com os valores escondidos, a altura tem uma casa só, e a posição horizontal não muda (T-456)', () => {
+    // Arrange: com duas casas, 1503,27 fica em 49,67% e 1003,27 em 99,67%
+    const points = [point('2026-01-01', 1000), point('2026-07-02', 1503.27), point('2027-01-01', 2000)];
+
+    // Act
+    const exact = placePoints(points, '2026-01-01', '2027-01-01');
+    const rounded = placePoints(points, '2026-01-01', '2027-01-01', true);
+
+    // Assert
+    expect(exact.map((item) => item.y)).toEqual([100, 49.67, 0]);
+    expect(rounded.map((item) => item.y)).toEqual([100, 49.7, 0]);
+    expect(rounded.map((item) => item.x)).toEqual(exact.map((item) => item.x));
+  });
+
   it('com o menor valor igual ao maior, a linha fica no meio', () => {
     // Arrange
     const points = [point('2026-01-01', 0), point('2027-01-01', 0)];

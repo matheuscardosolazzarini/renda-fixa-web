@@ -276,23 +276,24 @@ test('T-426 com o JavaScript parado, o formulário de entrada não envia nada', 
     await page.keyboard.press('Enter');
     await devtools.send('Emulation.setScriptExecutionDisabled', { value: false });
     await devtools.detach();
-    // A recusa do Enter nem sempre é entregue, porque a página estava sem script. O que vier sai da lista aqui, antes do
-    // segundo envio.
+    // Dá a vez ao envio do Enter antes do segundo. A recusa dele pode não ser entregue, porque a página estava sem script,
+    // ou chegar só depois daqui.
     await flushCsp(context);
-    expect(cspViolations.take().filter(({ directive }) => directive !== 'form-action')).toEqual([]);
   }
-  // O mesmo envio pedido ao navegador sem passar pelo app, para a recusa aparecer na lista. Agendado, porque no Firefox
-  // o envio recusado derruba o `evaluate` que o fez.
+  // O mesmo envio pedido ao navegador sem passar pelo app, para a recusa aparecer na lista. O e-mail é outro para ela não se
+  // confundir com a do Enter. Agendado, porque no Firefox o envio recusado derruba o `evaluate` que o fez.
   await page.evaluate(() => {
     setTimeout(() => {
+      const email = document.querySelector<HTMLInputElement>('input[type="email"]');
+      if (email) email.value = 'script@example.com';
       document.querySelector('form')?.submit();
     });
   });
 
-  // Assert
-  await expect.poll(() => cspViolations.list().length).toBe(1);
-  expect(cspViolations.take().map(({ directive }) => directive)).toEqual(['form-action']);
-  expect(sent).toEqual([]);
+  // Assert: a recusa do `form.submit()`. O Chromium diz o endereço com a consulta; o Firefox não, mas nele só há este
+  // envio.
+  const fromScript = browserName === 'chromium' ? 'email=script%40example.com' : `${APP_URL}/entrar`;
+  await expect.poll(() => cspViolations.list().filter(({ blocked }) => blocked.includes(fromScript)).length).toBe(1);
   // Lido pela própria página: depois de um envio recusado, o Playwright do Chromium ainda espera a navegação, e o
   // `page.url()` fica vazio.
   const left = await page.evaluate(() => ({
@@ -300,4 +301,10 @@ test('T-426 com o JavaScript parado, o formulário de entrada não envia nada', 
     password: document.querySelector<HTMLInputElement>('input[name="password"]')?.value,
   }));
   expect(left).toEqual({ address: `${APP_URL}/entrar`, password: 'uma senha que nao pode sair daqui' });
+  // Com a página fechada nenhum aviso chega mais: a lista está completa, com a recusa do Enter ou sem ela.
+  await page.close();
+  const refused = cspViolations.take();
+  expect(refused.filter(({ directive }) => directive !== 'form-action')).toEqual([]);
+  expect(refused.length).toBeLessThanOrEqual(browserName === 'chromium' ? 2 : 1);
+  expect(sent).toEqual([]);
 });

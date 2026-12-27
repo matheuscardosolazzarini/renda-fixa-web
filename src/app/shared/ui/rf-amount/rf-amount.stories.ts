@@ -1,4 +1,6 @@
+import { signal } from '@angular/core';
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
+import { AMOUNTS_HIDDEN } from '../../format/amounts-hidden';
 import { RfAmount, type AmountSize } from './rf-amount';
 
 interface AmountArgs {
@@ -27,6 +29,8 @@ nenhuma conta com o valor (D-07).
   contagem, o valor final aparece de imediato.
 - **\`note\`:** desenha um asterisco depois do valor e, só para o leitor de tela, acrescenta "(veja a nota)". A nota em si
   é do consumidor e vem logo depois, na ordem de leitura (Tesouro antes do vencimento).
+- **"Esconder valores" (UI-19):** o número vira quatro pontos e o leitor de tela ouve "valor escondido". O rótulo, o "cerca
+  de", o sinal e a nota continuam. Esconder no meio da subida para a contagem; mostrar traz o valor final, sem subir de novo.
 - JetBrains Mono, \`tabular-nums\`, e \`--tracking-tight\` no \`display\`.
 
 **Leitor de tela:** o bloco visual inteiro (parte principal, centavos e "cerca de") tem \`aria-hidden="true"\`, e o valor
@@ -180,6 +184,25 @@ export const ComNota: Story = {
     value: 8412.07,
     support: '* Valor pela taxa contratada. Vendendo antes do vencimento, o preço do dia pode ser maior ou menor.',
   },
+};
+
+export const Escondido: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Com "Esconder valores" ligado: quatro pontos, sempre os mesmos, para o tamanho do texto não dizer o do valor.',
+      },
+    },
+  },
+  decorators: [moduleMetadata({ providers: [{ provide: AMOUNTS_HIDDEN, useValue: signal(true) }] })],
+  args: { support: '' },
+};
+
+export const EscondidoComNota: Story = {
+  name: 'Escondido, com nota',
+  decorators: [moduleMetadata({ providers: [{ provide: AMOUNTS_HIDDEN, useValue: signal(true) }] })],
+  args: { size: 'hero', approximate: true, note: true, label: 'Se esperar até o vencimento, recebe', support: '' },
 };
 
 const card = `

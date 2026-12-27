@@ -1,5 +1,6 @@
-import { inputBinding } from '@angular/core';
+import { inputBinding, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { AMOUNTS_HIDDEN } from '../../format/amounts-hidden';
 import { RfCompositionBar, type CompositionSegment } from './rf-composition-bar';
 
 const NBSP = ' ';
@@ -353,6 +354,118 @@ describe('RfCompositionBar', () => {
       expect(root.querySelector('svg')?.outerHTML).not.toMatch(/NaN|Infinity/);
       expect(root.querySelectorAll('dd')).toHaveLength(4);
       expect(legendValue(root, 'Você colocou').textContent).toContain(`R$${NBSP}48.200,00`);
+    });
+  });
+
+  describe('com os valores escondidos (T-450, UI-19)', () => {
+    beforeEach(() => {
+      TestBed.configureTestingModule({ providers: [{ provide: AMOUNTS_HIDDEN, useValue: signal(true) }] });
+    });
+
+    /** O texto para quem vê e o texto para quem ouve. */
+    function seenAndHeard(value: HTMLElement): [string, string] {
+      const without = (selector: string): string => {
+        const copy = value.cloneNode(true) as HTMLElement;
+        copy.querySelectorAll(selector).forEach((element) => {
+          element.remove();
+        });
+        return copy.textContent.replace(/[ \t\r\n]+/g, ' ').trim();
+      };
+      return [without('.cdk-visually-hidden'), without('[aria-hidden="true"]')];
+    }
+
+    // 3012.50 sobre 3244.57: a fração com todas as casas identifica os centavos (medição da spec da W9).
+    const revealing: CompositionSegment[] = [
+      { kind: 'invested', label: 'Você colocou', amount: 3012.5 },
+      { kind: 'net-yield', label: 'Ficou para você', amount: 191.45 },
+      { kind: 'tax', label: 'Imposto de Renda', amount: 40.62 },
+      { kind: 'iof', label: 'IOF', amount: 0 },
+    ];
+
+    it('a legenda troca cada valor por quatro pontos e "valor escondido", com o sinal e a cor de sempre (T-450)', async () => {
+      // Arrange e Act
+      const root = await render({ total: 52426, segments: typical });
+
+      // Assert
+      expect(seenAndHeard(legendValue(root, 'Você colocou'))).toEqual(['••••', 'valor escondido']);
+      expect(seenAndHeard(legendValue(root, 'Ficou para você'))).toEqual([`+${NBSP}••••`, `+${NBSP}valor escondido`]);
+      expect(seenAndHeard(legendValue(root, 'Imposto de Renda'))).toEqual([
+        `${MINUS}${NBSP}••••`,
+        `${MINUS}${NBSP}valor escondido`,
+      ]);
+      expect(seenAndHeard(legendValue(root, 'IOF'))).toEqual(['••••', 'valor escondido']);
+      expect(legendValue(root, 'Imposto de Renda').classList).toContain('rf-composition-bar__value--negative');
+      expect(root.textContent).not.toMatch(/R\$|\d/);
+    });
+
+    it('"cerca de" continua, e o que não tem valor continua sem valor (T-457)', async () => {
+      // Arrange e Act
+      const root = await render({
+        total: 52426,
+        segments: [...typical.slice(0, 2), { kind: 'iof', label: 'IOF', amount: Number.NaN }],
+        approximate: true,
+      });
+
+      // Assert
+      expect(seenAndHeard(legendValue(root, 'Ficou para você'))[0]).toBe(`cerca de +${NBSP}••••`);
+      expect(seenAndHeard(legendValue(root, 'IOF'))).toEqual(['—', 'sem valor']);
+    });
+
+    it('nenhuma medida do desenho tem mais de uma casa, nem as linhas de separação (T-450)', async () => {
+      // Arrange e Act
+      const root = await render({ total: 3244.57, segments: revealing });
+
+      // Assert
+      const numbers = Array.from(root.querySelectorAll('svg *')).flatMap((element) =>
+        Array.from(element.attributes)
+          .map((attribute) => attribute.value)
+          .filter((value) => /^-?[\d.]+(e-?\d+)?%?$/.test(value)),
+      );
+      expect(numbers.length).toBeGreaterThan(10);
+      for (const value of numbers) expect(value).toMatch(/^\d+(\.\d)?%?$/);
+      expect(drawn(root).map((rect) => rect.getAttribute('x'))).toEqual(['0%', '92.8%', '98.7%']);
+      expect(drawn(root).map((rect) => rect.getAttribute('width'))).toEqual(['92.8%', '5.9%', '1.3%']);
+      expect(
+        Array.from(root.querySelectorAll('svg line')).flatMap((line) => [
+          line.getAttribute('x1'),
+          line.getAttribute('x2'),
+        ]),
+      ).toEqual(['92.8%', '92.8%', '98.7%', '98.7%']);
+    });
+
+    it.each([
+      ['comum', 3244.57, [3012.5, 191.45, 40.62, 0]],
+      ['com partes minúsculas no meio', 100000, [99990, 3, 4, 3]],
+      ['com uma parte minúscula no fim', 1000, [900, 99.99, 0.01, 0]],
+      ['em terços', 3, [1, 1, 1, 0]],
+    ])(
+      'cada segmento começa onde o anterior termina, ou antes, e o pequeno continua desenhado (T-450): carteira %s',
+      async (_name, total, amounts) => {
+        // Arrange
+        const segments = revealing.map((segment, index) => ({ ...segment, amount: amounts[index] }));
+
+        // Act
+        const root = await render({ total, segments });
+
+        // Assert
+        const rects = drawn(root);
+        expect(rects).toHaveLength(amounts.filter((amount) => amount > 0).length);
+        rects.forEach((rect, index) => {
+          expect(percent(rect, 'width')).toBeGreaterThanOrEqual(0.1);
+          if (index === 0) return;
+          const previous = rects[index - 1];
+          expect(percent(rect, 'x')).toBeLessThanOrEqual(percent(previous, 'x') + percent(previous, 'width') + 1e-9);
+        });
+      },
+    );
+
+    it('com total zero desenha só o trilho', async () => {
+      // Arrange e Act
+      const root = await render({ total: 0, segments: typical });
+
+      // Assert
+      expect(drawn(root)).toHaveLength(0);
+      expect(root.querySelectorAll('svg line')).toHaveLength(0);
     });
   });
 

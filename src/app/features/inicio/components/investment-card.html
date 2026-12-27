@@ -22,7 +22,7 @@
       <span class="rf-investment-card__approximate">cerca de&ngsp;</span>
       } @if (gain().sign) {
       <span class="rf-investment-card__sign">{{ gain().sign }}</span>
-      }{{ gain().text }}
+      }<rf-money [value]="gain().amount" unsigned />
     </div>
   </div>
 </div>

@@ -9,6 +9,7 @@ import {
   sortDeposits,
   taxLabel,
   taxLine,
+  type AmountLine,
 } from './deposit-texts';
 
 const NBSP = String.fromCodePoint(0xa0);
@@ -102,7 +103,7 @@ describe('taxLine', () => {
     const withoutTax = deposit({ taxAmount: 0 });
 
     // Act e Assert
-    expect(taxLine(withTax)).toBe(`−${NBSP}R$${NBSP}18,11 de Imposto de Renda`);
+    expect(taxLine(withTax)).toEqual({ lead: `−${NBSP}`, amount: 18.11, tail: ' de Imposto de Renda' });
     expect(taxLine(withoutTax)).toBeNull();
   });
 });
@@ -113,7 +114,7 @@ describe('iofLine e iofFreeHint (T-148 a T-150)', () => {
     const position = deposit({ iofAmount: 2.48, iofRate: 40 });
 
     // Act e Assert
-    expect(iofLine(position)).toBe(`−${NBSP}R$${NBSP}2,48 de IOF (40% do rendimento)`);
+    expect(iofLine(position)).toEqual({ lead: `−${NBSP}`, amount: 2.48, tail: ' de IOF (40% do rendimento)' });
   });
 
   it('com IOF cobrado e iofFreeDate preenchido, a dica traz a data', () => {
@@ -144,11 +145,11 @@ describe('iofLine e iofFreeHint (T-148 a T-150)', () => {
 });
 
 describe('signedAmount', () => {
-  it('põe "+" no ganho, "−" na perda e nada no zero, sempre com o valor sem sinal', () => {
+  it('põe "+" no ganho, "−" na perda e nada no zero, com o valor como a API o mandou', () => {
     // Arrange e Act e Assert
-    expect(signedAmount(103.5)).toBe(`+${NBSP}R$${NBSP}103,50`);
-    expect(signedAmount(-4.2)).toBe(`−${NBSP}R$${NBSP}4,20`);
-    expect(signedAmount(0)).toBe(`R$${NBSP}0,00`);
+    expect(signedAmount(103.5)).toEqual({ lead: `+${NBSP}`, amount: 103.5, tail: '' });
+    expect(signedAmount(-4.2)).toEqual({ lead: `−${NBSP}`, amount: -4.2, tail: '' });
+    expect(signedAmount(0)).toEqual({ lead: '', amount: 0, tail: '' });
   });
 });
 
@@ -171,22 +172,22 @@ describe('firstDepositRulerTitle (T-154)', () => {
 });
 
 describe('sinal do valor (code points, DESIGN §4.3)', () => {
-  const points = (text: string | null): (number | undefined)[] =>
-    Array.from(text ?? '', (char) => char.codePointAt(0)).slice(0, 5);
+  const points = (line: AmountLine | null): (number | undefined)[] =>
+    Array.from(line?.lead ?? '', (char) => char.codePointAt(0));
 
-  it('o menos é U+2212, seguido de U+00A0 e do "R$" com U+00A0 depois dele, no valor, no imposto e no IOF', () => {
+  it('o menos é U+2212, seguido de U+00A0, no valor, no imposto e no IOF', () => {
     // Arrange
     const taxed = deposit({ taxAmount: 18.11, iofAmount: 2.48, iofRate: 40 });
 
     // Act e Assert
-    expect(points(signedAmount(-4.2))).toEqual([0x2212, 0xa0, 0x52, 0x24, 0xa0]);
-    expect(points(taxLine(taxed))).toEqual([0x2212, 0xa0, 0x52, 0x24, 0xa0]);
-    expect(points(iofLine(taxed))).toEqual([0x2212, 0xa0, 0x52, 0x24, 0xa0]);
+    expect(points(signedAmount(-4.2))).toEqual([0x2212, 0xa0]);
+    expect(points(taxLine(taxed))).toEqual([0x2212, 0xa0]);
+    expect(points(iofLine(taxed))).toEqual([0x2212, 0xa0]);
   });
 
   it('o mais é U+002B, seguido de U+00A0', () => {
     // Arrange e Act e Assert
-    expect(points(signedAmount(103.5))).toEqual([0x2b, 0xa0, 0x52, 0x24, 0xa0]);
+    expect(points(signedAmount(103.5))).toEqual([0x2b, 0xa0]);
   });
 });
 
@@ -196,9 +197,9 @@ describe('"cerca de" nas linhas de imposto e de IOF', () => {
     const taxed = deposit({ taxAmount: 18.11, iofAmount: 2.48, iofRate: 40 });
 
     // Act e Assert
-    expect(taxLine(taxed, true)).toBe(`cerca de −${NBSP}R$${NBSP}18,11 de Imposto de Renda`);
-    expect(iofLine(taxed, true)).toBe(`cerca de −${NBSP}R$${NBSP}2,48 de IOF (40% do rendimento)`);
-    expect(taxLine(taxed)).toBe(`−${NBSP}R$${NBSP}18,11 de Imposto de Renda`);
+    expect(taxLine(taxed, true)?.lead).toBe(`cerca de −${NBSP}`);
+    expect(iofLine(taxed, true)?.lead).toBe(`cerca de −${NBSP}`);
+    expect(taxLine(taxed)?.lead).toBe(`−${NBSP}`);
   });
 
   it('com approximate, imposto e IOF zerados continuam sem linha (nada de "cerca de" em zero)', () => {

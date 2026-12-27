@@ -1,0 +1,7 @@
+@if (hiddenSign() === null) {
+<ng-container>{{ text() }}</ng-container>
+} @else { @if (hiddenSign()) {
+<span>{{ hiddenSign() }}</span>
+}
+<span aria-hidden="true">{{ dots }}</span><span class="cdk-visually-hidden">{{ spoken }}</span>
+}

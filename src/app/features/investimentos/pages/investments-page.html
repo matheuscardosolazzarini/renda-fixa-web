@@ -39,6 +39,7 @@
     <section class="rf-investments__skeleton" aria-label="Carregando investimentos">
       <span class="cdk-visually-hidden">Carregando seus investimentos</span>
       <rf-skeleton class="rf-investments__skeleton-filters" shape="block" />
+      <rf-hidden-amounts-note reserved />
       <div class="rf-investments__skeleton-head">
         <rf-skeleton shape="line" />
         <rf-skeleton shape="line" />
@@ -100,7 +101,9 @@
       <p>Nenhum investimento com esse filtro.</p>
       <button rf-button variant="link" type="button" (click)="clearFilters()">Limpar filtros</button>
     </div>
-    } @else {
+    } @else { @if (hasVisibleAmounts()) {
+    <rf-hidden-amounts-note />
+    }
     <rf-table>
       <table>
         <caption>
@@ -137,8 +140,8 @@
             <td data-label="Você colocou" class="rf-table__number rf-investments__amount">
               @if (row.investment; as investment) {
               <span class="rf-table__value rf-investments__nowrap"
-                >{{ investment.totalInvestedAmount | rfCurrency }}</span
-              >
+                ><rf-money [value]="investment.totalInvestedAmount"
+              /></span>
               } @else { @if (referenceDate(); as date) {
               <span>Nenhum depósito até {{ date | rfDateOnly }}</span>
               } @else {
@@ -150,7 +153,8 @@
               <span class="rf-investments__amount-line">
                 @if (row.approximate) { <span class="rf-investments__approx">cerca de </span> }
                 <span class="rf-table__value rf-investments__nowrap"
-                  >{{ investment.totalNetAmount | rfCurrency }}@if (row.treasuryNote) {<span aria-hidden="true">*</span
+                  ><rf-money [value]="investment.totalNetAmount" />@if (row.treasuryNote) {<span aria-hidden="true"
+                    >*</span
                   ><span class="rf-investments__note-label cdk-visually-hidden"> (veja a nota)</span>}</span
                 >
               </span>
@@ -162,7 +166,7 @@
                   [class.rf-investments__gain--positive]="gain.tone === 'positive'"
                   [class.rf-investments__gain--negative]="gain.tone === 'negative'"
                 >
-                  {{ gain.sign }}{{ gain.text }}
+                  {{ gain.sign }}<rf-money [value]="gain.amount" unsigned />
                 </span>
               </span>
               } } @else {

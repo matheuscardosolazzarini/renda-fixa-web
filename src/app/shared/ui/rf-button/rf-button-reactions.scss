@@ -1,0 +1,112 @@
+@use 'motion';
+
+// Segundo arquivo de estilo do rf-button, porque o rf-button.scss está no limite do orçamento por arquivo: o hover de
+// todas as variantes e a variante `danger` inteira. Vem depois dele (rf-button.ts).
+
+// Hover só onde o ponteiro paira: no toque ele ficaria preso depois do clique (QA-W2-05). As cores são as do :active, que
+// está no rf-button.scss.
+@media (hover: hover) {
+  :host(.rf-button--primary:hover:not(:disabled, .rf-button--loading)) {
+    background-color: var(--color-accent-hover);
+  }
+
+  :host(.rf-button--secondary:hover:not(:disabled, .rf-button--loading)) {
+    background-color: var(--color-surface-hover);
+  }
+
+  :host(.rf-button--link:hover:not(:disabled, .rf-button--loading)) {
+    color: var(--color-accent-hover);
+  }
+}
+
+// Perigo ("Sair"): texto e borda coral; na reação, o fundo coral (::before) atravessa da esquerda para a direita. Afunda e
+// pulsa como o primário. Alinhamento e largura são de quem usa.
+:host(.rf-button--danger) {
+  @include motion.press;
+  @include motion.pulse(primary);
+
+  // Mantém o ::before, de z-index negativo, atrás do conteúdo projetado e acima do fundo do próprio botão.
+  isolation: isolate;
+  border-color: var(--color-danger-border);
+  color: var(--color-negative);
+}
+
+:host(.rf-button--danger:not(:disabled))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: calc(-1 * var(--z-nav));
+
+  // O raio por dentro da borda: com o do botão, sobraria um vão nos cantos.
+  border-radius: calc(var(--radius-control) - var(--border-width));
+  background-color: var(--color-negative);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+// Na volta o fundo recolhe para a esquerda, e o texto é o último a ser descoberto: a cor dele espera metade da diferença
+// entre as durações. Sem isso ele some por um instante, da cor do fundo. Vale também quando o carregamento começa.
+@include motion.allowed {
+  :host(.rf-button--danger) {
+    transition:
+      transform var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out) calc((var(--duration-base) - var(--duration-fast)) / 2),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  :host(.rf-button--danger)::before {
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+}
+
+// Fundo preenchido. Na ida o texto, à esquerda, é o primeiro a ser coberto: a cor troca sem atraso. A borda acompanha o
+// fundo: a escura deixaria um filete em volta do coral. O fundo do próprio botão também, depois que o ::before
+// atravessou: nos cantos, a curva dele e a de dentro da borda coincidem sem se somar, e sobrava um vão escuro. Em cores
+// forçadas não há fundo, e as cores não mudam.
+@mixin filled {
+  @media (forced-colors: none) {
+    border-color: var(--color-negative);
+    background-color: var(--color-negative);
+    color: var(--color-on-accent);
+  }
+
+  @include motion.allowed {
+    transition:
+      transform var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out) var(--duration-base);
+  }
+
+  &::before {
+    transform: scaleX(1);
+  }
+}
+
+// O carregamento vence o hover, o foco e o pressionado.
+:host(.rf-button--danger:is(:focus-visible, :active):not(:disabled, .rf-button--loading)) {
+  @include filled;
+}
+
+@media (hover: hover) {
+  :host(.rf-button--danger:hover:not(:disabled, .rf-button--loading)) {
+    @include filled;
+  }
+}
+
+// Gelo encostado no coral não se distingue: o anel se afasta mais, também em carregamento.
+:host(.rf-button--danger:focus-visible) {
+  outline-offset: var(--focus-offset-strong);
+}
+
+// O afundar desta variante é declarado depois do rf-button.scss: a exceção do carregamento se repete, mais específica.
+:host(.rf-button--danger.rf-button--loading:active) {
+  transform: none;
+}
+
+// Cores forçadas: sem o fundo que atravessa; as cores são as do sistema, e o foco se vê pelo anel.
+@media (forced-colors: active) {
+  :host(.rf-button--danger:not(:disabled))::before {
+    content: none;
+  }
+}

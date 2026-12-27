@@ -4,6 +4,17 @@ import { FormField, form } from '@angular/forms/signals';
 import { RfCheckbox } from './rf-checkbox';
 
 @Component({
+  selector: 'rf-switch-host',
+  imports: [RfCheckbox],
+  template: `<rf-checkbox variant="switch" label="Esconder valores" [describedBy]="note()" [(checked)]="checked" />
+    <p id="nota">Vale só nesta aba.</p>`,
+})
+class SwitchHost {
+  readonly checked = signal(false);
+  readonly note = signal<string | null>(null);
+}
+
+@Component({
   selector: 'rf-checkbox-host',
   imports: [RfCheckbox],
   template: `<rf-checkbox label="Registrar primeiro deposito" [(checked)]="checked" />`,
@@ -61,6 +72,54 @@ describe('RfCheckbox', () => {
     expect(checkbox?.type).toBe('checkbox');
     expect(checkbox?.checked).toBe(true);
     expect(fixture.componentInstance.checked()).toBe(true);
+  });
+
+  describe('interruptor (T-451)', () => {
+    async function mountSwitch() {
+      const fixture = TestBed.createComponent(SwitchHost);
+      await fixture.whenStable();
+      const root = fixture.nativeElement as HTMLElement;
+      return { host: fixture.componentInstance, root, input: root.querySelector('input') as HTMLInputElement };
+    }
+
+    it('é a mesma caixa nativa, com o papel de interruptor e o rótulo ligado a ela (T-451)', async () => {
+      // Arrange e Act
+      const { host, root, input } = await mountSwitch();
+      root.querySelector('label')?.click();
+      await settle();
+
+      // Assert
+      expect(input.type).toBe('checkbox');
+      expect(input.getAttribute('role')).toBe('switch');
+      expect(input.labels?.[0].textContent.trim()).toBe('Esconder valores');
+      expect(input.checked).toBe(true);
+      expect(host.checked()).toBe(true);
+    });
+
+    it('a descrição é ligada só quando existe (T-451)', async () => {
+      // Arrange
+      const { host, input } = await mountSwitch();
+      const before = input.hasAttribute('aria-describedby');
+
+      // Act
+      host.note.set('nota');
+      await settle();
+
+      // Assert
+      expect(before).toBe(false);
+      expect(input.getAttribute('aria-describedby')).toBe('nota');
+    });
+
+    it('a caixa de marcar continua sem papel nem descrição', async () => {
+      // Arrange e Act
+      const fixture = TestBed.createComponent(CheckboxHost);
+      await fixture.whenStable();
+      const input = (fixture.nativeElement as HTMLElement).querySelector('input');
+
+      // Assert
+      expect(input?.hasAttribute('role')).toBe(false);
+      expect(input?.hasAttribute('aria-describedby')).toBe(false);
+    });
   });
 
   it('sincroniza o checked com o form() do Signal Forms (T-251)', async () => {

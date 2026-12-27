@@ -24,6 +24,7 @@ import { referenceDateTexts } from '../../../core/portfolio/reference-date-texts
 import { AccountSwitch } from '../../../core/session/account-switch';
 import { InterruptedForm } from '../../../core/session/interrupted-form';
 import { switchedNotice } from '../../../core/session/interrupted-texts';
+import { HiddenAmountsNote } from '../../../core/preferences/hidden-amounts-note';
 import { TODAY } from '../../../core/time/today-in-sao-paulo';
 import { RfDateOnlyPipe } from '../../../shared/format/rf-date-only.pipe';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
@@ -46,6 +47,7 @@ const WELCOME_TITLE = 'Comece pelo seu primeiro investimento';
 @Component({
   selector: 'rf-home-page',
   imports: [
+    HiddenAmountsNote,
     HomeBreakdown,
     HomeSkeleton,
     HomeSummary,

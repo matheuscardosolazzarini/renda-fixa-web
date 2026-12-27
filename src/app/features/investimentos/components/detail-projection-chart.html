@@ -16,7 +16,7 @@
     <span class="rf-detail-projection-chart__label">vencimento</span>&ngsp; @if (m.maturityApproximate) {
     <span class="rf-detail-projection-chart__approximate">cerca de&ngsp;</span>
     }
-    <span class="rf-detail-projection-chart__amount">{{ m.maturityValue }}</span>
+    <span class="rf-detail-projection-chart__amount"><rf-money [value]="m.maturityValue" /></span>
   </p>
   <div class="rf-detail-projection-chart__plot">
     <svg class="rf-detail-projection-chart__svg" role="img" [attr.aria-label]="m.ariaLabel" focusable="false">
@@ -57,7 +57,7 @@
     <span class="rf-detail-projection-chart__label">{{ today.label }}</span>&ngsp; @if (today.approximate) {
     <span class="rf-detail-projection-chart__approximate">cerca de&ngsp;</span>
     }
-    <span class="rf-detail-projection-chart__amount">{{ today.value }}</span>
+    <span class="rf-detail-projection-chart__amount"><rf-money [value]="today.value" />@if (today.star) {*}</span>
   </p>
   }
   <p class="rf-detail-projection-chart__axis" aria-hidden="true">
@@ -94,10 +94,20 @@
       <tbody>
         @for (row of m.rows; track row.date) {
         <tr>
-          <td data-label="Data">{{ row.date }}</td>
+          <td data-label="Data">
+            <span
+              >{{ row.date }}@for (deposit of row.deposits; track $index) {{{ deposit.lead }}<rf-money
+                [value]="deposit.amount"
+              />}</span
+            >
+          </td>
           <td class="rf-table__number" data-label="Receberia">
-            {{ row.value }}@if (row.star) {<span aria-hidden="true">*</span
-            ><span class="cdk-visually-hidden">&#32;(veja a nota)</span>}
+            <span
+              >{{ row.approximate ? 'cerca de ' : '' }}<rf-money [value]="row.value" />@if (row.star) {<span
+                aria-hidden="true"
+                >*</span
+              ><span class="cdk-visually-hidden">&#32;(veja a nota)</span>}</span
+            >
           </td>
         </tr>
         }

@@ -227,19 +227,32 @@ function round(value: number): number {
   return Math.round(value * PERCENT) / PERCENT;
 }
 
+function roundToTenth(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
 /**
  * Onde desenhar cada ponto (decisão 9 da W5, só geometria): `x` é a distância em dias civis até o primeiro depósito
  * sobre a distância total; `y` vai do maior valor (0, em cima) ao menor (100, embaixo), e com todos iguais fica no meio.
  * O resultado só posiciona marcadores e segmentos: nunca vira texto nem `aria-label`.
+ *
+ * Com `coarseHeights` (valores escondidos, UI-19) a altura sai com uma casa: até 16 alturas na mesma escala, com duas casas
+ * cada, denunciariam a diferença entre o maior e o menor valor. A posição horizontal vem das datas e não muda.
  */
-export function placePoints(points: readonly ProjectionPoint[], first: string, last: string): PlacedPoint[] {
+export function placePoints(
+  points: readonly ProjectionPoint[],
+  first: string,
+  last: string,
+  coarseHeights = false,
+): PlacedPoint[] {
   const total = daysBetween(first, last);
   const amounts = points.map((point) => point.netAmount);
   const low = Math.min(...amounts);
   const high = Math.max(...amounts);
+  const height = coarseHeights ? roundToTenth : round;
   return points.map((point) => ({
     ...point,
     x: total === 0 ? 0 : round((daysBetween(first, point.date) * PERCENT) / total),
-    y: high === low ? PERCENT / 2 : round(PERCENT - ((point.netAmount - low) * PERCENT) / (high - low)),
+    y: high === low ? PERCENT / 2 : height(PERCENT - ((point.netAmount - low) * PERCENT) / (high - low)),
   }));
 }

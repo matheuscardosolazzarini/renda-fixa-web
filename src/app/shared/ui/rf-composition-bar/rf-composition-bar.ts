@@ -1,4 +1,5 @@
-import { booleanAttribute, ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { AMOUNTS_HIDDEN, HIDDEN_AMOUNT, HIDDEN_AMOUNT_SPOKEN } from '../../format/amounts-hidden';
 import { RfCurrencyPipe } from '../../format/rf-currency.pipe';
 
 export type CompositionKind = 'invested' | 'net-yield' | 'tax' | 'iof';
@@ -36,10 +37,20 @@ interface LegendRow {
   /** O valor formatado, sem o sinal; começa com U+00A0 quando há sinal, para separá-lo do "R$". */
   text: string;
   tone: LegendTone;
+  /** O valor está escondido: quatro pontos no lugar do número, com o mesmo sinal e a mesma cor (UI-19). */
+  masked: boolean;
   /** Valor ausente ou não finito: a legenda mostra o traço e "sem valor", sem inventar número (UI-09). */
   empty: boolean;
   /** "cerca de" antes do sinal: só quando a barra é aproximada e o valor não é o que a pessoa colocou nem zero. */
   approximate: boolean;
+}
+
+/** A menor largura de um segmento com os valores escondidos, em `%`: arredondado, o pequeno não some. */
+const SMALLEST_WIDTH = 0.1;
+
+/** Uma casa: o bastante para o desenho e pouco para refazer a conta que deu nele. */
+function roundToTenth(percent: number): number {
+  return Math.round(percent * 10) / 10;
 }
 
 const MINUS = '−';
@@ -65,6 +76,9 @@ const TONE_BY_KIND: Record<CompositionKind, LegendTone> = {
  * trilho, e nunca vira texto nem `aria-label`. O componente nunca soma os `amount` para achar o total.
  *
  * A legenda (`<dl>`) é o equivalente textual do gráfico.
+ *
+ * Com "Esconder valores" ligado (UI-19) o desenho é arredondado a uma casa: a fração com todas as casas identificaria os
+ * centavos (spec da W9). A legenda troca os números por pontos.
  */
 @Component({
   selector: 'rf-composition-bar',
@@ -87,6 +101,10 @@ export class RfCompositionBar {
   readonly approximate = input(false, { transform: booleanAttribute });
 
   private readonly currency = new RfCurrencyPipe();
+  private readonly hidden = inject(AMOUNTS_HIDDEN);
+
+  protected readonly dots = HIDDEN_AMOUNT;
+  protected readonly spoken = HIDDEN_AMOUNT_SPOKEN;
 
   protected readonly geometry = computed(() => {
     const total = this.total();
@@ -98,6 +116,8 @@ export class RfCompositionBar {
     }
 
     // Geometria, não dinheiro (D-07): fração do trilho = parte / total; x = soma das frações já desenhadas.
+    // Escondido, quem é arredondado são as fronteiras, para um segmento continuar começando onde o anterior termina.
+    const hidden = this.hidden();
     let start = 0;
     for (const segment of this.segments()) {
       // `amount` zero não é desenhado; o `net-yield` negativo também não (a legenda o mostra com "−").
@@ -105,7 +125,11 @@ export class RfCompositionBar {
         continue;
       }
       const fraction = segment.amount / total;
-      const x = `${String(start * 100)}%`;
+      const from = hidden ? roundToTenth(start * 100) : start * 100;
+      const width = hidden
+        ? Math.max(roundToTenth(roundToTenth((start + fraction) * 100) - from), SMALLEST_WIDTH)
+        : fraction * 100;
+      const x = `${String(from)}%`;
       if (drawn.length > 0) {
         junctions.push(x);
       }
@@ -113,7 +137,7 @@ export class RfCompositionBar {
         kind: segment.kind,
         className: `rf-composition-bar__segment rf-composition-bar__segment--${segment.kind}`,
         x,
-        width: `${String(fraction * 100)}%`,
+        width: `${String(width)}%`,
       });
       start += fraction;
     }
@@ -126,33 +150,32 @@ export class RfCompositionBar {
 
   private legendRow(segment: CompositionSegment): LegendRow {
     const { kind, label, amount } = segment;
+    const base = { swatchKind: kind, label, sign: '', masked: this.hidden(), empty: false, approximate: false };
     if (!Number.isFinite(amount)) {
-      return { swatchKind: kind, label, sign: '', text: '', tone: 'zero', empty: true, approximate: false };
+      return { ...base, text: '', tone: 'zero', empty: true };
     }
-    const formatted = this.currency.transform(amount);
+    // Escondido, o texto nem chega a existir: do valor ficam só o sinal e o tom.
+    const formatted = this.hidden() ? '' : this.currency.transform(amount);
     if (amount === 0) {
-      return { swatchKind: kind, label, sign: '', text: formatted, tone: 'zero', empty: false, approximate: false };
+      return { ...base, text: formatted, tone: 'zero' };
     }
     if (kind === 'net-yield' && amount < 0) {
       // Sem conta: tira o hífen da string formatada e põe o "−" no lugar.
       return {
+        ...base,
         swatchKind: 'tax',
-        label,
         sign: MINUS,
         text: NBSP + formatted.replace(/^[-−]/, ''),
         tone: 'negative',
-        empty: false,
         approximate: this.approximate(),
       };
     }
     const sign = SIGN_BY_KIND[kind];
     return {
-      swatchKind: kind,
-      label,
+      ...base,
       sign,
       text: sign ? NBSP + formatted : formatted,
       tone: TONE_BY_KIND[kind],
-      empty: false,
       approximate: this.approximate() && kind !== 'invested',
     };
   }

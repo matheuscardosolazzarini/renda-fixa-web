@@ -70,6 +70,19 @@
     }
   }
 
+  // Um painel que abre: aparece e cresce a partir do canto de quem o abriu (a origem é a do mixin `open`).
+  @keyframes rf-open {
+    from {
+      opacity: 0;
+      transform: scale(var(--motion-open-scale));
+    }
+
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
   @keyframes rf-pulse {
     from {
       opacity: 1;
@@ -161,6 +174,17 @@
   @include allowed {
     animation-name: rf-reveal-x;
     animation-duration: var(--duration-data);
+    animation-timing-function: var(--ease-out);
+    animation-fill-mode: both;
+  }
+}
+
+// Abre crescendo a partir do canto superior direito, para um painel alinhado à direita do botão. Fechar é na hora.
+@mixin open {
+  @include allowed {
+    transform-origin: top right;
+    animation-name: rf-open;
+    animation-duration: var(--duration-fast);
     animation-timing-function: var(--ease-out);
     animation-fill-mode: both;
   }

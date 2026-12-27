@@ -1,7 +1,8 @@
 import { Location } from '@angular/common';
-import { afterNextRender, ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { isPlainClick, SectionAnchors } from '../../../core/layout/section-anchors';
+import { AMOUNTS_HIDDEN } from '../../../shared/format/amounts-hidden';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
 import { PresentationBenefits } from '../components/presentation-benefits';
 import { PresentationCompare } from '../components/presentation-compare';
@@ -38,6 +39,8 @@ const EXAMPLE: ExampleValues = {
     RfButton,
     RouterLink,
   ],
+  // Os exemplos são inventados: "Esconder valores" não os alcança (decisão 6 da W9).
+  providers: [{ provide: AMOUNTS_HIDDEN, useValue: signal(false).asReadonly() }],
   templateUrl: './presentation-page.html',
   styleUrl: './presentation-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -13,9 +13,11 @@ const NO_ACCOUNT_DATA = 'sem dado da conta';
 const CLEARED = 'limpo no fim da sessão';
 
 const CLASSIFIED = {
+  AMOUNTS_HIDDEN: NO_ACCOUNT_DATA, // só se os valores estão escondidos
   AccountSwitch: CLEARED, // o aviso armado é esquecido no fim seguinte; o e-mail é lido da sessão
   AuthApi: NO_ACCOUNT_DATA,
   EntryDestination: NO_ACCOUNT_DATA, // só o id da conta que perdeu a sessão, para não dar o endereço dela a outra
+  HiddenAmounts: NO_ACCOUNT_DATA, // a preferência do navegador, que continua depois de sair (decisão 4 da W9)
   InterruptedForm: CLEARED, // só o que a pessoa digitou, pela mesma conta: descartado na saída, na troca e em 30 minutos
   PAGE_RELOAD: NO_ACCOUNT_DATA,
   PageRestore: CLEARED,

@@ -26,6 +26,7 @@ import {
 import type { PositionProjection } from '../../../core/portfolio/portfolio.models';
 import { parseReferenceDate } from '../../../core/portfolio/reference-date';
 import { referenceDateTexts } from '../../../core/portfolio/reference-date-texts';
+import { HiddenAmountsNote } from '../../../core/preferences/hidden-amounts-note';
 import { TODAY } from '../../../core/time/today-in-sao-paulo';
 import { RfDateOnlyPipe } from '../../../shared/format/rf-date-only.pipe';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
@@ -70,6 +71,7 @@ function anyApproximate(positions: readonly PositionProjection[]): boolean {
     DetailRuler,
     DetailSkeleton,
     DetailToday,
+    HiddenAmountsNote,
     RfButton,
     RfDateOnlyPipe,
     RfNotice,

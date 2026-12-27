@@ -300,6 +300,47 @@ describe('RfButton', () => {
     });
   });
 
+  describe('variante danger (T-433)', () => {
+    it('aplica só a classe rf-button--danger e continua sendo o botão nativo (T-433)', async () => {
+      // Arrange
+      const { fixture, host, root } = await create();
+      const button = element(root, 'action') as HTMLButtonElement;
+
+      // Act
+      host.variant.set('danger');
+      await fixture.whenStable();
+
+      // Assert
+      expect(button.tagName).toBe('BUTTON');
+      expect(button.hasAttribute('tabindex')).toBe(false);
+      expect(button.classList).toContain('rf-button--danger');
+      expect(button.classList).not.toContain('rf-button--primary');
+      expect(button.classList).not.toContain('rf-button--secondary');
+      expect(button.classList).not.toContain('rf-button--link');
+    });
+
+    it('em carregamento põe aria-disabled, continua focável e barra o clique (T-433)', async () => {
+      // Arrange
+      const { fixture, host, root } = await create();
+      const button = element(root, 'action') as HTMLButtonElement;
+      host.variant.set('danger');
+      host.loading.set(true);
+      await fixture.whenStable();
+
+      // Act
+      button.focus();
+      button.click();
+
+      // Assert
+      expect(button.classList).toContain('rf-button--danger');
+      expect(button.classList).toContain('rf-button--loading');
+      expect(button.getAttribute('aria-disabled')).toBe('true');
+      expect(button.disabled).toBe(false);
+      expect(document.activeElement).toBe(button);
+      expect(host.clicks()).toBe(0);
+    });
+  });
+
   describe('pulso ao soltar', () => {
     const MOTION_ALLOWED_QUERY = '(prefers-reduced-motion: no-preference)';
     let original: PropertyDescriptor | undefined;
@@ -444,6 +485,22 @@ describe('RfButton', () => {
       await fixture.whenStable();
 
       // Assert
+      expect(button.hasAttribute('data-pulsing')).toBe(true);
+    });
+
+    it('liga data-pulsing também na danger (T-433)', async () => {
+      // Arrange
+      const { fixture, host, root } = await create();
+      host.variant.set('danger');
+      await fixture.whenStable();
+      const button = element(root, 'action') as HTMLButtonElement;
+
+      // Act
+      release(button);
+      await fixture.whenStable();
+
+      // Assert
+      expect(button.classList).toContain('rf-button--danger');
       expect(button.hasAttribute('data-pulsing')).toBe(true);
     });
 

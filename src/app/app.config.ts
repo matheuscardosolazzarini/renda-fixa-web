@@ -7,6 +7,7 @@ import { routes } from './app.routes';
 import { apiEnvelopeInterceptor } from './core/http/api-envelope.interceptor';
 import { networkRetryInterceptor } from './core/http/network-retry.interceptor';
 import { onViewTransitionCreated } from './core/layout/view-transitions';
+import { provideHiddenAmounts } from './core/preferences/provide-hidden-amounts';
 import { TolerantUrlSerializer } from './core/routing/tolerant-url-serializer';
 import { provideDialogDismissal } from './core/session/dialog-dismissal';
 import { sessionInterceptor } from './core/session/session.interceptor';
@@ -22,6 +23,7 @@ export const appConfig: ApplicationConfig = {
     // A ordem importa: a sessão vê o 401 cru, e cada repetição dela passa de novo pela rede (D-18).
     provideHttpClient(withInterceptors([apiEnvelopeInterceptor, sessionInterceptor, networkRetryInterceptor])),
     provideDialogDismissal(),
+    provideHiddenAmounts(),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
   ],
 };

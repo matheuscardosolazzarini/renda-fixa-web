@@ -1,17 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { RfCurrencyPipe } from '../../../shared/format/rf-currency.pipe';
 import { RfAmount } from '../../../shared/ui/rf-amount/rf-amount';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
+import { RfMoney } from '../../../shared/ui/rf-money/rf-money';
 
 /**
  * O elemento dominante da Início (CA-01): quanto a pessoa recebe se resgatar tudo, a frase de apoio e as duas ações.
  * Burro: os textos que dependem da data chegam prontos e os valores vêm da API, só formatados (D-07). O "cerca de" fica
- * no número e no "ficou para você"; "Você colocou" nunca leva "cerca de" (UI-09).
+ * no número e no "ficou para você"; "Você colocou" nunca leva "cerca de" (UI-09). Com rendimento negativo a frase diz
+ * "perdeu", com o valor sem sinal.
  */
 @Component({
   selector: 'rf-home-summary',
-  imports: [RfAmount, RfButton, RouterLink],
+  imports: [RfAmount, RfButton, RfMoney, RouterLink],
   templateUrl: './home-summary.html',
   styleUrl: './home-summary.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,16 +28,4 @@ export class HomeSummary {
   readonly approximate = input(false);
   /** O número leva o asterisco do Tesouro antes do vencimento. */
   readonly note = input(false);
-
-  private readonly currency = new RfCurrencyPipe();
-
-  /** "Você colocou R$ X e ficou para você R$ Y, já sem o imposto." ou, no negativo, "… e, já sem o imposto, perdeu R$ Y." */
-  protected readonly support = computed(() => {
-    const invested = this.currency.transform(this.totalInvestedAmount());
-    const yielded = this.currency.transform(this.totalNetYield(), 'unsigned');
-    const about = this.approximate() ? 'cerca de ' : '';
-    return this.totalNetYield() < 0
-      ? `Você colocou ${invested} e, já sem o imposto, perdeu ${about}${yielded}.`
-      : `Você colocou ${invested} e ficou para você ${about}${yielded}, já sem o imposto.`;
-  });
 }

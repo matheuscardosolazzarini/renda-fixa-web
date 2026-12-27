@@ -37,10 +37,12 @@
       }
     </rf-notice>
     } @case ('loading') {
+    <rf-hidden-amounts-note reserved />
     <rf-home-skeleton />
     } @case ('empty') {
     <p class="rf-home__empty">Nenhum investimento seu tinha depósito até {{ store.usedDate() | rfDateOnly }}.</p>
     } @case ('data') { @let summary = store.summary(); @let dateTexts = texts(); @if (summary && dateTexts) {
+    <rf-hidden-amounts-note />
     <rf-home-summary
       [headline]="dateTexts.portfolioHeadline"
       [totalNetAmount]="summary.totalNetAmount"
