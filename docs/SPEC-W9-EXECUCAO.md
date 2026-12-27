@@ -83,6 +83,14 @@ Para retomar em outra sessão: leia esta seção, confira `git status` e continu
   vêm desta fase; botões ilegíveis no Firefox com cores do sistema forçadas por configuração, também anteriores e sem prova de defeito.
 - **P5, antes do primeiro depósito:** a linha da decisão 8 aparece junto com o gráfico, abaixo do que já está na tela, e não precisa de lugar
   reservado.
+- **CI #71, teste instável corrigido (27/12/2026):** o T-426 reprovou uma vez no projeto `conta` (Chromium), por uma violação de
+  `form-action` que sobrou na lista; os outros 237 testes passaram. O defeito era do teste, que vem da W8: a proteção funcionou. Ele faz dois
+  envios recusados, o Enter com o script parado e o `form.submit()`, e o aviso do Enter às vezes chega depois do `flushCsp`. Em 60 medidas com a
+  CPU sob carga, não veio em 27, veio antes em 29 e depois em 4. Repetir o teste antigo 100 vezes não reproduziu a falha; atrasar só o aviso do
+  Enter em 20 ms, sim, com o mesmo erro. Agora o `form.submit()` leva outro e-mail, que no Chromium identifica a recusa dele, e a lista só é
+  conferida com a página fechada, quando nenhum aviso chega mais. O aviso do Enter pode vir a qualquer momento ou não vir; toda violação tem de
+  ser `form-action`. Sem o `form-action` numa cópia do Nginx, o teste reprova no Chromium e no Firefox. App, Nginx, política e o fixture
+  `e2e/support/csp.ts` não mudaram.
 
 ## Contexto
 
@@ -590,7 +598,7 @@ com dinheiro com os valores escondidos, cada uma com 100 de acessibilidade no Li
 | A mudança do hover no `rf-button` atingir todas as telas | só muda no toque; o T-440 confere, e as capturas da fase comparam o resto |
 | Página guardada pelo navegador | o Playwright não a guarda: o T-462 simula os eventos. Testar à mão no Chrome e no Firefox, no QA |
 | Aba parada em segundo plano | o navegador pode congelá-la e mostrar por um instante o último quadro ao voltar, e as miniaturas do sistema são imagens antigas. A página não controla isso. Testar à mão no QA |
-| Aba descartada pelo navegador para economizar memória, ou sessão restaurada | é uma recarga: segue a escolha guardada. Uma aba que continuava escondida porque os valores foram mostrados em outra volta com eles à mostra, como o aviso do painel diz ("até recarregar"), mas sem a pessoa ter recarregado. Apontado no QA, por raciocínio, sem teste |
+| Aba descartada pelo navegador para economizar memória, ou sessão restaurada | é uma recarga: segue a escolha guardada. Uma aba que continuava escondida porque os valores foram mostrados em outra volta com eles à mostra, como o aviso do painel diz ("até recarregar"), mas sem a pessoa ter recarregado. Apontado no QA, por raciocínio, sem teste. **Aceito pelo Matheus em 27/12/2026** |
 | Leitor de tela de verdade | sem prova, como na W8. O teste confere o texto exposto, não a fala |
 
 **Aceitos por natureza:** a preferência é por endereço (`localhost` e `127.0.0.1` são dois); limpar os dados do navegador a apaga; em
