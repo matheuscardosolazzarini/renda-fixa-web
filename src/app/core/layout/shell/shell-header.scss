@@ -1,0 +1,109 @@
+@use 'breakpoints' as bp;
+
+// O cabeçalho do app: a marca, a navegação e o lugar da conta.
+.rf-shell__header {
+  border-block-end: var(--border-width) solid var(--color-border);
+}
+
+.rf-shell__header-inner {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  inline-size: 100%;
+  max-inline-size: var(--content-max);
+  min-block-size: calc(var(--space-10) + var(--space-3));
+  margin-inline: auto;
+  padding-inline: var(--space-8);
+
+  @include bp.mobile {
+    min-block-size: 0;
+    padding-block: var(--space-4);
+    padding-inline: var(--space-5);
+  }
+}
+
+.rf-shell__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--touch-min);
+
+  // Quando a navegação cai para a linha de baixo (perto de 641px) a marca encosta no topo da página: a folga
+  // deixa o anel de foco inteiro à vista. Centralizada na linha única, não muda a altura do cabeçalho.
+  margin-block: var(--space-1);
+  color: var(--color-text);
+  text-decoration: none;
+
+  @include bp.mobile {
+    margin-block: 0;
+  }
+}
+
+.rf-shell__brand-name {
+  font-family: var(--font-family-heading);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-brand);
+  line-height: var(--line-height-h2);
+}
+
+// Só o cabeçalho do app tem o lugar da conta: a marca fica à esquerda, e as abas e a conta, juntas à direita.
+.rf-shell__brand:has(~ .rf-shell__account) {
+  margin-inline-end: auto;
+}
+
+// O lugar fica reservado, na largura do botão "Conta", antes de se saber o que vai nele: nada pula (DESIGN.md, 8).
+.rf-shell__account {
+  display: grid;
+  place-items: center end;
+  min-block-size: var(--touch-min);
+
+  > *,
+  &::before {
+    grid-area: 1 / 1;
+  }
+
+  &::before {
+    content: 'Conta';
+    visibility: hidden;
+    padding-inline: calc(var(--space-6) + var(--border-width));
+    font-weight: var(--font-weight-semibold);
+  }
+}
+
+// Onde marca, abas e conta não cabem juntas, as abas descem e a conta fica na linha da marca (T-403).
+@include bp.header-two-lines {
+  // Em duas linhas, a folga de cima impede que o botão "Conta" encoste na borda da janela.
+  .rf-shell__header-inner {
+    padding-block-start: var(--space-4);
+  }
+
+  .rf-shell__header-inner > rf-nav {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  // Se "Conta" desce para uma linha própria (fonte grande em janela estreita), continua à direita: o painel abre para a
+  // esquerda dela e não sai da tela. Numa linha só, a margem poria as abas no meio.
+  .rf-shell__account {
+    margin-inline-start: auto;
+  }
+}
+
+.rf-shell__mark {
+  flex: none;
+  inline-size: var(--space-7);
+  block-size: var(--space-7);
+}
+
+// As duas camadas do "+": o que você colocou (aço) e o que rendeu (gelo), como na barra de composição.
+.rf-shell__mark-bar--horizontal {
+  fill: var(--color-chart-invested);
+}
+
+.rf-shell__mark-bar--vertical {
+  fill: var(--color-accent);
+}

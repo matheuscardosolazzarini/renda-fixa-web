@@ -3,8 +3,8 @@
   <div class="rf-shell__header-inner">
     <a
       class="rf-shell__brand"
-      [routerLink]="publicLayout() ? '/' : '/inicio'"
-      [queryParams]="publicLayout() ? null : dateQuery()"
+      [routerLink]="toLanding() ? '/' : '/inicio'"
+      [queryParams]="toLanding() ? null : dateQuery()"
     >
       <span class="rf-shell__brand-name">Rende</span>
       <svg class="rf-shell__mark" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
@@ -26,19 +26,40 @@
         />
       </svg>
     </a>
-    @if (publicLayout()) {
+    @if (layout() === 'presentation') {
     <rf-public-nav />
+    } @else if (layout() === 'account') {
+    <a rf-button variant="link" [routerLink]="otherEntry().link" [queryParams]="otherEntry().queryParams"
+      >{{ otherEntry().label }}</a
+    >
     } @else {
     <rf-nav [items]="navItems()" [markCurrent]="!notFound()" />
+    <!-- Depois das abas no DOM: o Tab vai da marca às abas e delas à conta. O painel e a saída carregam à parte. -->
+    <div class="rf-shell__account">@defer (on immediate) {<rf-account-menu />}</div>
     }
   </div>
 </header>
-<main #main id="conteudo" class="rf-shell__main" [class.rf-shell__main--public]="publicLayout()" tabindex="-1">
+<main
+  #main
+  id="conteudo"
+  class="rf-shell__main"
+  [class.rf-shell__main--public]="layout() === 'presentation'"
+  [class.rf-shell__main--account]="layout() === 'account'"
+  [class.rf-shell__main--replaced]="door.replacesPage()"
+  [attr.data-rf-account]="door.accountRoute() ? '' : null"
+  [attr.data-rf-gated]="door.gate() === null ? null : ''"
+  [attr.data-rf-waiting]="door.gate() === 'waiting' ? '' : null"
+  tabindex="-1"
+>
+  @if (door.gate() !== null) { @defer (on immediate) {
+  <rf-session-gate />
+  } } @if (door.outletShown()) { @for (key of [door.outletKey()]; track outletTrack($index, key)) {
   <router-outlet />
+  } }
 </main>
-<footer class="rf-shell__footer" [class.rf-shell__footer--public]="publicLayout()">
+<footer class="rf-shell__footer" [class.rf-shell__footer--public]="layout()">
   <div class="rf-shell__footer-inner">
-    @if (publicLayout()) {
+    @if (layout() === 'presentation') {
     <span class="rf-shell__footer-note">Rende não é recomendação de investimento.</span>
     }
     <a class="rf-shell__footer-link" routerLink="/sobre-o-projeto">Como esse projeto foi feito</a>

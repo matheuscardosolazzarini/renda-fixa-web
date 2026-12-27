@@ -13,7 +13,8 @@ Você implementa exatamente o passo que o orquestrador indicar, nada além.
 - Leia `CLAUDE.md`, as decisões D-xx que o passo cita em `docs/ARQUITETURA.md`, os critérios CA-xx e regras UI-xx
   envolvidos em `docs/ESPECIFICACAO.md` e o passo na spec da fase.
 - Para conferir o contrato da API, leia os DTOs em `../renda-fixa-api/src/FixedIncome.Application/DTOs` e o snapshot
-  `openapi/renda-fixa-api.json`. Nunca altere nada em `../renda-fixa-api`.
+  `openapi/renda-fixa-api.json`. O do login está em `../renda-fixa-auth/docs/API.md`. Nunca altere nada em `../renda-fixa-api` nem
+  em `../renda-fixa-auth`, e nunca rode `docker compose` neles.
 
 ## Como trabalhar
 

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../support/session';
 import { SEED_ASSETS, W4_DEPOSIT_DATE } from '../support/e2e-data';
 import { findAsset } from '../support/navegacao';
 import { APP_URL } from '../support/servers';
@@ -94,7 +95,9 @@ test('valida o cadastro vazio e a data do depósito antes de chamar a API', asyn
   const cdb = await findAsset(request, cdbSeed.name);
   const writes: string[] = [];
   page.on('request', (event) => {
-    if (event.method() === 'POST' && new URL(event.url()).pathname.toLowerCase().startsWith('/api/')) {
+    const path = new URL(event.url()).pathname.toLowerCase();
+    // Os pedidos da sessão (retomar) não gravam nada na carteira.
+    if (event.method() === 'POST' && path.startsWith('/api/') && !path.startsWith('/api/auth/')) {
       writes.push(new URL(event.url()).pathname);
     }
   });

@@ -32,7 +32,7 @@ export class AboutPage {
   ];
 
   protected readonly delivery: readonly string[] = [
-    'O Docker Compose sobe a API e o PostgreSQL',
+    'O Docker Compose sobe a API, o login e um PostgreSQL para cada um',
     'GitHub Actions na API: build e testes a cada push, mutation testing toda semana e imagem publicada no GHCR a cada merge na main, depois do smoke test',
     'Testes de integração com Testcontainers e regras de arquitetura com NetArchTest',
     'Infraestrutura na AWS com Terraform, validada em emulador',

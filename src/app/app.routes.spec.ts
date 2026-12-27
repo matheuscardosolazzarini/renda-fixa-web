@@ -6,6 +6,9 @@ import { provideRouter, Router, withComponentInputBinding } from '@angular/route
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { isNotFound } from './core/layout/not-found-data';
+import { Session } from './core/session/session';
+import { SESSION_LOCKS } from './core/session/session-lock';
+import { FakeLocks, USER_A } from './core/session/testing/session-fakes';
 
 const ID = '24e7dc84-5fd4-4f14-91de-7a2e4156cade';
 
@@ -34,12 +37,22 @@ describe('rotas do app (D-09)', () => {
     }
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     // Como no `app.config`: o `:id` e o `?data=` chegam às páginas por input de rota. A Início, o Detalhe e a lista falam
     // com a API ao abrir: o `HttpClient` de teste segura os pedidos, nenhum sai para a rede.
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes, withComponentInputBinding()), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: SESSION_LOCKS, useValue: new FakeLocks() },
+      ],
     });
+    // As telas da conta só abrem com sessão (W8): a retomada responde a conta de teste antes de cada navegação.
+    const resumed = TestBed.inject(Session).resume();
+    const refresh = await vi.waitFor(() => TestBed.inject(HttpTestingController).expectOne('/api/auth/refresh'));
+    refresh.flush({ accessToken: 'token-a', expiresAt: '2026-12-24T12:15:00+00:00', user: USER_A });
+    await resumed;
   });
 
   afterEach(() => {

@@ -51,8 +51,10 @@
   stroke-linejoin: round;
 }
 
+// Quem decide a quebra é a largura do próprio aviso, não a da janela: se ao lado da ação sobrar menos que
+// `--notice-text-min`, a ação desce. O `min` mantém o texto na linha do ícone num aviso menor que isso.
 .rf-notice__message {
-  flex: 1 1 0;
+  flex: 1 1 min(var(--notice-text-min), calc(100% - var(--space-5) - var(--space-3)));
   min-inline-size: 0;
 
   // Texto sem espaço (um código, um GUID, uma mensagem longa da API) quebra em vez de empurrar a página (QA-W5-B06).

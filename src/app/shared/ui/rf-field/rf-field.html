@@ -7,6 +7,7 @@
   @if (suffix()) {
   <span class="rf-field__suffix" aria-hidden="true">{{ suffix() }}</span>
   }
+  <ng-content select="[rfFieldAction]" />
 </div>
 @if (hint()) {
 <p class="rf-field__hint" [id]="hintId">{{ hint() }}</p>

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from '../support/session';
 import { getAssetProjection, money } from '../support/api';
 import { CDB_NAME, FIXED_DATE, FUTURE_DATE, TESOURO_NAME } from '../support/e2e-data';
 import { overflow, useBrowserFont200 } from '../support/fonte';

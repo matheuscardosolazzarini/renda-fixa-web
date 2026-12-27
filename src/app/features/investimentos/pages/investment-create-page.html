@@ -44,7 +44,12 @@
   } @else { @if (errorMessage()) {
   <rf-notice #errorNotice tone="error" focusable>{{ errorMessage() }}</rf-notice>
   }
-  <rf-investment-form [loading]="saving()" (submitAttempted)="errorMessage.set(null)" (submitted)="create($event)">
+  <rf-investment-form
+    [initialValue]="recoveredValues"
+    [loading]="saving()"
+    (submitAttempted)="onSubmitAttempt()"
+    (submitted)="create($event)"
+  >
     <div class="investment-create-page__intro" form-intro>
       <a class="investment-create-page__back" rf-button variant="link" routerLink="/investimentos">
         ← Meus investimentos
@@ -53,6 +58,17 @@
         <h1 class="investment-create-page__title">Cadastrar investimento</h1>
         <p>Copie os dados do extrato do seu banco ou corretora.</p>
       </header>
+      @if (recoveredNotice(); as notice) {
+      <rf-notice announce>
+        {{ notice }} @if (recoveredLink(); as link) {
+        <ng-container ngProjectAs="[rfNoticeAction]">
+          <a rfNoticeAction rf-button variant="link" [routerLink]="link.commands" target="_blank" rel="noopener">
+            {{ link.label }}
+          </a>
+        </ng-container>
+        }
+      </rf-notice>
+      }
     </div>
   </rf-investment-form>
   }

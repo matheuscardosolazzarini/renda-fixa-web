@@ -17,7 +17,7 @@ Você revisa a spec ou a implementação da fase contra `CLAUDE.md`, `docs/ARQUI
 3. **Angular atual (D-02, D-04, D-08).** Standalone, OnPush, signals, `input()`/`output()`/`inject()`, control flow
    novo, `httpResource` na leitura, SignalStore só para o estado da carteira, Signal Forms nos formulários. Nada de
    `any`, de `NgModule` nem de `subscribe` sem necessidade.
-4. **Contrato (D-05, D-06).** Tipos só de `src/app/api/schema.ts`. Nenhum componente lê o envelope `ApiResponse`.
+4. **Contrato (D-05, D-06).** Tipos só de `src/app/api/`, gerados. Nenhum componente lê o envelope `ApiResponse`.
    Mensagens de erro da API chegam ao usuário.
 5. **Dinheiro e datas (D-07).** Nenhuma soma, arredondamento ou rateio de valor financeiro. Nenhum `new Date()` sobre
    `DateOnly`. Formatação só pelos pipes de `shared/format`.

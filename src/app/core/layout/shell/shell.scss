@@ -36,70 +36,6 @@
   }
 }
 
-.rf-shell__header {
-  border-block-end: var(--border-width) solid var(--color-border);
-}
-
-.rf-shell__header-inner {
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  inline-size: 100%;
-  max-inline-size: var(--content-max);
-  min-block-size: calc(var(--space-10) + var(--space-3));
-  margin-inline: auto;
-  padding-inline: var(--space-8);
-
-  @include bp.mobile {
-    min-block-size: 0;
-    padding-block: var(--space-4);
-    padding-inline: var(--space-5);
-  }
-}
-
-.rf-shell__brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-block-size: var(--touch-min);
-
-  // Quando a navegação cai para a linha de baixo (perto de 641px) a marca encosta no topo da página: a folga
-  // deixa o anel de foco inteiro à vista. Centralizada na linha única, não muda a altura do cabeçalho.
-  margin-block: var(--space-1);
-  color: var(--color-text);
-  text-decoration: none;
-
-  @include bp.mobile {
-    margin-block: 0;
-  }
-}
-
-.rf-shell__brand-name {
-  font-family: var(--font-family-heading);
-  font-size: var(--font-size-h2);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--tracking-brand);
-  line-height: var(--line-height-h2);
-}
-
-.rf-shell__mark {
-  flex: none;
-  inline-size: var(--space-7);
-  block-size: var(--space-7);
-}
-
-// As duas camadas do "+": o que você colocou (aço) e o que rendeu (gelo), como na barra de composição.
-.rf-shell__mark-bar--horizontal {
-  fill: var(--color-chart-invested);
-}
-
-.rf-shell__mark-bar--vertical {
-  fill: var(--color-accent);
-}
-
 .rf-shell__main {
   box-sizing: border-box;
   flex: 1;
@@ -128,15 +64,27 @@
 
 // O mesmo vale enquanto a página carrega os dados (`aria-busy="true"`): o esqueleto nunca tem a altura exata do conteúdo,
 // e o rodapé, visível, subiria ou desceria quando ele chegasse (CLS). Escondido ele ocupa o mesmo lugar e não conta como
-// deslocamento. A `visibility` só muda no fim da transição: o rodapé não pisca numa recarga curta (trocar a data), e ao
-// terminar de carregar ele volta na hora (sem transição no estado normal).
-.rf-shell__main:has([aria-busy='true']) + .rf-shell__footer {
+// deslocamento. A `visibility` só muda no fim da transição: o rodapé não pisca numa recarga curta (trocar a data).
+// Com movimento reduzido, some e volta na hora.
+// A conferência da sessão também é carregamento, mas sem `aria-busy`, que calaria o "Só um momento…" no NVDA (W8).
+.rf-shell__main:has([aria-busy='true']) + .rf-shell__footer,
+.rf-shell__main[data-rf-waiting] + .rf-shell__footer {
   visibility: hidden;
-  transition: visibility var(--duration-base);
+
+  @include motion.allowed {
+    transition: visibility var(--duration-base);
+  }
 }
 
 .rf-shell__footer {
   border-block-start: var(--border-width) solid var(--color-border);
+
+  // Volta um instante depois de a página assentar. Voltando no mesmo quadro em que o conteúdo cresce, o Chromium às vezes
+  // contava a descida dele como deslocamento (CLS de 0,041 em Depósitos no celular).
+  @include motion.allowed {
+    transition-property: visibility;
+    transition-delay: var(--duration-fast);
+  }
 }
 
 .rf-shell__footer-inner {
@@ -182,6 +130,15 @@
 
   @include bp.mobile {
     padding: 0;
+  }
+}
+
+// Entrar e criar conta (W8): o conteúdo começa mais perto do cabeçalho. A coluna central é regra global.
+.rf-shell__main--account {
+  padding-block-start: var(--space-7);
+
+  @include bp.mobile {
+    padding-block-start: var(--space-7);
   }
 }
 

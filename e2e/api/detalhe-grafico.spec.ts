@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../support/session';
 import { brDate, getAssetProjection, money } from '../support/api';
 import { expectNoViolations } from '../support/axe';
 import { CDB_NAME, FIXED_DATE, LCI_NAME, TESOURO_NAME } from '../support/e2e-data';

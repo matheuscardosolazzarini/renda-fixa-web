@@ -1,6 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { expectSecurityHeaders } from '../support/cabecalhos';
+import { createAccountInPage } from '../support/conta-de-teste';
 import { APP_URL } from '../support/servers';
+import { test } from '../support/csp';
 
 // Projeto `imagem-sem-api` (W6, T-317): roda com o contêiner da API parado (`scripts/smoke.mjs`).
 
@@ -29,6 +31,10 @@ test('T-317 T-342 com a API parada, /api/Assets responde 502 ou 504 em poucos se
 });
 
 test('T-317 com a API parada, a Início mostra a mensagem de conexão', async ({ page }) => {
+  // Arrange: entra antes, pelo login, que continua no ar.
+  await page.goto(`${APP_URL}/`);
+  await createAccountInPage(page);
+
   // Act
   await page.goto(`${APP_URL}/inicio`);
 

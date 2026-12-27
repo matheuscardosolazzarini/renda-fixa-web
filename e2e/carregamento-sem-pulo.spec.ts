@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { isAuthRequest, test } from './support/sessao-simulada';
 import { APP_URL } from './support/servers';
 
 // CLS no carregamento (DESIGN.md, seção 8: nada pula de lugar). Com a API atrasada em 800 ms, o esqueleto nunca tem a
@@ -94,11 +95,12 @@ function envelope(data: unknown): string {
   return JSON.stringify({ statusCode: 200, success: true, message: null, data });
 }
 
-/** Responde `/api` com dados fixos, cada resposta depois de `API_DELAY_MS`. */
-async function mockSlowApi(page: Page): Promise<void> {
+/** Responde `/api` com dados fixos, cada resposta depois de `API_DELAY_MS` e, se houver, de `release`. */
+async function mockSlowApi(page: Page, release: Promise<void> = Promise.resolve()): Promise<void> {
   await page.route('**/api/**', async (route) => {
+    if (isAuthRequest(route)) return route.fallback();
     const { pathname } = new URL(route.request().url());
-    await new Promise((resolve) => setTimeout(resolve, API_DELAY_MS));
+    await Promise.all([release, new Promise((resolve) => setTimeout(resolve, API_DELAY_MS))]);
     const data = /portfolio\/summary$/i.test(pathname)
       ? summary
       : /\/assets$/i.test(pathname)
@@ -130,13 +132,22 @@ const cases = [
   { path: '/depositos', name: 'Depósitos', viewport: { width: 390, height: 900 }, ready: 'rf-table' },
 ] as const;
 
-for (const { path, name, viewport, ready } of cases) {
-  test.describe(`${name} em ${String(viewport.width)}x${String(viewport.height)}`, () => {
-    test.use({ viewport });
+// Os dois modos: com movimento permitido o rodapé some e volta com atraso; com movimento reduzido, na hora.
+const motions = [
+  { reducedMotion: 'reduce', motion: 'movimento reduzido' },
+  { reducedMotion: 'no-preference', motion: 'movimento permitido' },
+] as const;
+
+const runs = cases.flatMap((item) => motions.map((motion) => ({ ...item, ...motion })));
+
+for (const { path, name, viewport, ready, reducedMotion, motion } of runs) {
+  test.describe(`${name} em ${String(viewport.width)}x${String(viewport.height)}, ${motion}`, () => {
+    test.use({ viewport, reducedMotion });
 
     test('com a API lenta, o CLS fica perto de zero e o rodapé só aparece com a página pronta', async ({ page }) => {
-      // Arrange
-      await mockSlowApi(page);
+      // Arrange: a API só responde depois de o rodapé ter sido visto escondido, por mais lenta que a máquina esteja
+      let release = (): void => undefined;
+      await mockSlowApi(page, new Promise((resolve) => (release = resolve)));
       await page.addInitScript(watchLayoutShift);
 
       // Act
@@ -148,6 +159,7 @@ for (const { path, name, viewport, ready } of cases) {
       await expect
         .poll(() => footerVisibility(page), { message: 'o rodapé deveria ficar escondido durante o carregamento' })
         .toBe('hidden');
+      release();
       await expect(page.locator(ready).first()).toBeVisible();
       await expect
         .poll(() => footerVisibility(page), { message: 'o rodapé deveria voltar com a página pronta' })
@@ -178,4 +190,18 @@ test.describe('Meus investimentos em 1350x940 (esqueleto)', () => {
     // Assert
     expect(Math.abs(after - before), 'o conteúdo mudou de lugar').toBeLessThan(0.5);
   });
+});
+
+// W8: a conferência da sessão também é carregamento. O "Só um momento…" não pode ficar sob `aria-busy`, então quem esconde
+// o rodapé ali é o shell; sem isso ele ficava à vista, no meio da tela, até a página chegar.
+test('enquanto a sessão é conferida, o rodapé espera invisível, como no carregamento da página', async ({ page }) => {
+  // Arrange: a renovação fica sem resposta
+  await page.route('**/api/auth/refresh', () => undefined);
+
+  // Act
+  await page.goto(`${APP_URL}/depositos`);
+  await expect(page.getByText('Só um momento…')).toBeVisible();
+
+  // Assert
+  await expect.poll(() => footerVisibility(page), { message: 'o rodapé à vista durante a conferência' }).toBe('hidden');
 });

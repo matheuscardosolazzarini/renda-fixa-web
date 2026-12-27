@@ -1,7 +1,11 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { SESSION_LOCKS } from '../../session/session-lock';
+import { FakeLocks } from '../../session/testing/session-fakes';
 import { NOT_FOUND_DATA } from '../not-found-data';
 import { PUBLIC_LAYOUT_DATA } from '../public-layout';
 import { SectionAnchors } from '../section-anchors';
@@ -11,6 +15,18 @@ import { Shell } from './shell';
 class FakePage {}
 
 describe('Shell', () => {
+  // A marca depende da sessão (W8). Sem isto, o jsdom (sem Web Locks) deixaria a pessoa fora da conta; aqui a
+  // conferência fica sem resposta, e o cabeçalho é o de quem usa o app.
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: SESSION_LOCKS, useValue: new FakeLocks() },
+      ],
+    });
+  });
+
   function links(root: HTMLElement): HTMLAnchorElement[] {
     const navigation = root.querySelector('nav[aria-label="Principal"]');
     return Array.from(navigation?.querySelectorAll('a') ?? []);

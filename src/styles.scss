@@ -16,3 +16,28 @@
   width: calc(100% - 2 * var(--space-4));
   max-width: var(--dialog-max-width);
 }
+
+// A porta das telas da conta (D-18). Os filhos do <main> são de vários componentes, então a regra é global.
+// Página que voltou do histórico: a conta fica fora de vista até a sessão ser conferida.
+.rf-veiled main[data-rf-account] > :not(rf-session-gate),
+.rf-veiled .cdk-overlay-container {
+  visibility: hidden;
+  opacity: 0;
+}
+
+// O e-mail e "Sair" ficam fora do <main>: somem junto, também numa tela pública.
+.rf-veiled .rf-shell__account {
+  visibility: hidden;
+}
+
+// A coluna de Entrar e Criar conta (W8), também para o que a porta da sessão põe no lugar delas.
+.rf-shell__main--account > * {
+  inline-size: 100%;
+  max-inline-size: var(--auth-column-max);
+  margin-inline: auto;
+}
+
+// Sessão sendo conferida a caminho de uma tela da conta: o esqueleto toma o lugar da tela de onde a pessoa veio.
+.rf-shell__main--replaced > :not(rf-session-gate) {
+  display: none;
+}

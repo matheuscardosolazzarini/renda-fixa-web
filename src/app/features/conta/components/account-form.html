@@ -1,0 +1,93 @@
+@if (!supported) {
+<rf-notice tone="error"
+  >Por segurança, só dá para entrar abrindo o Rende por localhost ou por um endereço que comece com https://.</rf-notice
+>
+} @if (elsewhere()) {
+<rf-notice announce data-rf-elsewhere>
+  Você já entrou em outra aba.
+  <button rfNoticeAction rf-button variant="secondary" type="button" [loading]="continuing()" (click)="proceed()">
+    Continuar
+  </button>
+</rf-notice>
+} @if (failure()?.notice; as message) {
+<rf-notice #failureNotice tone="error" focusable>
+  {{ message }} @if (failure()?.offerSignIn) {
+  <a rfNoticeAction rf-button variant="link" routerLink="/entrar" [queryParams]="returnParams()">Entrar</a>
+  }
+</rf-notice>
+}
+
+<form class="rf-account-form__form" novalidate (submit)="onSubmit($event)">
+  <fieldset class="rf-account-form__fields" [disabled]="!supported">
+    <div class="rf-account-form__email">
+      <rf-field label="E-mail" [error]="error('email')">
+        <input
+          rfFieldControl
+          name="email"
+          type="email"
+          autocomplete="username"
+          autocapitalize="none"
+          spellcheck="false"
+          [value]="values().email"
+          (input)="type('email', $event)"
+        />
+      </rf-field>
+      @if (failure()?.emailTaken) {
+      <a rf-button variant="link" routerLink="/entrar" [queryParams]="returnParams()">Entrar com este e-mail</a>
+      }
+    </div>
+
+    <rf-field
+      label="Senha"
+      [hint]="signUp() ? 'Pelo menos 15 caracteres. Uma frase que só você conhece funciona bem.' : null"
+      [error]="error('password')"
+    >
+      <!-- Sem corretor: com a senha à mostra, ele a mandaria para o serviço de ortografia do navegador. -->
+      <input
+        rfFieldControl
+        name="password"
+        [type]="revealed() ? 'text' : 'password'"
+        [attr.autocomplete]="signUp() ? 'new-password' : 'current-password'"
+        autocapitalize="none"
+        spellcheck="false"
+        [value]="values().password"
+        (input)="type('password', $event)"
+      />
+      <!-- O `mousedown` cancelado mantém o foco (e o teclado do celular) no campo. -->
+      <button
+        rfFieldAction
+        type="button"
+        [attr.aria-label]="revealed() ? 'Ocultar senha' : 'Mostrar senha'"
+        (mousedown)="$event.preventDefault()"
+        (click)="revealed.set(!revealed())"
+      >
+        {{ revealed() ? 'Ocultar' : 'Mostrar' }}
+      </button>
+    </rf-field>
+
+    @if (signUp()) {
+    <p class="rf-account-form__note">Ainda não dá para recuperar a senha. Guarde a sua num gerenciador de senhas.</p>
+    }
+
+    <div class="rf-account-form__send">
+      <button rf-button class="rf-account-form__submit" type="submit" [loading]="busy()">
+        {{ signUp() ? 'Criar conta' : 'Entrar' }}
+      </button>
+      <p class="rf-account-form__slow" role="status">
+        @if (slow()) {Está demorando mais que o normal. Continue nesta tela.}
+      </p>
+    </div>
+  </fieldset>
+</form>
+
+<div class="rf-account-form__other">
+  <p>
+    <span>{{ signUp() ? 'Já tem conta?' : 'Ainda não tem conta?' }}</span>
+    <a rf-button variant="link" [routerLink]="signUp() ? '/entrar' : '/criar-conta'" [queryParams]="returnParams()"
+      >{{ signUp() ? 'Entrar' : 'Criar conta' }}</a
+    >
+  </p>
+  @if (!signUp()) {
+  <p class="rf-account-form__note">Ainda não dá para recuperar a senha.</p>
+  }
+</div>

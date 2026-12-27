@@ -198,6 +198,19 @@ describe('RfMonthlyBars', () => {
     });
   });
 
+  // W8, P8: a Content-Security-Policy recusa o atributo `style` do template.
+  describe('sondas de medida', () => {
+    it('a folga entre rótulos é medida por uma sonda com classe própria, sem o atributo style (T-425)', async () => {
+      // Arrange e Act
+      const root = await render({ bars: CDI_13_MONTHS });
+
+      // Assert
+      const gap = root.querySelector('[data-probe="gap"]');
+      expect(gap?.classList).toContain('rf-monthly-bars__gap');
+      expect(gap?.hasAttribute('style')).toBe(false);
+    });
+  });
+
   describe('cores e formas', () => {
     it('a barra de deflação leva a classe do token de imposto e o sinal no rótulo, e as outras não (T-269)', async () => {
       // Arrange e Act

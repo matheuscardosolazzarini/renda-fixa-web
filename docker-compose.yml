@@ -1,10 +1,16 @@
-# Stack completa do Rende (W6, D-16): PostgreSQL, a migração, a renda-fixa-api e a imagem do front, que serve o app e
-# repassa `/api` e `/health` para a API na mesma origem. `docker compose up` e abra http://localhost:8090.
+# Stack completa do Rende (W6, D-16): PostgreSQL, a migração, a renda-fixa-api, o login (renda-fixa-auth) com o banco
+# dele e a imagem do front, que serve o app e repassa `/api/auth` para o login e o resto de `/api` e `/health` para a API, na
+# mesma origem. `docker compose up` e abra http://localhost:8090.
 #
-# A API é fixada pelo SHA, o mesmo do `e2e/compose.yml` (`scripts/api-sha.mjs` confere): a migração só existe como
-# `<sha>-migrator`, sem tag `latest`, e o front roda com a API contra a qual foi testado.
+# A API e o login são fixados pelo SHA, os mesmos do `e2e/compose.yml` (`scripts/api-sha.mjs` confere): a migração só existe
+# como `<sha>-migrator`, sem tag `latest`, e o front roda com o que foi testado. `RENDE_API_TAG` e `RENDE_AUTH_TAG` trocam.
 #
-# Nunca rode `down -v` neste projeto (`rende`): o volume `db-data` guarda os dados de quem usa. O smoke
+# A rede `borda` liga o `web`, em IP fixo, à API e ao login, que só confiam no `X-Forwarded-For` vindo desse IP. O `web` não
+# está na rede dos bancos. Quem trocar a sub-rede troca as três variáveis: `RENDE_SUBNET`, `RENDE_IP_RANGE` (de onde o
+# Docker tira os outros endereços, sem o do `web`) e `RENDE_WEB_IP`.
+#
+# Nunca rode `down -v` neste projeto (`rende`): os volumes guardam os dados de quem usa, as contas (`auth-db-data`) e a
+# chave que assina os tokens (`auth-signing-key`). O smoke
 # (`scripts/smoke.mjs`) usa o mesmo arquivo com outro nome de projeto (`rende-smoke`) e outra porta, e junta o
 # `e2e/compose.sgs.yml`, que troca o Banco Central por um servidor falso só no teste (W7).
 name: rende
@@ -26,7 +32,7 @@ services:
 
   # A API não aplica migrations ao subir: a imagem de migração, do mesmo commit, roda uma vez e sai.
   migrator:
-    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-36a1f788764cc1136bfcec919a319b4b096fac01}-migrator}
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_MIGRATOR_TAG:-${RENDE_API_TAG:-6236c39b627e8d74e5c734925675c68429af0536}-migrator}
     environment:
       ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
     depends_on:
@@ -36,28 +42,98 @@ services:
 
   # Sem porta publicada: só o Nginx fala com a API, e o Swagger não fica exposto.
   api:
-    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-36a1f788764cc1136bfcec919a319b4b096fac01}
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-api:${RENDE_API_TAG:-6236c39b627e8d74e5c734925675c68429af0536}
     environment:
       ConnectionStrings__DefaultConnection: 'Host=db;Port=5432;Database=fixedincome;Username=fixedincome;Password=fixedincome'
       # CDI e IPCA vêm do Banco Central: sem isso, os investimentos não têm como ser calculados.
       IndexRatesImport__Enabled: 'true'
       # O padrão da API são 30 escritas por minuto; o smoke sobe o limite porque cadastra muito em poucos segundos.
       RateLimiting__WritesPerMinute: '${RENDE_WRITES_PER_MINUTE:-30}'
+      # A chave pública que confere o token vem do login.
+      Auth__JwksUrl: http://auth:8080/.well-known/jwks.json
+      # Só o IP do web, nunca a sub-rede: com ela, um pedido direto poderia forjar o endereço de quem chamou.
+      ForwardedHeaders__KnownNetworks__0: '${RENDE_WEB_IP:-10.213.98.10}/32'
     depends_on:
       migrator:
         condition: service_completed_successfully
+    networks: [default, borda]
+
+  # O login (renda-fixa-auth) tem o seu próprio PostgreSQL, sem porta publicada.
+  auth-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: rende_auth
+      POSTGRES_USER: rende_auth
+      POSTGRES_PASSWORD: rende_auth
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Pelo -h: na criação do banco há um servidor provisório que só atende pelo socket, e a migração não o alcança.
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U rende_auth -d rende_auth']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  auth-migrator:
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-auth:${RENDE_AUTH_MIGRATOR_TAG:-${RENDE_AUTH_TAG:-3764ab4adb2431aeadfa6afaa70ede52a4a607da}-migrator}
+    # O bundle é linux-x64.
+    platform: linux/amd64
+    environment:
+      ConnectionStrings__DefaultConnection: 'Host=auth-db;Port=5432;Database=rende_auth;Username=rende_auth;Password=rende_auth;GSS Encryption Mode=Disable'
+    depends_on:
+      auth-db:
+        condition: service_healthy
+    restart: 'no'
+
+  # Sem porta publicada: só o Nginx e a API falam com ele. O nome do serviço precisa ser `auth`, o `Host` que ele aceita.
+  auth:
+    image: ghcr.io/matheuscardosolazzarini/renda-fixa-auth:${RENDE_AUTH_TAG:-3764ab4adb2431aeadfa6afaa70ede52a4a607da}
+    environment:
+      ConnectionStrings__DefaultConnection: 'Host=auth-db;Port=5432;Database=rende_auth;Username=rende_auth;Password=rende_auth;GSS Encryption Mode=Disable'
+      SigningKey__Path: /var/lib/rende-auth/signing-key.pem
+      # Daqui para baixo, só porque é uma stack de uso local: fora dela a chave é criada por quem instala e o cadastro é
+      # fechado.
+      SigningKey__GenerateIfMissing: 'true'
+      Registration__Enabled: 'true'
+      # Valores PÚBLICOS, de demonstração: qualquer pessoa que leia o repositório entra com eles.
+      DemoUser__Email: demo@example.com
+      DemoUser__Password: rende-demonstracao
+      ForwardedHeaders__KnownNetworks__0: '${RENDE_WEB_IP:-10.213.98.10}/32'
+      # Os padrões do login, por minuto e por IP; o smoke sobe porque cria muitas contas em poucos segundos.
+      RateLimiting__LoginsPerMinute: '${RENDE_LOGINS_PER_MINUTE:-10}'
+      RateLimiting__RegistrationsPerMinute: '${RENDE_REGISTRATIONS_PER_MINUTE:-5}'
+      RateLimiting__RequestsPerMinute: '${RENDE_AUTH_REQUESTS_PER_MINUTE:-120}'
+    volumes:
+      - auth-signing-key:/var/lib/rende-auth
+    depends_on:
+      auth-migrator:
+        condition: service_completed_successfully
+    networks: [default, borda]
 
   # Sem `depends_on`: a Apresentação e a Sobre o projeto abrem mesmo se a migração ou a API falharem.
   web:
     image: ${RENDE_WEB_IMAGE:-ghcr.io/matheuscardosolazzarini/renda-fixa-web:latest}
     environment:
       RENDE_API_URL: http://api:8080
+      RENDE_AUTH_URL: http://auth:8080
       # Os nomes aceitos no endereço, separados por espaço, em qualquer porta. Os outros recebem 421. Com `-`, e não `:-`: a
       # lista vazia chega vazia, e o contêiner não sobe.
       RENDE_ALLOWED_HOSTS: '${RENDE_ALLOWED_HOSTS-localhost 127.0.0.1 [::1]}'
     ports:
       # Só no loopback: é uma stack de uso local.
       - '127.0.0.1:${RENDE_WEB_PORT:-8090}:8080'
+    networks:
+      borda:
+        ipv4_address: ${RENDE_WEB_IP:-10.213.98.10}
+
+networks:
+  borda:
+    ipam:
+      config:
+        - subnet: ${RENDE_SUBNET:-10.213.98.0/28}
+          ip_range: ${RENDE_IP_RANGE:-10.213.98.0/29}
 
 volumes:
   db-data:
+  auth-db-data:
+  auth-signing-key:

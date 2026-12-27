@@ -21,6 +21,9 @@ import {
 import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
 import { parseReferenceDate } from '../../../core/portfolio/reference-date';
 import { referenceDateTexts } from '../../../core/portfolio/reference-date-texts';
+import { AccountSwitch } from '../../../core/session/account-switch';
+import { InterruptedForm } from '../../../core/session/interrupted-form';
+import { switchedNotice } from '../../../core/session/interrupted-texts';
 import { TODAY } from '../../../core/time/today-in-sao-paulo';
 import { RfDateOnlyPipe } from '../../../shared/format/rf-date-only.pipe';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
@@ -66,6 +69,11 @@ export class HomePage {
 
   protected readonly store = inject(PortfolioStore);
   protected readonly treasuryNote = TREASURY_NOTE;
+  /** O e-mail da conta que a aba passou a mostrar, quando ela mudou em outra aba. */
+  protected readonly switchedTo = inject(AccountSwitch).take();
+  private readonly droppedForm = this.switchedTo === null ? null : inject(InterruptedForm).takeSwitchNote();
+  /** O que havia num formulário da conta anterior, para o mesmo aviso. */
+  protected readonly droppedNotice = this.droppedForm === null ? '' : switchedNotice(this.droppedForm);
 
   /** O `?data=` cru da URL, ligado pelo `withComponentInputBinding()`. */
   readonly data = input<string | undefined>();

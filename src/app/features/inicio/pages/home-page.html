@@ -18,7 +18,11 @@
     }
   </div>
 
-  @if (welcome()) {
+  @if (switchedTo) {
+  <rf-notice class="rf-home__switched" announce>
+    Você entrou com outra conta em outra aba. Esta aba agora mostra a conta {{ switchedTo }}. {{ droppedNotice }}
+  </rf-notice>
+  } @if (welcome()) {
   <a rf-button routerLink="/investimentos/novo">Cadastrar investimento</a>
   } @else {
   <div class="rf-home__values" [attr.aria-busy]="busy() ? 'true' : 'false'">

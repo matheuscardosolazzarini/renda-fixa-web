@@ -151,6 +151,33 @@ describe('AboutPage', () => {
     expect(delivery.toLowerCase()).not.toContain('nginx');
   });
 
+  it('a Entrega conta que o Docker Compose sobe a API, o login e um banco para cada um', async () => {
+    // Arrange / Act
+    const root = await render();
+
+    // Assert
+    const items = Array.from(section(root, 'Entrega').querySelectorAll('li')).map((item) => text(item));
+    expect(items).toContain('O Docker Compose sobe a API, o login e um PostgreSQL para cada um');
+  });
+
+  it('o desenho da arquitetura tem o login, em .NET 10, com o banco dele', async () => {
+    // Arrange / Act
+    const root = await render();
+
+    // Assert
+    const flows = Array.from(section(root, 'Arquitetura').querySelectorAll('ol')).map((flow) =>
+      Array.from(flow.querySelectorAll('li')).map((node) =>
+        Array.from(node.querySelectorAll('p'))
+          .map((paragraph) => text(paragraph))
+          .join(': '),
+      ),
+    );
+    expect(flows).toContainEqual([
+      'Login .NET 10: contas, sessão e o token que a API confere',
+      'PostgreSQL 16: banco só das contas',
+    ]);
+  });
+
   it('abre sem dizer para quem o front é feito', async () => {
     // Arrange / Act
     const root = await render();

@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from '../support/session';
 import { SEED_ASSETS } from '../support/e2e-data';
 import { findAsset } from '../support/navegacao';
 import { APP_URL } from '../support/servers';

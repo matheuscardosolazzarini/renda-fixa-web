@@ -25,6 +25,16 @@ $table-cards-max: 44rem;
 // colunas quando o texto fica maior, como os dois valores da Apresentação, que não quebram no meio do número.
 $mobile-max-em: 40em;
 
+// Até aqui, marca, quatro abas e "Conta" não cabem numa linha: juntas pedem 758px (medido com a fonte padrão), mais a
+// barra de rolagem. 49em são 784px. Em `em`, para acompanhar o tamanho de fonte do navegador.
+$header-two-lines-max-em: 49em;
+
+@mixin header-two-lines {
+  @media (max-width: $header-two-lines-max-em) {
+    @content;
+  }
+}
+
 @mixin mobile-by-font {
   @media (max-width: $mobile-max-em) {
     @content;

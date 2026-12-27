@@ -1,5 +1,5 @@
 import { moduleMetadata, type Meta, type StoryObj } from '@storybook/angular';
-import { RfField, RfFieldControl } from './rf-field';
+import { RfField, RfFieldAction, RfFieldControl } from './rf-field';
 
 interface FieldArgs {
   label: string;
@@ -33,6 +33,9 @@ Moldura de um campo de formulário: rótulo em cima, o controle nativo no meio (
   A conversão do texto para o valor da API é da W4.
 - **Data:** \`<input type="date">\` nativo, com \`color-scheme: dark\` para o seletor do navegador sair escuro.
 - **Select:** \`<select>\` nativo, com as opções do próprio navegador.
+- **Botão no fim do campo:** \`<button rfFieldAction type="button">\`, dentro da moldura, com a altura de toque e foco
+  próprio, sem encobrir o texto. Usado no "Mostrar senha": o texto do botão é curto e o nome acessível diz do que se
+  trata. Cancele o \`mousedown\` para o clique não tirar o foco do campo.
 
 ## Teclado
 
@@ -42,7 +45,8 @@ Moldura de um campo de formulário: rótulo em cima, o controle nativo no meio (
 | Digitar | Escreve no campo de texto. No de data, as setas ↑ e ↓ mudam o dia, o mês ou o ano do trecho em foco, e ← e → trocam de trecho. |
 | ↑ / ↓ | No select, mudam a opção; Espaço ou Alt + ↓ abrem a lista. |
 
-O rótulo é clicável (leva o foco ao controle) e o prefixo e o sufixo também. O prefixo e o sufixo não entram no Tab.
+O rótulo é clicável (leva o foco ao controle) e o prefixo e o sufixo também. O prefixo e o sufixo não entram no Tab. O
+botão do fim do campo entra no Tab, depois do controle, e responde a Enter e Espaço.
 `;
 
 const stage = '.stage { inline-size: calc(var(--space-10) * 6); max-inline-size: calc(100vw - var(--space-8)); }';
@@ -58,7 +62,7 @@ const meta: Meta<FieldArgs> = {
   title: 'Componentes/Campo',
   component: RfField,
   tags: ['autodocs'],
-  decorators: [moduleMetadata({ imports: [RfField, RfFieldControl] })],
+  decorators: [moduleMetadata({ imports: [RfField, RfFieldAction, RfFieldControl] })],
   parameters: { docs: { description: { component: documentation } } },
   args: {
     label: 'Como você quer chamar este investimento',
@@ -177,6 +181,26 @@ export const ComErro: Story = {
   render: (args) => ({
     props: args,
     template: frame('<input rfFieldControl type="text" inputmode="decimal" autocomplete="off" value="0,00" />'),
+    styles: [stage],
+  }),
+};
+
+export const ComBotao: Story = {
+  name: 'Com botão (Mostrar senha)',
+  args: { label: 'Senha', hint: 'Pelo menos 15 caracteres. Uma frase que só você conhece funciona bem.' },
+  render: (args) => ({
+    props: { ...args, revealed: false },
+    template: frame(`
+      <input rfFieldControl [type]="revealed ? 'text' : 'password'" autocomplete="off" spellcheck="false" value="uma frase que só eu conheço" />
+      <button
+        rfFieldAction
+        type="button"
+        [attr.aria-label]="revealed ? 'Ocultar senha' : 'Mostrar senha'"
+        (mousedown)="$event.preventDefault()"
+        (click)="revealed = !revealed"
+      >
+        {{ revealed ? 'Ocultar' : 'Mostrar' }}
+      </button>`),
     styles: [stage],
   }),
 };

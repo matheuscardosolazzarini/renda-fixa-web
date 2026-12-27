@@ -1,0 +1,14 @@
+// O título e o formulário de entrar e de criar conta; a largura da coluna é do shell (`--auth-column-max`).
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+h1 {
+  margin: 0;
+
+  &:focus:not(:focus-visible) {
+    outline: none;
+  }
+}

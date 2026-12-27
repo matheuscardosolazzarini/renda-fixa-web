@@ -66,6 +66,16 @@ export class RfFieldControl {
 }
 
 /**
+ * Marca o botão do fim do campo (o "Mostrar" da senha). Ele fica dentro da moldura, depois do controle, com foco
+ * próprio. Use um `<button type="button">`: sem o `type`, ele enviaria o formulário.
+ */
+@Directive({
+  selector: '[rfFieldAction]',
+  host: { class: 'rf-field__action' },
+})
+export class RfFieldAction {}
+
+/**
  * Moldura de um campo de formulário: rótulo, dica, erro, prefixo e sufixo em volta de um `<input>` ou `<select>`
  * nativo projetado e marcado com `rfFieldControl`. Não depende de `@angular/forms`: o controle segue sendo o do
  * navegador (a ligação com Signal Forms é da W4).

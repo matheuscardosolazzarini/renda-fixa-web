@@ -4,11 +4,17 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Params, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { parseReferenceDate } from '../../portfolio/reference-date';
+import { firstSegment } from '../../session/route-access';
+import { Session } from '../../session/session';
+import { RfButton } from '../../../shared/ui/rf-button/rf-button';
 import { RfNav, type NavItem } from '../../../shared/ui/rf-nav/rf-nav';
+import { AccountMenu } from '../account-menu/account-menu';
 import { isNotFound } from '../not-found-data';
 import { PublicNav } from '../public-nav/public-nav';
-import { startsOnPublicLayout, usesPublicLayout } from '../public-layout';
+import { publicLayoutOf, startsOnPublicLayout } from '../public-layout';
 import { RouteFocus } from '../route-focus';
+import { SessionDoor } from '../session-door';
+import { SessionGate } from '../session-gate/session-gate';
 
 /** Os quatro destinos principais, na ordem do canvas. */
 const NAV_ITEMS: readonly NavItem[] = [
@@ -24,32 +30,41 @@ const DATE_AWARE_LINKS: ReadonlySet<string> = new Set(['/inicio', '/investimento
 /**
  * Moldura do app: link para pular ao conteúdo, cabeçalho com a marca e a navegação, conteúdo e rodapé. A rota que declara
  * `PUBLIC_LAYOUT_DATA` (a Apresentação) troca as abas pelos links da página e "Abrir o Rende", e o rodapé ganha a frase de
- * recomendação.
+ * recomendação; a que declara `ACCOUNT_LAYOUT_DATA` (entrar e criar conta) fica com a marca e o link para a outra tela.
+ * Nas telas da conta, o conteúdo é o que a porta da sessão deixar (D-18).
  */
 @Component({
   selector: 'rf-shell',
-  imports: [PublicNav, RfNav, RouterLink, RouterOutlet],
+  imports: [AccountMenu, PublicNav, RfButton, RfNav, RouterLink, RouterOutlet, SessionGate],
   templateUrl: './shell.html',
-  styleUrl: './shell.scss',
+  styleUrls: ['./shell.scss', './shell-header.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {
+  protected readonly door = inject(SessionDoor);
+  private readonly session = inject(Session);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
+  /**
+   * A chave que recria o outlet é o próprio número. O `@for` recebe uma função, e não `track key`, porque recriar é o que
+   * se quer e o rastreio por identidade faz o Angular avisar no console (NG0956).
+   */
+  protected readonly outletTrack = (_: number, key: number): number => key;
   // Um objeto novo a cada navegação concluída: ir de `/` para `/` (a primeira) também recalcula o cabeçalho.
   private readonly navigation = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
       map(() => {
         const root = this.router.routerState.snapshot.root;
-        return { url: this.router.url, publicLayout: usesPublicLayout(root), notFound: isNotFound(root) };
+        return { url: this.router.url, layout: publicLayoutOf(root), notFound: isNotFound(root) };
       }),
     ),
-    // Antes da primeira navegação terminar a rota ainda não casou: a raiz já nasce com o cabeçalho certo (sem pulo).
+    // Antes da primeira navegação terminar a rota ainda não casou: o endereço vem do navegador, e o cabeçalho já nasce
+    // certo (sem pulo).
     {
       initialValue: {
-        url: this.router.url,
-        publicLayout: startsOnPublicLayout(this.router.config, this.router.parseUrl(this.location.path())),
+        url: this.location.path() || '/',
+        layout: startsOnPublicLayout(this.router.config, this.router.parseUrl(this.location.path())),
         notFound: false,
       },
     },
@@ -67,8 +82,23 @@ export class Shell {
     return date === null ? null : { data: date };
   });
 
-  /** A rota ativa pede o cabeçalho e o rodapé públicos (a Apresentação). Muda a cada navegação concluída. */
-  protected readonly publicLayout = computed(() => this.navigation().publicLayout);
+  /** O cabeçalho público que a rota ativa pede, ou `null`. Muda a cada navegação concluída. */
+  protected readonly layout = computed(() => this.navigation().layout);
+
+  /** A marca leva à Apresentação nas telas públicas e para quem está fora da conta. */
+  protected readonly toLanding = computed(() => this.layout() !== null || this.session.status() === 'signed-out');
+
+  /** No cabeçalho das telas de conta, o link para a outra, levando o endereço de volta. */
+  protected readonly otherEntry = computed(() => {
+    const url = this.router.parseUrl(this.currentUrl());
+    const voltar: unknown = url.queryParams['voltar'];
+    const signUp = firstSegment(url) === 'criar-conta';
+    return {
+      link: signUp ? '/entrar' : '/criar-conta',
+      label: signUp ? 'Entrar' : 'Criar conta',
+      queryParams: typeof voltar === 'string' ? { voltar } : null,
+    };
+  });
 
   /** A URL não casou com nenhuma página: nenhuma aba é a atual (QA-W5-B09). */
   protected readonly notFound = computed(() => this.navigation().notFound);

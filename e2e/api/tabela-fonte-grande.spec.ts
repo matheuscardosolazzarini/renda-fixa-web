@@ -1,8 +1,9 @@
-import { expect, test as baseTest } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { CDB_NAME, FIXED_DATE, SEVEN_DIGITS_NAME } from '../support/e2e-data';
-import { test } from '../support/fonte-do-navegador';
+import { apiTest as test } from '../support/fonte-do-navegador';
 import { findAsset } from '../support/navegacao';
 import { APP_URL } from '../support/servers';
+import { test as baseTest } from '../support/session';
 import { DEPOSITS_TABLE, expectIntact, measure } from '../support/tabela';
 
 // QA-W3-04 na tela de verdade, com os dados `E2E-` da API: a fonte do navegador em 200% (preferência real, 32 px) não

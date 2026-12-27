@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from '../support/session';
 import { getSummary, money } from '../support/api';
 import { FIXED_DATE } from '../support/e2e-data';
 import { APP_URL } from '../support/servers';

@@ -98,3 +98,50 @@ describe('writeErrorMessage', () => {
     expect(`${conflict} ${rateLimit} ${notFound}`).not.toContain('continua aqui');
   });
 });
+
+describe('writeErrorMessage: acesso (W8)', () => {
+  const access = new ApiError(401, 'leitura', false, [], true);
+
+  it.each([
+    [
+      'create-investment',
+      'Não conseguimos confirmar o seu acesso agora. Nada foi salvo: espere um pouco e tente de novo.',
+    ],
+    [
+      'edit-investment',
+      'Não conseguimos confirmar o seu acesso agora. Nada foi salvo: espere um pouco e tente de novo.',
+    ],
+    [
+      'create-deposit',
+      'Não conseguimos confirmar o seu acesso agora. Nada foi salvo: espere um pouco e tente de novo.',
+    ],
+    [
+      'delete-investment',
+      'Não conseguimos confirmar o seu acesso agora. O investimento não foi excluído: espere um pouco e tente de novo.',
+    ],
+    ['partial-deposit', 'Não conseguimos confirmar o seu acesso agora. Espere um pouco.'],
+  ] as const)('T-369 usa o texto da falha passageira em %s', (operation, expected) => {
+    // Arrange
+    const error = access;
+
+    // Act
+    const message = writeErrorMessage(error, operation);
+
+    // Assert
+    expect(message).toBe(expected);
+  });
+
+  it.each(['create-investment', 'edit-investment', 'delete-investment', 'create-deposit', 'partial-deposit'] as const)(
+    'T-369 mostra a mensagem da API no 503 em %s',
+    (operation) => {
+      // Arrange
+      const apiMessage = 'Não conseguimos confirmar o seu acesso agora. Espere um pouco e tente de novo.';
+
+      // Act
+      const message = writeErrorMessage(new ApiError(503, apiMessage), operation);
+
+      // Assert
+      expect(message).toBe(apiMessage);
+    },
+  );
+});

@@ -80,7 +80,7 @@ describe('PresentationPage', () => {
     ]);
   });
 
-  it('chama "Começar agora" de botão primário para /inicio, no alto e na chamada final', async () => {
+  it('chama "Começar agora" de botão primário para /criar-conta, no alto e na chamada final (T-391)', async () => {
     // Arrange / Act
     const root = await render();
 
@@ -90,9 +90,19 @@ describe('PresentationPage', () => {
     );
     expect(start).toHaveLength(2);
     for (const link of start) {
-      expect(link.getAttribute('href')).toBe('/inicio');
+      expect(link.getAttribute('href')).toBe('/criar-conta');
       expect(link.classList.contains('rf-button--primary')).toBe(true);
     }
+  });
+
+  it('cita a conta nos três passos de "Começar leva poucos minutos"', async () => {
+    // Arrange / Act
+    const root = await render();
+
+    // Assert
+    const steps = section(root, 'Começar leva poucos minutos').querySelectorAll('li');
+    expect(steps).toHaveLength(3);
+    expect(text(steps[0])).toContain('Você cria uma conta com e-mail e senha.');
   });
 
   it('mostra "Ver como funciona" como botão secundário que aponta para a seção', async () => {

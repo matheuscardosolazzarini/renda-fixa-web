@@ -1,5 +1,6 @@
-import { expect, test, type APIRequestContext, type APIResponse } from '@playwright/test';
+import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
 import { APP_URL } from '../support/servers';
+import { test } from '../support/csp';
 
 // Projeto `imagem` (W6): o que o Nginx da imagem entrega sozinho. Roda contra a stack do `docker-compose.yml`
 // (`npm run smoke`), com `RENDE_APP_URL`; não vale para o servidor estático dos outros testes.

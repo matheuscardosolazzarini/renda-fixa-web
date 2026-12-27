@@ -1,9 +1,11 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { computed, inject } from '@angular/core';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { patchState, signalStore, withComputed, withHooks, withMethods, withState } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { catchError, map, of, pipe, switchMap, tap } from 'rxjs';
 import { ApiError, toApiError } from '../http/api-error';
+import { Session } from '../session/session';
 import { buildInvestments, InvestmentSummary, PortfolioSummary, readPortfolioSummary } from './portfolio.models';
 
 const SUMMARY_URL = '/api/Portfolio/summary';
@@ -108,5 +110,15 @@ export const PortfolioStore = signalStore(
         load(store.referenceDate());
       },
     };
+  }),
+  // O store se inscreve na sessão, e não o contrário: assim ele fica fora do bundle inicial.
+  withHooks({
+    onInit(store) {
+      inject(Session)
+        .ended.pipe(takeUntilDestroyed())
+        .subscribe(() => {
+          patchState(store, initialState);
+        });
+    },
   }),
 );

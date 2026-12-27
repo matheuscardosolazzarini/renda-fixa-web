@@ -14,8 +14,7 @@
 
 // As medidas escondidas: spans na mesma fonte dos rótulos, que o componente mede (largura do valor mais largo, do mês, do
 // ano e do espaço mínimo entre rótulos). Ficam recortadas no host e nunca criam rolagem, e `visibility: hidden` já tira o
-// clique. A medida de folga (`data-probe="gap"`) leva `inline-size: var(--space-2)` no `style` do próprio elemento, para
-// não gastar uma regra do orçamento de estilo do componente.
+// clique. A medida de folga tem classe, e não o atributo `style`, que a Content-Security-Policy recusa.
 .rf-monthly-bars__probe {
   position: absolute;
   inset: 0;
@@ -30,6 +29,10 @@
   &::before {
     content: attr(data-text);
   }
+}
+
+.rf-monthly-bars__gap {
+  inline-size: var(--space-2);
 }
 
 // Texto de rótulo: mês e ano apagados (5,56:1 sobre o fundo); o valor em JetBrains Mono, tabular.
@@ -198,7 +201,7 @@ ol {
 
   // O ano começa na coluna do primeiro mês; com uma coluna só (`data-single`) fica sob a barra, não à esquerda do gráfico
   // estreito.
-  &--years:not([data-single]) .rf-monthly-bars__slot {
+  &--years:not([data-single]) li {
     text-align: start;
   }
 }
@@ -250,10 +253,11 @@ ol {
 // "Ver em tabela": o resumo é o único foco do gráfico; abre a tabela equivalente.
 .rf-monthly-bars__details {
   margin-block-start: var(--space-4);
+}
 
-  rf-table {
-    margin-block-start: var(--space-2);
-  }
+// A única tabela do componente fica dentro do "Ver em tabela". Sem o seletor do pai, pelo orçamento de estilo.
+rf-table {
+  margin-block-start: var(--space-2);
 }
 
 .rf-monthly-bars__summary {

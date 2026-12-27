@@ -1,16 +1,18 @@
-// Gera os tipos de novo (em memória) e compara com src/app/api/schema.ts. Uso: npm run api:types:check
-// Falha (exit 1) se o arquivo versionado diferir do que o snapshot gera. Comparação de conteúdo, sem git.
-import { readFile } from 'node:fs/promises';
-import { generateSchema, schemaPath } from './api-schema.mjs';
+// Gera os tipos de novo (em memória) e compara com os arquivos versionados em src/app/api. Uso: npm run api:types:check
+// Falha (exit 1) se algum diferir do que o snapshot dele gera.
+import { relative } from 'node:path';
+import { contracts, findStaleContracts } from './api-schema.mjs';
 
-const expected = await generateSchema();
-const current = (await readFile(schemaPath, 'utf8')).replace(/\r\n/g, '\n');
+const stale = await findStaleContracts(contracts);
+const name = (path) => relative(process.cwd(), path).replaceAll('\\', '/');
 
-if (current === expected) {
-  console.log('Tipos em dia: src/app/api/schema.ts corresponde ao snapshot openapi/renda-fixa-api.json.');
+if (stale.length === 0) {
+  console.log(`Tipos em dia: ${contracts.map(({ schemaPath }) => name(schemaPath)).join(' e ')}.`);
 } else {
   console.error('Os tipos estão desatualizados ou foram editados à mão.');
-  console.error('src/app/api/schema.ts não corresponde ao que o snapshot openapi/renda-fixa-api.json gera.');
+  for (const { snapshotPath, schemaPath } of stale) {
+    console.error(`${name(schemaPath)} não corresponde ao que o snapshot ${name(snapshotPath)} gera.`);
+  }
   console.error('Rode "npm run api:types" para regenerar e revise o diff antes de commitar.');
   process.exitCode = 1;
 }

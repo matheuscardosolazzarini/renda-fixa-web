@@ -1,4 +1,4 @@
-import { expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type ConsoleMessage, type Locator, type Page } from '@playwright/test';
 import { getAssets, type Asset } from './api';
 
 /** O investimento `E2E-` pelo nome, como a API o devolveu (com o `id` que a stack gerou). */
@@ -10,10 +10,20 @@ export async function findAsset(request: APIRequestContext, name: string): Promi
   return asset;
 }
 
-/** Um erro de console ou da página, para os testes que exigem console limpo. */
-export function collectConsoleProblems(page: Page): string[] {
+/** Só o 401 da retomada de quem está fora, que o app não evita: ele não lê o cookie (critérios da W8). */
+function isSignedOutRefusal(message: ConsoleMessage): boolean {
+  const { url } = message.location();
+  return message.text().includes('status of 401') && url !== '' && new URL(url).pathname === '/api/auth/refresh';
+}
+
+/**
+ * Um erro de console ou da página, para os testes que exigem console limpo. Com `startsSignedOut`, o teste abre uma tela
+ * sem sessão, e o 401 da retomada fica de fora.
+ */
+export function collectConsoleProblems(page: Page, { startsSignedOut = false } = {}): string[] {
   const problems: string[] = [];
   page.on('console', (message) => {
+    if (startsSignedOut && isSignedOutRefusal(message)) return;
     if (message.type() === 'error' || message.type() === 'warning') {
       problems.push(message.text());
     }

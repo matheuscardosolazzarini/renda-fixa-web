@@ -1,8 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { ACCOUNT_A, signInContext, test } from '../support/session';
 import { getSummary, money } from '../support/api';
 import { expectNoViolations } from '../support/axe';
 import { FIXED_DATE } from '../support/e2e-data';
 import { APP_URL } from '../support/servers';
+import { isAuthRequest } from '../support/sessao-simulada';
 
 // T-166: com a rede da API cortada, a Início mostra a mensagem de conexão e "Tentar de novo".
 //
@@ -22,8 +24,12 @@ for (const colorScheme of ['dark', 'light'] as const) {
     test.setTimeout(60_000);
     const { totalNetAmount } = await getSummary(request, FIXED_DATE);
     const context = await browser.newContext({ colorScheme, viewport: { width: 1280, height: 900 } });
+    await signInContext(context, ACCOUNT_A);
     const page = await context.newPage();
-    await page.route('**/api/**', (route) => route.abort('connectionrefused'));
+    // Só a API cai: a sessão é retomada pelo login, que continua no ar.
+    await page.route('**/api/**', (route) =>
+      isAuthRequest(route) ? route.fallback() : route.abort('connectionrefused'),
+    );
 
     try {
       // Act: o interceptor repete duas vezes antes de desistir (cerca de 2 s)

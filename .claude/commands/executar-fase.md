@@ -1,5 +1,5 @@
 ---
-description: Conduz uma fase do front (W1 a W7) do início ao fim, com spec revisada, testes antes do código, revisões e verificação independente.
+description: Conduz uma fase do front (W1 a W8) do início ao fim, com spec revisada, testes antes do código, revisões e verificação independente.
 argument-hint: W1
 ---
 
@@ -14,6 +14,7 @@ fase avança. Siga as etapas na ordem. Uma etapa com `PARE` só continua depois 
 |---|---|---|---|
 | `revisor-arquitetura` | Opus | decisões D-xx, fronteiras, dependências, escopo, testes | toda fase: na spec e depois da implementação |
 | `revisor-ux` | Opus | tela, design system, acessibilidade, apresentação dos valores | fases com tela ou componente (W2 em diante): na spec e depois da implementação |
+| `revisor-seguranca` | Opus | sessão, token, CSP, redirecionamento, dados de outra conta, proxy e Composes | fases que tocam login, sessão, Nginx, CSP ou Compose (W8 em diante): na spec e depois da implementação |
 | `implementador` | Sonnet (Haiku em passo mecânico) | testes primeiro, depois código, um passo por vez | cada passo e cada correção |
 | `verificador-de-fase` | Sonnet | lint, testes, cobertura, build, Storybook, ponta a ponta, critério a critério | fim da fase |
 | `qa-exploratorio` | Sonnet | uso do app no navegador como caixa-preta | fases com tela, depois da verificação |
@@ -21,7 +22,12 @@ fase avança. Siga as etapas na ordem. Uma etapa com `PARE` só continua depois 
 Passo mecânico é aquele sem decisão de desenho: configuração de ferramenta, rota que só carrega componente, tradução de
 enum. Nesses, chame o `implementador` com Haiku.
 
-A API fica em `../renda-fixa-api`. Os agentes leem a API para conferir o contrato e nunca a alteram (D-01).
+A API fica em `../renda-fixa-api` e o login em `../renda-fixa-auth`. Os agentes leem os dois para conferir o contrato e nunca os
+alteram (D-01).
+
+Os três repositórios têm agentes de nome igual. Se a descrição do `revisor-seguranca` disponível na sessão não disser "front em
+Angular (renda-fixa-web)", ou se ele não estiver disponível, chame um agente geral com Opus e mande-o seguir
+`.claude/agents/revisor-seguranca.md` deste repositório, só leitura.
 
 ## Etapa 0 — Pré-condições (se alguma falhar, PARE e explique)
 
@@ -30,8 +36,10 @@ A API fica em `../renda-fixa-api`. Os agentes leem a API para conferir o contrat
 2. A fase anterior está com todos os critérios marcados.
 3. A árvore está atualizada com o remoto (`git fetch`, `git status -sb`) e sem alterações fora de `docs/`, `.claude/` e `.gitignore`. Alterações nesses lugares são a preparação da fase e entram no commit dela.
 4. Linha de base (a partir da W1): lint, testes e build verdes. Anote a contagem de testes e o tamanho do bundle.
-5. A API do Compose sobe (`docker compose up -d` em `../renda-fixa-api`) e `GET /health` responde 200, quando a fase
-   usar a API.
+5. Quando a fase usa a API: o Docker responde, e a stack de teste deste repositório sobe e fica saudável (`e2e/compose.yml`,
+   pelos scripts do `package.json`). **Nunca** rode `docker compose` em `../renda-fixa-api` nem em `../renda-fixa-auth`, nem mexa nos
+   contêineres e volumes `fixedincome-*`, `renda-fixa-api_*` e `rende_*`: são do Matheus. Só as stacks de teste (`rende-e2e*`,
+   `rende-smoke` e, da W8 em diante, `rende-dev`) podem ser derrubadas com `down -v`.
 
 ## Etapa 1 — Spec de execução
 
@@ -43,7 +51,8 @@ motivo), Implementação em passos P1..Pn, Testes (cada CA-xx da fase ligado a u
 
 ## Etapa 2 — Revisão da spec
 
-`revisor-arquitetura` sempre; `revisor-ux` em fase com tela ou componente. Incorpore os achados `bloqueante` e
+`revisor-arquitetura` sempre; `revisor-ux` em fase com tela ou componente; `revisor-seguranca`, no modo Spec, nas fases da tabela
+acima. Rode-os em paralelo. Incorpore os achados `bloqueante` e
 `importante`; liste os que não incorporar, com o motivo.
 
 **PARE.** Mostre ao Matheus o resumo da spec, as dependências novas e os achados não incorporados. Só continue com a
@@ -60,7 +69,7 @@ e o console. Acrescente as capturas e o resultado à `docs/VALIDACAO-$ARGUMENTS.
 
 ## Etapa 4 — Revisões em paralelo
 
-`revisor-arquitetura` e, em fase com tela, `revisor-ux`. Achados `bloqueante` e `importante` voltam ao `implementador`.
+`revisor-arquitetura`; em fase com tela, `revisor-ux`; nas fases da tabela acima, `revisor-seguranca`, no modo Implementação. Achados `bloqueante` e `importante` voltam ao `implementador`.
 No máximo duas rodadas; se ainda houver bloqueante, PARE e reporte.
 
 ## Etapa 5 — Verificação independente

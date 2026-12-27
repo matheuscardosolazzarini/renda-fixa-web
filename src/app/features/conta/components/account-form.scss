@@ -1,0 +1,52 @@
+:host,
+.rf-account-form__form,
+.rf-account-form__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+// O `<fieldset>` só existe para desligar o formulário inteiro de uma vez.
+.rf-account-form__fields {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rf-account-form__email,
+.rf-account-form__send {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.rf-account-form__email > a {
+  justify-self: start;
+}
+
+.rf-account-form__submit {
+  inline-size: 100%;
+}
+
+p {
+  margin: 0;
+}
+
+// Sempre na página, para o leitor de tela anunciar quando o texto chega; vazio, não ocupa espaço.
+.rf-account-form__slow:not(:empty) {
+  margin-block-start: var(--space-3);
+}
+
+.rf-account-form__slow,
+.rf-account-form__note {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.rf-account-form__other > p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+}

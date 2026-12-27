@@ -1,7 +1,9 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
+import { test } from '../support/session';
 import { CDB_NAME } from '../support/e2e-data';
 import { findAsset } from '../support/navegacao';
 import { APP_URL } from '../support/servers';
+import { isAuthRequest } from '../support/sessao-simulada';
 
 // R2 contra a API de verdade: na troca de rota o foco vai ao <h1> da tela nova (WCAG 2.4.3 e 3.2.3). Os testes que não
 // dependem da API estão em `e2e/foco-na-troca-de-rota.spec.ts`.
@@ -50,6 +52,7 @@ test.describe('R2: o <h1> não depende da resposta da API (T-88)', () => {
     const held: Route[] = [];
     let released = false;
     await page.route('**/api/**', async (route) => {
+      if (isAuthRequest(route)) return route.fallback();
       if (released) {
         await route.continue();
         return;

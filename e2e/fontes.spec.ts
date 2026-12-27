@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './support/sessao-simulada';
 import { APP_URL, STORYBOOK_URL } from './support/servers';
 import { openStory, storyUrl } from './support/storybook';
 

@@ -1,0 +1,20 @@
+@if (door.gate() === 'unavailable') {
+<h1 class="rf-session-gate__title">Não deu para abrir agora</h1>
+<rf-notice tone="error">
+  @if (door.retrying()) {
+  <span>Só um momento…</span>
+  } @else {
+  <span>Não conseguimos conferir a sua entrada agora. Se você já tem conta, seus dados continuam salvos.</span>
+  }
+  <button rfNoticeAction rf-button variant="secondary" type="button" [loading]="door.retrying()" (click)="door.retry()">
+    Tentar de novo
+  </button>
+</rf-notice>
+} @else {
+<div class="rf-session-gate__waiting" role="status">
+  @if (door.slow()) {
+  <rf-skeleton shape="block" />
+  <p class="rf-session-gate__text">Só um momento…</p>
+  }
+</div>
+}

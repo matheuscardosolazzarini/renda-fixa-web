@@ -1,7 +1,9 @@
-import { expect, test } from '@playwright/test';
-import { getRates } from '../support/api';
+import { expect } from '@playwright/test';
+import { getRates, register } from '../support/api';
 import { FIXED_DATE } from '../support/e2e-data';
 import { APP_URL } from '../support/servers';
+import { ACCOUNT_A, ACCOUNT_B } from '../support/session';
+import { test } from '../support/csp';
 
 // Projeto `api-pronta` (P11): a stack (a do `e2e/compose.yml` ou, no smoke, a do `docker-compose.yml`, as duas com o
 // `e2e/compose.sgs.yml`) só serve para os testes depois que a API responde e terminou de importar o CDI e o IPCA do período
@@ -9,6 +11,9 @@ import { APP_URL } from '../support/servers';
 // diz o que faltou.
 
 const WAIT_MS = 60_000;
+
+// As contas só podem ser criadas depois que a stack responde.
+test.describe.configure({ mode: 'serial' });
 
 test('a API responde em /health pelo servidor do app e importou o CDI e o IPCA do período', async ({ request }) => {
   // Arrange
@@ -48,4 +53,10 @@ test('a API responde em /health pelo servidor do app e importou o CDI e o IPCA d
       { timeout: WAIT_MS, intervals: [1000, 2000, 5000], message: failure },
     )
     .toEqual({ cdiTemAData: true, cdiDesde2025: true, ipcaTemAgosto: true });
+});
+
+test('cria as contas A e B, que os testes seguintes usam para entrar (W8)', async ({ request }) => {
+  // Act e Assert: o 201 é conferido por `register`.
+  await register(request, ACCOUNT_A);
+  await register(request, ACCOUNT_B);
 });

@@ -1,25 +1,31 @@
 // Ponta a ponta contra a API (P11, D-13): recomeça a stack do `e2e/compose.yml` do zero, roda os projetos do Playwright
-// que precisam dela e derruba tudo no fim, com ou sem falha. O `e2e/compose.sgs.yml` vai junto: a API importa o CDI e o
+// que precisam dela e derruba tudo no fim, com ou sem falha. O app é o do `web` da stack, o Nginx do repositório com o
+// build de `dist/` (W8): rode `npm run build` antes. O `e2e/compose.sgs.yml` vai junto: a API importa o CDI e o
 // IPCA de um servidor falso do SGS, e não do Banco Central (L-06). Quem espera a importação é o projeto `api-pronta`.
 // Antes de derrubar a stack, imprime os pedidos que o servidor falso recebeu. Se algo falhar, grava os logs da stack em
 // `test-results/`.
 //
-// Uso: node scripts/e2e-api.mjs            (projetos `chromium-api`, `firefox` e `escritas`, com as dependências deles)
+// Uso: node scripts/e2e-api.mjs            (projetos `chromium-api`, `firefox`, `escritas` e os de conta, com as
+//                                            dependências deles)
 //      node scripts/e2e-api.mjs --rnf05    (projeto `rnf-05`, numa stack própria; fora do CI)
 //      Argumentos depois de `--` vão para o `playwright test` (ex.: `-- --grep T-160`).
 //
-// `RENDE_API_TAG` troca a versão da API (padrão: o SHA fixo do `e2e/compose.yml`, o do CI do PR). O job agendado usa
-// `RENDE_API_TAG=latest`. A imagem de migração nunca ganha a tag `latest`: nesse caso o script lê o SHA da `latest` (o
-// rótulo `org.opencontainers.image.revision`) e usa `<sha>-migrator`, a menos que `RENDE_API_MIGRATOR_TAG` já venha dada.
+// `RENDE_API_TAG` e `RENDE_AUTH_TAG` trocam a versão da API e a do login (padrão: os SHAs fixos do `e2e/compose.yml`, os do
+// CI do PR). O job agendado usa `latest` nas duas. A imagem de migração nunca ganha a tag `latest`: nesse caso o script lê
+// o SHA da `latest` (o rótulo `org.opencontainers.image.revision`), usa `<sha>-migrator` e baixa a `latest` de novo, a
+// menos que `RENDE_API_MIGRATOR_TAG` ou `RENDE_AUTH_MIGRATOR_TAG` já venha dada (`scripts/migrator-tags.mjs`).
 //
 // O `down -v` vale só para a stack destes arquivos (`e2e/compose.yml`, projeto `rende-e2e*`). Nunca aponte esse comando
 // para o Compose da renda-fixa-api: o volume `fixedincome-db-data` guarda os dados do Matheus. Só módulos nativos do Node.
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { printSgsRequests, saveComposeLogs } from './compose-logs.mjs';
+import { resolveMigratorTags } from './migrator-tags.mjs';
+import { appUrl, testStackEnv, waitForApiAndAuth } from './stacks.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const composeFiles = [join(root, 'e2e', 'compose.yml'), join(root, 'e2e', 'compose.sgs.yml')];
@@ -29,45 +35,34 @@ const extraArgs = separator === -1 ? [] : process.argv.slice(separator + 1);
 
 const logFile = join(root, 'test-results', 'e2e-api-compose.log');
 
-const API_IMAGE = 'ghcr.io/matheuscardosolazzarini/renda-fixa-api';
-const SHA_PATTERN = /^[0-9a-f]{40}$/;
-
-/**
- * Para uma `RENDE_API_TAG` que não é um SHA (a `latest`), descobre o SHA da imagem para achar a imagem de migração, que só
- * existe como `<sha>-migrator`. Sem `RENDE_API_TAG`, ou com um SHA, o compose já resolve sozinho.
- */
-function resolveMigratorTag(env) {
-  const tag = env.RENDE_API_TAG;
-  if (!tag || SHA_PATTERN.test(tag) || env.RENDE_API_MIGRATOR_TAG) {
-    return env.RENDE_API_MIGRATOR_TAG;
-  }
-  const inspect = spawnSync(
-    'docker',
-    [
-      'buildx',
-      'imagetools',
-      'inspect',
-      `${API_IMAGE}:${tag}`,
-      '--format',
-      '{{ index .Image.Config.Labels "org.opencontainers.image.revision" }}',
-    ],
-    { cwd: root, encoding: 'utf8' },
-  );
-  const sha = inspect.stdout?.trim() ?? '';
-  if (inspect.status !== 0 || !SHA_PATTERN.test(sha)) {
-    console.error(`Não consegui descobrir o SHA da imagem ${API_IMAGE}:${tag}.
-${inspect.stderr ?? ''}`);
-    process.exit(1);
-  }
-  console.log(`A imagem ${tag} da API é do commit ${sha}; a migração usa ${sha}-migrator.`);
-  return `${sha}-migrator`;
+if (!existsSync(join(root, 'dist', 'renda-fixa-web', 'browser', 'index.html'))) {
+  console.error('Falta o build em dist/: rode `npm run build` antes.');
+  process.exit(1);
 }
 
-const migratorTag = resolveMigratorTag(process.env);
-const composeEnv = migratorTag ? { ...process.env, RENDE_API_MIGRATOR_TAG: migratorTag } : process.env;
-
+let migrators;
+try {
+  migrators = resolveMigratorTags(process.env);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}
+for (const message of migrators.messages) {
+  console.log(message);
+}
 const projectName = rnf05 ? 'rende-e2e-rnf05' : 'rende-e2e';
-const projects = rnf05 ? ['rnf-05'] : ['chromium-api', 'firefox', 'escritas'];
+// Com `RENDE_APP_URL`, o Playwright usa o app do `web` da stack e não sobe servidor nenhum.
+const composeEnv = {
+  ...process.env,
+  ...migrators.variables,
+  ...testStackEnv(projectName),
+  RENDE_APP_URL: appUrl(projectName),
+  // O teste do login parado para e religa o contêiner `auth` desta stack, e de nenhuma outra.
+  RENDE_COMPOSE_PROJECT: projectName,
+};
+const projects = rnf05
+  ? ['rnf-05']
+  : ['chromium-api', 'firefox', 'escritas', 'conta', 'conta-firefox', 'conta-login-parado'];
 
 function compose(args, options = { stdio: 'inherit' }) {
   // Os caminhos relativos dos dois arquivos partem da raiz do repositório, e não da pasta do primeiro.
@@ -108,13 +103,18 @@ for (const signal of ['SIGINT', 'SIGTERM']) {
 try {
   console.log(`Recomeçando a stack ${projectName} do zero...`);
   mustCompose('down', '-v', '--remove-orphans');
+  if (migrators.pull.length > 0) {
+    mustCompose('pull', ...migrators.pull);
+  }
   mustCompose('up', '-d');
+  // O login começa a escutar depois da API, e o `api-pronta` só espera a API: sem isto, criar a primeira conta pode dar 502.
+  await waitForApiAndAuth(composeEnv.RENDE_APP_URL, 120_000);
 
   const playwrightCli = createRequire(import.meta.url).resolve('@playwright/test/cli');
   const run = spawnSync(
     process.execPath,
     [playwrightCli, 'test', ...projects.map((project) => `--project=${project}`), ...extraArgs],
-    { cwd: root, stdio: 'inherit' },
+    { cwd: root, env: composeEnv, stdio: 'inherit' },
   );
   if (run.status !== 0) {
     throw new Error('Os testes de ponta a ponta com a API falharam.');

@@ -42,6 +42,17 @@
         ← {{ current.name }}
       </a>
       <h1 #heading class="investment-edit-page__title">{{ title() }}</h1>
+      @if (recoveredNotice(); as notice) {
+      <rf-notice announce>
+        {{ notice }} @if (recoveredLink(); as link) {
+        <ng-container ngProjectAs="[rfNoticeAction]">
+          <a rfNoticeAction rf-button variant="link" [routerLink]="link.commands" target="_blank" rel="noopener">
+            {{ link.label }}
+          </a>
+        </ng-container>
+        }
+      </rf-notice>
+      }
     </div>
   </rf-investment-form>
   <section class="investment-edit-page__delete" aria-label="Excluir investimento">

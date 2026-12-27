@@ -41,6 +41,10 @@
   --border-width: 1px;
   --content-max: 1120px;
   --dialog-max-width: 34rem;
+  --notice-text-min: 16rem; // abaixo disto ao lado da ação, a ação do aviso desce
+  // O painel "Conta" do cabeçalho (W8), nunca maior que a tela.
+  --account-panel-width: min(20rem, calc(100vw - 2 * var(--space-8)));
+  --auth-column-max: 26rem; // a coluna de Entrar e Criar conta (W8)
   --dialog-max-height: calc(100dvh - 2 * var(--space-4));
   --page-min-height: 100dvh;
   --touch-min: 44px;

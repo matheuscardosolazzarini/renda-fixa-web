@@ -37,6 +37,18 @@ export const SEVEN_DIGITS_NAME = `${E2E_PREFIX}CDB sete dígitos`;
 export const J01_ASSET_NAME = `${E2E_PREFIX}J01 CDB 100% CDI`;
 export const FIREFOX_ASSET_NAME = `${E2E_PREFIX}Firefox LCA 95% CDI`;
 
+/** O investimento do J-01, como o formulário o cadastra. */
+export const J01_SEED: SeedAsset = {
+  name: J01_ASSET_NAME,
+  issuer: 'Banco E2E',
+  assetType: 'Cdb',
+  indexType: 'Cdi',
+  rate: 100,
+  issueDate: '2026-10-01',
+  maturityDate: '2030-10-01',
+  deposits: [{ investedAmount: 1000, applicationDate: W4_DEPOSIT_DATE }],
+};
+
 /**
  * O CDB tem dois depósitos: o antigo já está na última faixa de IR e o recente está no IOF em `FIXED_DATE` (29 dias),
  * o que faz a tela mostrar a linha e a dica do IOF. A LCI não tem Imposto de Renda. O Tesouro IPCA+ está antes do

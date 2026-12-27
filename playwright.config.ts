@@ -5,7 +5,8 @@ import { API_ORIGIN, APP_PORT, EXTERNAL_APP_URL, STORYBOOK_PORT } from './e2e/su
 // SGS), `api-vazia` roda enquanto o banco ainda está vazio, `j01` grava o primeiro investimento, `api-dados` cadastra os dados `E2E-`, e então
 // rodam as leituras no `chromium-api` e no `firefox`; por fim, `escritas` roda as gravações reais. Quem pede
 // `--project=chromium-api`, `--project=firefox` ou `--project=escritas` recebe a cadeia necessária; `--project=chromium`
-// não precisa da stack. Subir e derrubar a stack é do `npm run e2e:api` (scripts/e2e-api.mjs).
+// não precisa da stack. Desde a W8 vêm depois os de conta (`conta` e `conta-firefox`) e, por último e sozinho,
+// `conta-login-parado`, que para o contêiner do login. Subir e derrubar a stack é do `npm run e2e:api` (scripts/e2e-api.mjs).
 const WITHOUT_API_STACK = [
   '**/api/**',
   '**/api-pronta/**',
@@ -14,16 +15,24 @@ const WITHOUT_API_STACK = [
   '**/jornadas/**',
   '**/rnf-05/**',
   '**/escritas/**',
+  '**/conta/**',
+  '**/conta-login-parado/**',
   '**/imagem/**',
   '**/imagem-sem-api/**',
+  '**/imagem-limite/**',
 ];
+
+// Cada teste de conta entra de verdade, com o custo do hash da senha, e abre duas ou três abas ou contextos. Numa máquina
+// cheia, os 30 s do teste e os 5 s da asserção acabavam antes da resposta. Nenhum deles mede tempo.
+const ACCOUNT_TIMEOUTS = { timeout: 90_000, expect: { timeout: 15_000 } };
 
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   forbidOnly: Boolean(process.env['CI']),
   retries: 0,
-  reporter: [['list'], ['html', { open: 'never' }]],
+  // O primeiro tira senha, token e cookie dos erros antes de os outros os escreverem.
+  reporter: [['./scripts/redacting-reporter.mjs'], ['list'], ['html', { open: 'never' }]],
   use: {
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
@@ -101,6 +110,31 @@ export default defineConfig({
       dependencies: ['chromium-api', 'firefox'],
       fullyParallel: false,
     },
+    // Contas (W8): cada teste entra por conta própria e cria o que precisa além das contas A e B.
+    {
+      name: 'conta',
+      ...ACCOUNT_TIMEOUTS,
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: '**/conta/**/*.spec.ts',
+      dependencies: ['escritas'],
+    },
+    // O cookie `Secure` em `http` e o ciclo da conta (RNF-07) e a Content-Security-Policy (T-423) também no Firefox.
+    {
+      name: 'conta-firefox',
+      ...ACCOUNT_TIMEOUTS,
+      use: { ...devices['Desktop Firefox'] },
+      testMatch: ['**/conta/entrar-e-sair.spec.ts', '**/conta/csp.spec.ts'],
+      dependencies: ['escritas'],
+    },
+    // Para o contêiner do login da stack, e por isso roda sozinho, depois de todos.
+    {
+      name: 'conta-login-parado',
+      ...ACCOUNT_TIMEOUTS,
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: '**/conta-login-parado/**/*.spec.ts',
+      dependencies: ['conta', 'conta-firefox'],
+      fullyParallel: false,
+    },
     // Fora do CI: mede a Início com 50 depósitos, numa stack própria (`npm run e2e:rnf05`).
     {
       name: 'rnf-05',
@@ -113,6 +147,8 @@ export default defineConfig({
     // mesma imagem com a API parada.
     { name: 'imagem', use: { ...devices['Desktop Chrome'] }, testMatch: '**/imagem/**/*.spec.ts' },
     { name: 'imagem-sem-api', use: { ...devices['Desktop Chrome'] }, testMatch: '**/imagem-sem-api/**/*.spec.ts' },
+    // O limite de login pelo Nginx (W8, T-427). Só no smoke, por último, com o login recriado nos limites padrão.
+    { name: 'imagem-limite', use: { ...devices['Desktop Chrome'] }, testMatch: '**/imagem-limite/**/*.spec.ts' },
   ],
   webServer: EXTERNAL_APP_URL
     ? []
