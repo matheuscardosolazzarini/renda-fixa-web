@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, linkedSignal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  linkedSignal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationStart, Router, RouterLink } from '@angular/router';
 import { Session, SignOutOutcome } from '../../session/session';
@@ -35,6 +44,13 @@ export class AccountMenu {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly trigger = viewChild<unknown, ElementRef<HTMLElement>>('trigger', { read: ElementRef });
   private readonly notice = viewChild(RfNotice);
+
+  /** O primeiro caractere do e-mail, em maiúscula; número ou símbolo, como é. */
+  protected readonly initial = computed(() => {
+    // A desestruturação anda por code point: um caractere fora do plano básico não fica pela metade.
+    const [first = ''] = this.session.user()?.email ?? '';
+    return first.toUpperCase();
+  });
 
   // Fim da sessão ou troca de conta: nada do painel da anterior passa para a seguinte.
   protected readonly open = linkedSignal({ source: this.session.generation, computation: () => false });

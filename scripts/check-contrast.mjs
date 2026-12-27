@@ -18,7 +18,12 @@ const PAIRS = [
   { fg: 'accent-hover', on: ['bg', 'surface'], min: TEXT },
   { fg: 'positive', on: ['bg', 'surface'], min: TEXT },
   { fg: 'negative', on: ['bg', 'surface', 'danger-bg'], min: TEXT },
-  { fg: 'on-accent', on: ['accent', 'accent-hover'], min: TEXT },
+  {
+    fg: 'on-accent',
+    on: ['accent', 'accent-hover', 'negative'],
+    min: TEXT,
+    covers: { negative: '"Sair" (rf-button danger) com o fundo coral: hover, foco e pressionado' },
+  },
   {
     fg: 'border-field',
     on: ['bg', 'surface'],

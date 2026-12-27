@@ -5,6 +5,7 @@ import { APP_URL } from './support/servers';
 import { isAuthRequest, simulateSignedOut, test } from './support/sessao-simulada';
 
 // W8, P6: o cabeçalho e o painel "Conta" num navegador de verdade (T-395 e T-403) e dois acabamentos das telas de conta.
+// W9, P2: os limites com o botão novo e o lugar reservado para ele (T-438).
 
 const LONG_EMAIL = `${'um-nome-muito-comprido.'.repeat(5)}pessoa@um-dominio-tambem-comprido.example.com`;
 
@@ -48,19 +49,25 @@ async function openAbout(page: Page, width: number): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
-/** O que está focado, pelo nome que a pessoa vê. */
+/** O que está focado, pelo nome que a pessoa vê, sem o que é `aria-hidden` (a inicial e a seta do botão "Conta"). */
 async function focusedName(page: Page): Promise<string> {
-  return page.evaluate(() => (document.activeElement?.textContent ?? '').replace(/\s+/g, ' ').trim());
+  return page.evaluate(() => {
+    const copy = document.activeElement?.cloneNode(true) as Element | undefined;
+    copy?.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => {
+      hidden.remove();
+    });
+    return (copy?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  });
 }
 
 test.describe('cabeçalho com a conta (T-403)', () => {
   for (const [width, layout] of [
     [390, 'barra embaixo'],
     [700, 'abas na linha de baixo'],
-    // Os dois lados do limite (49em) e os 800 px do T-403: onde tudo cabe junto, as abas não descem.
-    [784, 'abas na linha de baixo'],
-    [785, 'uma linha só'],
-    [800, 'uma linha só'],
+    // Os 800 px do T-403 e os dois lados do limite (51em): com o botão novo, só a partir de 817 px tudo cabe junto.
+    [800, 'abas na linha de baixo'],
+    [816, 'abas na linha de baixo'],
+    [817, 'uma linha só'],
     [1280, 'uma linha só'],
   ] as const) {
     test(`em ${String(width)} px: ${layout}, "Conta" na linha da marca, sem rolagem de lado`, async ({ page }) => {
@@ -143,6 +150,46 @@ test.describe('cabeçalho com a conta (T-403)', () => {
       expect(sameRow(before.brand, await boxOf(signIn))).toBe(true);
       await expect(brand).toHaveAttribute('href', '/');
     });
+  }
+
+  for (const width of [390, 800, 1280] as const) {
+    for (const font of [100, 200] as const) {
+      test(`em ${String(width)} px com a fonte em ${String(font)}%, o botão "Conta" chega ao lugar reservado sem deslocar nada (T-438)`, async ({
+        page,
+        context,
+      }) => {
+        // Arrange: a renovação fica presa até o teste soltar, e então responde com a conta da sessão simulada.
+        let release = (): void => undefined;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        await context.route('**/api/auth/refresh', async (route) => {
+          await held;
+          await route.fallback();
+        });
+        await openAbout(page, width);
+        if (font === 200) await useBrowserFont200(page);
+        const { banner, brand, tabs, account } = header(page);
+        const slot = banner.locator('.rf-shell__account');
+        const boxes = async (): Promise<Box[]> => [
+          await boxOf(banner),
+          await boxOf(brand),
+          await boxOf(tabs),
+          await boxOf(slot),
+        ];
+        const before = await boxes();
+        await expect(banner.getByRole('button')).toHaveCount(0);
+
+        // Act
+        release();
+        await expect(account).toBeVisible();
+
+        // Assert: nada mudou de lugar, e o botão tem o tamanho exato do lugar.
+        expect(await boxes()).toEqual(before);
+        const button = await boxOf(account);
+        const reserved = before[3];
+        expect(button.width, 'a largura reservada').toBeCloseTo(reserved.width, 0);
+        expect(button.height, 'a altura reservada').toBeCloseTo(reserved.height, 0);
+      });
+    }
   }
 });
 

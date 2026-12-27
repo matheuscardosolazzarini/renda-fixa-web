@@ -18,18 +18,25 @@ e da navegação.
 - **Secundário:** ação de apoio. Mesmo afundar, com pulso gelo.
 - **Link:** ação que leva a outro lugar. Sem pulso. Solto, mantém a altura de toque de 44px; dentro de uma frase, use
   \`inline\` (exceção de alvo em linha do WCAG 2.5.8).
+- **Perigo (\`danger\`):** sair da conta. Texto coral e borda discreta. No hover (só com ponteiro que paira), no foco pelo
+  teclado e ao pressionar, o fundo coral atravessa da esquerda para a direita e o texto fica escuro. Afunda e solta o pulso
+  do primário. Alinhamento e largura são de quem usa.
 - **Carregando (\`loading\`):** mantém o rótulo, acrescenta "Carregando" só para leitor de tela e continua focável
   (\`aria-disabled\`, não \`disabled\`). O clique é barrado na fase de captura, então o \`(click)\` do consumidor, o envio
   do formulário e o \`routerLink\` não rodam.
 - **Desabilitado:** \`disabled\` nativo no \`<button>\`; sai da ordem do Tab.
 
-Com \`prefers-reduced-motion: reduce\`, nenhum movimento roda (nem o afundar nem o pulso).
+O hover de todas as variantes só existe onde o ponteiro paira: no toque nada fica preso. Em carregamento, a variante de
+perigo volta às cores de repouso, mesmo com o foco ou o mouse em cima.
+
+Com \`prefers-reduced-motion: reduce\`, nenhum movimento roda (nem o afundar, nem o pulso, nem o fundo que atravessa: a
+cor troca na hora).
 
 ## Teclado
 
 | Tecla | O que faz |
 |---|---|
-| Tab / Shift + Tab | Entra e sai do botão, na ordem da página. O anel de foco tem 2px e, no primário, 3px de afastamento. |
+| Tab / Shift + Tab | Entra e sai do botão, na ordem da página. O anel de foco tem 2px e, no primário e no perigo, 3px de afastamento. |
 | Enter | Ativa o botão e o link. |
 | Espaço | Ativa o botão (o link nativo não responde a Espaço). |
 
@@ -46,9 +53,12 @@ const meta: Meta<ButtonArgs> = {
   argTypes: {
     variant: {
       control: 'inline-radio',
-      options: ['primary', 'secondary', 'link'],
+      options: ['primary', 'secondary', 'link', 'danger'],
       description: 'Aparência do botão.',
-      table: { type: { summary: "'primary' | 'secondary' | 'link'" }, defaultValue: { summary: 'primary' } },
+      table: {
+        type: { summary: "'primary' | 'secondary' | 'link' | 'danger'" },
+        defaultValue: { summary: 'primary' },
+      },
     },
     loading: {
       control: 'boolean',
@@ -77,12 +87,14 @@ export const Secundario: Story = { name: 'Secundário', args: { variant: 'second
 
 export const Link: Story = { args: { variant: 'link', label: 'Como calculamos' } };
 
+export const Perigo: Story = { args: { variant: 'danger', label: 'Sair' } };
+
 export const Foco: Story = {
   parameters: {
     docs: {
       description: {
         story:
-          'Anel de foco de 2px em `--color-focus`, com 3px de afastamento no primário, que já é gelo. A história foca o botão por script, como o Tab faria. Na página de documentação o foco não fica: abra a história isolada, ou use Tab, para ver o anel.',
+          'Anel de foco de 2px em `--color-focus`, com 3px de afastamento no primário, que já é gelo, e no perigo, que fica coral. A história foca o botão por script, como o Tab faria. Na página de documentação o foco não fica: abra a história isolada, ou use Tab, para ver o anel.',
       },
     },
   },
@@ -105,6 +117,19 @@ export const Pressionado: Story = {
 };
 
 export const Carregando: Story = { args: { loading: true, label: 'Salvando' } };
+
+export const PerigoCarregando: Story = {
+  name: 'Perigo carregando',
+  args: { variant: 'danger', loading: true, label: 'Sair' },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Saindo: cores de repouso, sem o fundo coral, com o anel antes do texto. O hover e o foco não mudam as cores.',
+      },
+    },
+  },
+};
 
 export const Desabilitado: Story = { args: { disabled: true } };
 

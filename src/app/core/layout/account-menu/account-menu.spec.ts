@@ -40,14 +40,16 @@ describe('AccountMenu', () => {
     };
 
     const button = (name: string): HTMLButtonElement | undefined =>
-      Array.from(root.querySelectorAll('button')).find((item) => text(item).replace('Carregando', '').trim() === name);
+      Array.from(root.querySelectorAll('button')).find(
+        (item) => spokenText(item).replace('Carregando', '').trim() === name,
+      );
     const trigger = (): HTMLButtonElement => button('Conta') as HTMLButtonElement;
     const signOutButton = (): HTMLButtonElement | undefined => button('Sair');
     const expanded = (): string | null | undefined => trigger().getAttribute('aria-expanded');
     const alert = (): HTMLElement | null => root.querySelector('[role="alert"]');
 
-    const enter = async (): Promise<void> => {
-      await harness.enter();
+    const enter = async (user = USER_A): Promise<void> => {
+      await harness.enter(user);
       await settle();
     };
 
@@ -93,6 +95,15 @@ describe('AccountMenu', () => {
   const text = (element: Element | null | undefined): string =>
     (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
+  /** O texto sem o que é `aria-hidden` (a inicial e os ícones dos botões): o que dá o nome acessível. */
+  const spokenText = (element: Element): string => {
+    const copy = element.cloneNode(true) as Element;
+    copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => {
+      hidden.remove();
+    });
+    return text(copy);
+  };
+
   describe('o que aparece no cabeçalho', () => {
     it('enquanto não se sabe, nada: nem botão, nem link, nem texto', async () => {
       // Arrange / Act
@@ -135,6 +146,75 @@ describe('AccountMenu', () => {
       // Assert
       expect(expanded()).toBe('false');
       expect(root.textContent).not.toContain(USER_A.email);
+    });
+  });
+
+  describe('o botão "Conta" (T-435)', () => {
+    it.each([
+      ['letra', 'pessoa@example.com', 'P'],
+      ['número', '7dias@example.com', '7'],
+      ['símbolo', '_reserva@example.com', '_'],
+      ['letra fora do plano básico, inteira', '\u{10428}lfa@example.com', '\u{10400}'],
+    ])('mostra a inicial do e-mail em maiúscula (%s), com o nome "Conta" (T-435)', async (_kind, email, initial) => {
+      // Arrange
+      const { enter, trigger } = setUp();
+
+      // Act
+      await enter({ ...USER_A, email });
+
+      // Assert
+      const hidden = Array.from(trigger().querySelectorAll('[aria-hidden="true"]'));
+      expect(hidden.map((element) => element.tagName.toLowerCase())).toEqual(['span', 'svg']);
+      expect(text(hidden[0])).toBe(initial);
+      expect(hidden[1].getAttribute('focusable')).toBe('false');
+      expect(spokenText(trigger())).toBe('Conta');
+      expect(trigger().hasAttribute('aria-label')).toBe(false);
+    });
+  });
+
+  describe('o que o painel mostra', () => {
+    const LONG_EMAIL = `${'um-nome-muito-comprido.'.repeat(5)}pessoa@um-dominio-tambem-comprido.example.com`;
+
+    const blocks = (panel: Element | null): string[] =>
+      Array.from(panel?.querySelectorAll('p, [role="alert"], button') ?? []).map(spokenText);
+
+    it('o rótulo, o e-mail inteiro e "Sair", nesta ordem, e nada do e-mail fechado (T-436)', async () => {
+      // Arrange
+      const { root, enter, openPanel, signOutButton } = setUp();
+      await enter({ ...USER_A, email: LONG_EMAIL });
+      const closed = root.textContent;
+
+      // Act
+      await openPanel();
+
+      // Assert
+      expect(closed).not.toContain(LONG_EMAIL);
+      expect(blocks(root.querySelector('#rf-account-panel'))).toEqual(['Você entrou como', LONG_EMAIL, 'Sair']);
+      expect(signOutButton()?.classList).toContain('rf-button--danger');
+      const icon = signOutButton()?.querySelector('svg');
+      expect(icon?.getAttribute('aria-hidden')).toBe('true');
+      expect(icon?.getAttribute('focusable')).toBe('false');
+    });
+
+    it('com erro na saída, o aviso fica antes de "Sair" e recebe o foco (T-437)', async () => {
+      // Arrange
+      const { root, enter, openPanel, signOut, expectRequest, fail, settle, alert } = setUp();
+      await enter();
+      await openPanel();
+      await signOut();
+
+      // Act
+      fail(await expectRequest(LOGOUT_URL), 500);
+      await settle();
+
+      // Assert
+      expect(blocks(root.querySelector('#rf-account-panel'))).toEqual([
+        'Você entrou como',
+        USER_A.email,
+        UNCONFIRMED,
+        'Sair',
+      ]);
+      expect(document.activeElement).toBe(alert());
     });
   });
 

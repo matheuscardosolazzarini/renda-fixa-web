@@ -55,7 +55,13 @@
   margin-inline-end: auto;
 }
 
-// O lugar fica reservado, na largura do botão "Conta", antes de se saber o que vai nele: nada pula (DESIGN.md, 8).
+// Se a conta vai sozinha para outra linha (fonte grande), continua à direita, em qualquer largura: o painel abre para a
+// esquerda dela e não sai da tela. Numa linha só, a margem da marca já leva as abas e a conta para a direita.
+.rf-shell__header-inner:has(> .rf-shell__account) {
+  justify-content: flex-end;
+}
+
+// O lugar fica reservado, no tamanho do botão "Conta", antes de se saber o que vai nele: nada pula (DESIGN.md, 8).
 .rf-shell__account {
   display: grid;
   place-items: center end;
@@ -66,11 +72,24 @@
     grid-area: 1 / 1;
   }
 
+  // O texto do botão mais o que o cerca no account-menu.scss: bordas, recuos, o círculo, a seta e os vãos (`--space-2`).
+  // A altura é a do círculo com o recuo e a borda, quando passa da de toque (fonte grande).
   &::before {
     content: 'Conta';
     visibility: hidden;
-    padding-inline: calc(var(--space-6) + var(--border-width));
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: max(
+      var(--touch-min),
+      calc(var(--account-initial-size) + 2 * (var(--space-1) + var(--border-width)))
+    );
+    padding-inline: calc(var(--border-width) + var(--space-2) + var(--account-initial-size) + var(--space-2))
+      calc(var(--space-2) + var(--account-icon-size) + var(--space-3) + var(--border-width));
+    font-family: var(--font-family-body);
+    font-size: var(--font-size-body);
     font-weight: var(--font-weight-semibold);
+    line-height: var(--line-height-body);
   }
 }
 
@@ -84,12 +103,6 @@
   .rf-shell__header-inner > rf-nav {
     order: 1;
     flex-basis: 100%;
-  }
-
-  // Se "Conta" desce para uma linha própria (fonte grande em janela estreita), continua à direita: o painel abre para a
-  // esquerda dela e não sai da tela. Numa linha só, a margem poria as abas no meio.
-  .rf-shell__account {
-    margin-inline-start: auto;
   }
 }
 

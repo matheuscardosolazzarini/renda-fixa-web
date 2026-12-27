@@ -44,6 +44,8 @@
   --notice-text-min: 16rem; // abaixo disto ao lado da ação, a ação do aviso desce
   // O painel "Conta" do cabeçalho (W8), nunca maior que a tela.
   --account-panel-width: min(20rem, calc(100vw - 2 * var(--space-8)));
+  --account-initial-size: 1.75rem; // o círculo da inicial no botão "Conta" (W9): em rem, cresce com a fonte
+  --account-icon-size: 1rem; // a seta do botão "Conta" e o ícone de "Sair" (W9)
   --auth-column-max: 26rem; // a coluna de Entrar e Criar conta (W8)
   --dialog-max-height: calc(100dvh - 2 * var(--space-4));
   --page-min-height: 100dvh;
@@ -85,6 +87,7 @@
   --motion-rise: 12px;
   --delay-step: 60ms;
   --motion-press-scale: 0.97; // afunda 3% ao pressionar
+  --motion-open-scale: 0.96; // de onde um painel cresce ao abrir
 
   // Medidas de componente que não cabem na escala de espaço
   --focus-ring-width: 2px;
