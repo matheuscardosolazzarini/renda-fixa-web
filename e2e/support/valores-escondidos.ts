@@ -84,13 +84,19 @@ export async function outlineOf(page: Page): Promise<Outline> {
   };
 }
 
+/**
+ * Os identificadores sorteados ou gerados que o HTML leva: o nonce da CSP, os GUIDs e o número do estilo de cada componente
+ * do Angular. Um valor redondo, como 6677, pode coincidir com um pedaço deles sem estar na página.
+ */
+const GENERATED_IDS = /\b(?:[0-9a-f]{32}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}|ng-c\d+)\b/g;
+
 /** O documento, a árvore de acessibilidade e o título não têm "R$" nem nenhum dos valores. */
 export async function expectNoAmounts(page: Page, amounts: readonly string[], where: string): Promise<void> {
   expect(amounts.length, `a API mandou valores em ${where}`).toBeGreaterThan(0);
   const html = await page.evaluate(() => [document.title, document.documentElement.outerHTML].join('\n'));
   const tree = await page.locator('body').ariaSnapshot();
   // O número à mostra pode estar partido por um `<wbr>`.
-  const content = `${html}\n${tree}`.replace(/<wbr[^>]*>/g, '');
+  const content = `${html}\n${tree}`.replace(/<wbr[^>]*>/g, '').replace(GENERATED_IDS, '');
   expect(
     ['R$', ...amounts].filter((amount) => content.includes(amount)),
     `valor em ${where}`,

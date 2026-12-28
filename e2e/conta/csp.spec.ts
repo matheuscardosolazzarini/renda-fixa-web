@@ -52,9 +52,10 @@ test.describe('com o movimento ligado, que usa as transições de tela', () => {
     test.setTimeout(90_000);
 
     // Act e Assert: cada endereço, inclusive o protegido, que leva à entrada
-    await visitAll(page, [...PUBLIC_PATHS, '/entrar', '/criar-conta', '/inicio'], cspViolations);
+    await visitAll(page, [...PUBLIC_PATHS, '/inicio'], cspViolations);
+    // Os formulários são preenchidos na mesma abertura que os confere: abrir de novo só gastava o prazo do teste.
     for (const path of ['/entrar', '/criar-conta']) {
-      await page.goto(`${APP_URL}${path}`);
+      await visitAll(page, [path], cspViolations);
       await page.getByLabel('E-mail').fill('pessoa@example.com');
       await page.getByRole('button', { name: /^(Entrar|Criar conta)$/ }).click();
       await expect(page.getByText('Digite a sua senha.')).toBeVisible();

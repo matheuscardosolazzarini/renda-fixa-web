@@ -5,6 +5,7 @@ import { expectNoViolations } from './support/axe';
 import { overflow, useBrowserFont200 } from './support/fonte';
 import { APP_URL } from './support/servers';
 import { settle } from './support/storybook';
+import { screenTransitionEnded } from './support/transicao';
 
 // A Apresentação (`/`) não chama a API: estes testes não precisam da stack. As seções, o cabeçalho próprio, as âncoras
 // locais e o movimento por rolagem vêm da W5 (P8, decisão 5 da spec).
@@ -286,6 +287,7 @@ test.describe('Apresentação: movimento (T-302, CA-26)', () => {
     }) => {
       // Arrange
       await openPresentation(page);
+      await screenTransitionEnded(page);
       const section = page.locator('section#duvidas > .rf-presentation__inner');
       const opacity = (): Promise<number> => section.evaluate((element) => Number(getComputedStyle(element).opacity));
 
