@@ -3,12 +3,13 @@ import { RfButton } from '../../../shared/ui/rf-button/rf-button';
 import { RfNotice } from '../../../shared/ui/rf-notice/rf-notice';
 import { RfSkeleton } from '../../../shared/ui/rf-skeleton/rf-skeleton';
 import { RouteFocus } from '../route-focus';
+import { SavedNotice } from '../saved-notice/saved-notice';
 import { SessionDoor } from '../session-door';
 
 /** O que aparece no lugar da página enquanto a sessão é conferida, e quando não deu para conferir. */
 @Component({
   selector: 'rf-session-gate',
-  imports: [RfButton, RfNotice, RfSkeleton],
+  imports: [RfButton, RfNotice, RfSkeleton, SavedNotice],
   templateUrl: './session-gate.html',
   styleUrl: './session-gate.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

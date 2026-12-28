@@ -12,16 +12,17 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { readInvestmentAsset } from '../../../core/assets/asset.models';
 import { ApiError, toApiError } from '../../../core/http/api-error';
 import { formFieldsForError } from '../../../core/http/form-fields';
 import { writeErrorMessage } from '../../../core/http/write-error-message';
+import { AfterWrite } from '../../../core/layout/after-write';
+import { SavedNotice } from '../../../core/layout/saved-notice/saved-notice';
 import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
 import { type FormContent, InterruptedForm, type RecoveredForm } from '../../../core/session/interrupted-form';
 import { recoveredLink, recoveredNotice } from '../../../core/session/interrupted-texts';
-import { Session } from '../../../core/session/session';
 import { formatDecimalInput } from '../../../shared/format/decimal-input';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
 import { RfConfirm } from '../../../shared/ui/rf-confirm-dialog/rf-confirm-dialog';
@@ -38,19 +39,18 @@ const EDIT_FIELDS: readonly EditField[] = ['name', 'issuer', 'rate', 'issueDate'
 
 @Component({
   selector: 'rf-investment-edit-page',
-  imports: [InvestmentForm, RfButton, RfNotice, RfSkeleton, RouterLink],
-  providers: [InvestmentWriter],
+  imports: [InvestmentForm, RfButton, RfNotice, RfSkeleton, RouterLink, SavedNotice],
+  providers: [AfterWrite, InvestmentWriter],
   templateUrl: './investment-edit-page.html',
   styleUrl: './investment-edit-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InvestmentEditPage implements OnInit {
   private readonly document = inject(DOCUMENT);
-  private readonly router = inject(Router);
+  protected readonly afterWrite = inject(AfterWrite);
   private readonly writer = inject(InvestmentWriter);
   private readonly confirm = inject(RfConfirm);
   private readonly portfolio = inject(PortfolioStore);
-  private readonly session = inject(Session);
   private readonly form = viewChild(InvestmentForm);
   private readonly errorNotice = viewChild<RfNotice>('errorNotice');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
@@ -180,9 +180,9 @@ export class InvestmentEditPage implements OnInit {
     if (this.saving() || this.deleting()) return;
     this.sent.set(true);
     this.saving.set(true);
+    const id = this.id();
     try {
-      const id = this.id();
-      const result = await this.openForm.send('edit-investment', 'PUT', `/api/Assets/${encodeURIComponent(id)}`, () =>
+      await this.openForm.send('edit-investment', 'PUT', `/api/Assets/${encodeURIComponent(id)}`, () =>
         firstValueFrom(
           this.writer.update(id, {
             name: submission.name,
@@ -193,12 +193,8 @@ export class InvestmentEditPage implements OnInit {
           }),
         ),
       );
-      this.openForm.saved(`/investimentos/${encodeURIComponent(id)}`);
-      this.reloadPortfolio();
-      await this.router.navigate(['/investimentos', result.id ?? this.id()], {
-        state: { confirmation: 'Alterações salvas.', accountId: this.session.user()?.id },
-      });
     } catch (error: unknown) {
+      this.saving.set(false);
       const apiError = toApiError(error);
       const loadedAsset = this.value();
       const fields =
@@ -209,9 +205,16 @@ export class InvestmentEditPage implements OnInit {
         this.errorStatus.set(apiError.status);
         this.errorMessage.set(writeErrorMessage(apiError, 'edit-investment'));
       }
-    } finally {
-      this.saving.set(false);
+      return;
     }
+    // Gravado: `saving` fica ligado, e nada mais é enviado daqui.
+    this.openForm.saved(`/investimentos/${encodeURIComponent(id)}`);
+    this.reloadPortfolio();
+    await this.afterWrite.open({
+      kind: 'investment',
+      commands: ['/investimentos', id],
+      confirmation: 'Alterações salvas.',
+    });
   }
 
   protected async remove(): Promise<void> {
@@ -233,18 +236,21 @@ export class InvestmentEditPage implements OnInit {
     this.deleteErrorMessage.set(null);
     try {
       await firstValueFrom(this.writer.remove(this.id()));
-      this.openForm.saved('/investimentos');
-      this.reloadPortfolio();
-      await this.router.navigate(['/investimentos'], {
-        state: { confirmation: `O investimento ${name} foi excluído.`, accountId: this.session.user()?.id },
-      });
     } catch (error: unknown) {
+      this.deleting.set(false);
       const apiError = toApiError(error);
       this.deleteErrorStatus.set(apiError.status);
       this.deleteErrorMessage.set(writeErrorMessage(apiError, 'delete-investment'));
-    } finally {
-      this.deleting.set(false);
+      return;
     }
+    // Excluído: `deleting` fica ligado, e nada mais é enviado daqui.
+    this.openForm.saved('/investimentos');
+    this.reloadPortfolio();
+    await this.afterWrite.open({
+      kind: 'deletion',
+      commands: ['/investimentos'],
+      confirmation: `O investimento ${name} foi excluído.`,
+    });
   }
 
   protected retry(): void {

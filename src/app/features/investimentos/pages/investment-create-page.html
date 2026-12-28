@@ -1,5 +1,7 @@
 <div class="investment-create-page">
-  @if (partialFailure()) {
+  @if (afterWrite.unopened(); as saved) {
+  <rf-saved-notice [saved]="saved" />
+  } @else if (partialFailure()) {
   <header class="investment-create-page__header">
     <h1 #heading class="investment-create-page__title">Investimento salvo</h1>
   </header>

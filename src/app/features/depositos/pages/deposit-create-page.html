@@ -1,4 +1,7 @@
 <div class="deposit-create-page">
+  @if (afterWrite.unopened(); as saved) {
+  <rf-saved-notice [saved]="saved" />
+  } @else {
   <div class="deposit-create-page__layout" [attr.aria-busy]="loading() ? 'true' : 'false'">
     <section class="deposit-create-page__content">
       <a rf-button variant="link" class="deposit-create-page__back" [routerLink]="returnLink()">{{ returnLabel() }}</a>
@@ -120,4 +123,5 @@
     </aside>
     }
   </div>
+  }
 </div>

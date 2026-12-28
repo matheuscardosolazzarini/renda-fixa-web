@@ -79,6 +79,10 @@ Revisto em 27/12/2026 (W9): `core/preferences` guarda a preferência "Esconder v
 valores, usada por três features. `shared` não importa `core`, então os componentes leem a escolha por um token de injeção,
 `AMOUNTS_HIDDEN`, em `shared/format`; `provideHiddenAmounts()` liga o token ao serviço, e o `app.config.ts` só o chama.
 
+Revisto em 27/12/2026 (correção da escrita gravada, `SPEC-CORRECAO-ESCRITA-GRAVADA.md`): o caminho de uma escrita gravada até a tela
+seguinte é um só, em `core/layout/after-write.ts`, usado por `features/investimentos` e `features/depositos`. A carga por inteiro saiu da
+porta da sessão para `core/layout/whole-load.ts`, que os dois usam, e o aviso é o `core/layout/saved-notice`.
+
 Em `shared`: os parsers do campo de dinheiro e da taxa (`parseMoney`, `parseDecimal` e `formatDecimalInput`, em
 `shared/format/decimal-input.ts`, funções puras que nunca passam por `number`) e os componentes `rf-confirm-dialog`
 (diálogo de confirmação sobre o `Dialog` do CDK) e `rf-checkbox`, em `shared/ui`. Os serviços de escrita de cada
@@ -436,6 +440,9 @@ O `renda-fixa-auth` devolve um token de acesso de 15 minutos no corpo e um token
 - **Uma recarga, e só uma.** Se a navegação feita pela própria sessão (sair, entrar, trocar de conta) não acha o pedaço da
   tela, porque a imagem do front mudou no ar, o endereço é carregado por inteiro, com uma marca no `history.state` sem dado
   de conta. Falhando de novo, a tela para em "Não deu para abrir agora".
+  Desde 27/12/2026, a tela que gravou usa a mesma carga quando a seguinte não abre (UI-21). Nesse caso vão também, no `history.state`, a
+  confirmação e o id da conta, como já iam na navegação comum, e o tipo do que foi gravado, um de três valores fixos. O aviso só aparece para
+  essa conta, e o tipo sai do histórico quando a tela abre. Antes de recarregar, o app confere com um `HEAD` se o servidor entrega a página.
 
 - **O app não grava nada em `localStorage`, `sessionStorage` nem `IndexedDB`,** com uma exceção (W9, 27/12/2026): a preferência "Esconder valores", numa chave do `localStorage`
   (`rende-esconder-valores`) com um valor fixo, sem dado da conta nem da carteira. Só um arquivo pode usar o `localStorage`

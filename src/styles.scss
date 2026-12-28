@@ -20,6 +20,7 @@
 // A porta das telas da conta (D-18). Os filhos do <main> são de vários componentes, então a regra é global.
 // Página que voltou do histórico: a conta fica fora de vista até a sessão ser conferida.
 .rf-veiled main[data-rf-account] > :not(rf-session-gate),
+.rf-veiled main[data-rf-account] rf-saved-notice,
 .rf-veiled .cdk-overlay-container {
   visibility: hidden;
   opacity: 0;

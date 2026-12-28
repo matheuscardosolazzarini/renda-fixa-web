@@ -229,6 +229,9 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
   investimento continua na lista.
 - **CA-12.** Dado o indexador escolhido, então o rótulo da taxa muda: "% ao ano", "% do CDI" ou "inflação + % ao ano".
 - **CA-13.** Dado um filtro escolhido, então a lista mostra só os investimentos daquele tipo, sem nova chamada à API.
+- **CA-54.** Dado um cadastro, uma edição, uma exclusão ou um depósito que a API gravou, quando a tela seguinte não abre, então o endereço
+  dela é carregado por inteiro, uma vez, com a confirmação de sempre. Se nem assim abrir, a tela diz o que foi gravado e traz o link do
+  destino, sem formulário. Em nenhum caso aparece erro de escrita nem sai um segundo envio (UI-21, 27/12/2026).
 
 ### Detalhe
 
@@ -357,6 +360,7 @@ Cada critério vira pelo menos um teste. Formato: dado, quando, então.
 | UI-18 | Erro de login não diz se o e-mail existe: aparece no topo, com a mensagem do serviço, sem marcar campo. No cadastro, o serviço diz que o e-mail já tem conta, risco aceito por ele (W8). |
 | UI-19 | Todo valor em reais da carteira passa por `rf-money`, `rf-amount` ou `rf-composition-bar`. Com "Esconder valores" ligado, ele não existe no DOM, e o leitor de tela ouve "valor escondido" (W9). |
 | UI-20 | Em `localStorage`, `sessionStorage` e `IndexedDB`, o app só grava a preferência "Esconder valores": uma chave com valor fixo, sem dado da conta nem da carteira (W9). |
+| UI-21 | Depois de a API confirmar uma escrita, nada mais é erro de escrita, e a tela não a envia de novo. Se a tela seguinte não abre, o app carrega o endereço dela por inteiro, uma vez. Sem resposta do servidor, ou se ela também não abrir no documento novo, aparece "Gravou, mas a tela seguinte não abriu" (`DESIGN.md`, seção 8), só para a conta que gravou. A entrada do formulário no histórico passa a ser a do destino: nem F5 nem "Voltar" o reabrem. Quem já saiu da tela durante o envio continua onde está (27/12/2026). |
 
 ## Contrato consumido
 

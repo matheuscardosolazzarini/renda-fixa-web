@@ -521,14 +521,33 @@ Evidência (27/12/2026, verificação independente em `VALIDACAO-W9.md`: **aprov
 115.089). O QA exploratório (`QA-W9.md`) não achou bugs. Falta o CI remoto, que só roda depois do commit. Sem prova: leitor de tela de verdade,
 tema de contraste do Windows e "Voltar" com a página guardada no Firefox.
 
-Pendência achada na W9, anterior a ela (W4): se a API grava e a tela seguinte não abre, porque a imagem do front mudou no ar, o cadastro, a
-edição, a exclusão e o registro de depósito mostram um erro de escrita, e a pessoa pode registrar o depósito duas vezes. A navegação precisa
-sair do `try` do envio. Achada por leitura, não reproduzida no navegador.
+Pendência achada na W9, anterior a ela (W4), **resolvida em 28/12/2026** (rodada "Correção — Escrita gravada", abaixo): se a API grava e a
+tela seguinte não abre, o cadastro, a edição, a exclusão e o registro de depósito mostravam um erro de escrita, e a pessoa podia registrar o
+depósito duas vezes.
 
 Pendência achada na W9, anterior a ela (W5): na Apresentação, a troca de fontes desloca o texto no carregamento quando a máquina ou a rede está
 lenta. Em 390 px, a página é desenhada com a fonte reserva; quando a do app chega, o título ganha uma linha e o que vem abaixo desce 48 px. O
 T-300 a pega de vez em quando: o limite é 0,01 e ele mediu 0,0257 nas 2 execuções em contêiner Linux com 2 CPUs ocupadas (2 falhas em 2;
 amostra pequena). Atrasando só as fontes em 700 ms, o deslocamento somou 0,076. O teste fica como está, e a correção vai numa branch própria.
+
+### Correção — Escrita gravada (28/12/2026)
+
+Rodada curta, sem fase. Spec em `SPEC-CORRECAO-ESCRITA-GRAVADA.md`. Só front: a API e o login não mudam.
+
+- [x] Reproduzido no navegador, contra a API, antes da correção: 2 `POST` e 2 depósitos; 2 `POST` e 2 investimentos
+- [x] Depois de a API confirmar, nenhuma falha de navegação vira erro de escrita, nos cinco fluxos (CA-54, UI-21)
+- [x] A tela seguinte que não abre é carregada por inteiro, uma vez, com a confirmação de sempre
+- [x] Se nem isso funciona, a tela diz o que foi salvo e traz o link do destino, sem formulário (`DESIGN.md`, seção 8)
+- [x] Revisões de UX e de segurança sem bloqueante; os achados importantes foram corrigidos, com teste
+
+Evidência: 1997 testes Vitest (eram 1938), 217 de scripts, `test:e2e` 504, `e2e:api` 251 (eram 239), bundle inicial de 114.532 B, 100 de
+acessibilidade no Lighthouse. Os 12 testes novos de ponta a ponta passaram 240 de 240 (20 vezes cada, 2 workers, 8 processos ocupando as 8
+threads da máquina, sem retry). A primeira bateria teve 48 falhas em 220, todas por tempo: a interceptação
+de rede desligava o cache, cada recarga baixava o app inteiro, e um dos testes abria quatro documentos. Os testes mudaram; os prazos, não.
+Falta o CI remoto, que só roda depois do commit.
+
+Fica em aberto: enquanto o navegador ainda busca o pedaço da tela seguinte, um F5 reabre o formulário vazio, sem dizer que já foi salvo.
+Resolver pede um texto novo na espera.
 
 ### Próximos passos, fora da W9
 

@@ -21,7 +21,9 @@ import { depositAmountError, depositDateError } from '../../../core/deposits/dep
 import { ApiError, toApiError } from '../../../core/http/api-error';
 import { formFieldsForError } from '../../../core/http/form-fields';
 import { writeErrorMessage } from '../../../core/http/write-error-message';
+import { AfterWrite } from '../../../core/layout/after-write';
 import { focusAfterRender } from '../../../core/layout/focus-after-render';
+import { SavedNotice } from '../../../core/layout/saved-notice/saved-notice';
 import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
 import { type FormContent, InterruptedForm, type TypedValues } from '../../../core/session/interrupted-form';
 import { recoveredLink, recoveredNotice } from '../../../core/session/interrupted-texts';
@@ -54,14 +56,25 @@ const DEPOSIT_FIELDS: readonly DepositField[] = ['assetId', 'investedAmount', 'a
 
 @Component({
   selector: 'rf-deposit-create-page',
-  imports: [FormField, RfButton, RfDateOnlyPipe, RfField, RfFieldControl, RfNotice, RfSkeleton, RouterLink],
-  providers: [AssetsApi, DepositWriter],
+  imports: [
+    FormField,
+    RfButton,
+    RfDateOnlyPipe,
+    RfField,
+    RfFieldControl,
+    RfNotice,
+    RfSkeleton,
+    RouterLink,
+    SavedNotice,
+  ],
+  providers: [AfterWrite, AssetsApi, DepositWriter],
   templateUrl: './deposit-create-page.html',
   styleUrl: './deposit-create-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DepositCreatePage {
   protected readonly assetsApi = inject(AssetsApi);
+  protected readonly afterWrite = inject(AfterWrite);
   private readonly writer = inject(DepositWriter);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -252,27 +265,18 @@ export class DepositCreatePage {
     this.saving.set(true);
     const restoreDraft = this.forgetDraft();
     try {
-      await this.openForm
-        .send('create-deposit', 'POST', '/api/Positions', () =>
-          firstValueFrom(
-            this.writer.create({
-              assetId: value.assetId,
-              investedAmount,
-              applicationDate: value.applicationDate,
-            }),
-          ),
-        )
-        .catch((error: unknown) => {
-          // Só a falha do envio: depois de gravado, nem uma navegação que não abre traz o rascunho de volta.
-          restoreDraft();
-          throw error;
-        });
-      this.openForm.saved(`/investimentos/${encodeURIComponent(value.assetId)}`);
-      if (this.portfolio.summary() !== null) this.portfolio.reload();
-      await this.router.navigate(['/investimentos', value.assetId], {
-        state: { confirmation: 'Depósito registrado.', accountId: this.session.user()?.id },
-      });
+      await this.openForm.send('create-deposit', 'POST', '/api/Positions', () =>
+        firstValueFrom(
+          this.writer.create({
+            assetId: value.assetId,
+            investedAmount,
+            applicationDate: value.applicationDate,
+          }),
+        ),
+      );
     } catch (error: unknown) {
+      restoreDraft();
+      this.saving.set(false);
       const apiError = toApiError(error);
       const fields = formFieldsForError(apiError, DEPOSIT_FIELDS);
       if (fields.length > 0) {
@@ -281,9 +285,16 @@ export class DepositCreatePage {
       } else {
         this.errorMessage.set(writeErrorMessage(apiError, 'create-deposit'));
       }
-    } finally {
-      this.saving.set(false);
+      return;
     }
+    // Gravado: `saving` fica ligado, e nada mais é enviado daqui.
+    this.openForm.saved(`/investimentos/${encodeURIComponent(value.assetId)}`);
+    if (this.portfolio.summary() !== null) this.portfolio.reload();
+    await this.afterWrite.open({
+      kind: 'deposit',
+      commands: ['/investimentos', value.assetId],
+      confirmation: 'Depósito registrado.',
+    });
   }
 
   protected retry(): void {

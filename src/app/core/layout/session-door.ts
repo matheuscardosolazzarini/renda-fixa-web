@@ -18,8 +18,8 @@ import { EntryDestination } from '../session/entry-destination';
 import { PageRestore } from '../session/page-restore';
 import { accessOfRoute, accessOfUrl, isRootUrl, RouteAccess } from '../session/route-access';
 import { Session, SessionEnd, SessionStatus } from '../session/session';
-import { PAGE_RELOAD } from './page-reload';
 import { RouteFocus } from './route-focus';
+import { type SavedWrite, WholeLoad } from './whole-load';
 
 /** `waiting`: conferindo a sessão; `unavailable`: não deu para conferir. */
 export type GateMode = 'waiting' | 'unavailable';
@@ -32,8 +32,6 @@ const SKELETON_DELAY_MS = 300;
 /** Tempo mínimo do "Só um momento…" num "Tentar de novo" que falha na hora: o aviso sai e volta, e é lido de novo. */
 const RETRY_FEEDBACK_MS = 600;
 const NEUTRAL_TITLE = 'Rende';
-/** Marca, no `history.state` da entrada, o endereço que a porta mandou carregar por inteiro. Sem dado de conta. */
-const RELOADED_STATE = { rfReloaded: true } as const;
 
 function deepestTitle(root: ActivatedRouteSnapshot): string {
   let title = NEUTRAL_TITLE;
@@ -58,7 +56,7 @@ export class SessionDoor {
   private readonly title = inject(Title);
   private readonly routeFocus = inject(RouteFocus);
   private readonly location = inject(Location);
-  private readonly reload = inject(PAGE_RELOAD);
+  private readonly whole = inject(WholeLoad);
 
   private readonly current = signal<{ access: RouteAccess; url: string }>({ access: 'public', url: '/' });
   /** O acesso da navegação em curso. */
@@ -68,8 +66,8 @@ export class SessionDoor {
   private readonly key = signal(0);
   private readonly slowState = signal(false);
   private returnFocus = false;
-  /** Este documento é o que a porta pediu, e nenhuma navegação dele deu certo ainda. */
-  private recovering: boolean;
+  /** Este documento é o que o app pediu por inteiro, e nenhuma navegação dele deu certo ainda. */
+  private recovering = this.whole.requested;
   /** A porta já pediu o endereço por inteiro: não navega mais. */
   private halted = false;
   /** O endereço que não abriu nem carregado por inteiro. */
@@ -86,10 +84,24 @@ export class SessionDoor {
   /** Já dá para mostrar o esqueleto. */
   readonly slow = this.slowState.asReadonly();
 
+  /**
+   * O que a API gravou antes de o endereço falhar também neste documento: entra no lugar do aviso de sempre. É da conta:
+   * na página que volta do histórico, só depois de a sessão ser conferida.
+   */
+  readonly savedWrite = computed<SavedWrite | null>(() => {
+    const stuck = this.stuck();
+    if (stuck === null || this.restore.state() !== 'shown') return null;
+    return this.whole.savedAt(stuck, this.session.user()?.id ?? null);
+  });
+
   readonly gate = computed<GateMode | null>(() => {
-    if (this.stuck() !== null) return 'unavailable';
     const status = this.session.status();
     const restore = this.restore.state();
+    if (this.stuck() !== null) {
+      // O pedaço pode falhar antes de a sessão responder: ainda não se sabe o que dizer.
+      const checking = status === 'resuming' || restore === 'checking';
+      return checking && !this.retryingState() ? 'waiting' : 'unavailable';
+    }
     const { access } = this.current();
     const retrying = this.retryingState();
     // Numa tela da conta, a entrada ainda está chegando: a espera, para a área principal não ficar vazia.
@@ -129,7 +141,6 @@ export class SessionDoor {
     effect(() => {
       if (inAccount()) this.clearAnnouncements();
     });
-    this.recovering = (this.location.getState() as Partial<typeof RELOADED_STATE> | null)?.rfReloaded === true;
     const initial = this.router.parseUrl(this.location.path());
     this.current.set({ access: accessOfUrl(this.router.config, initial), url: this.router.serializeUrl(initial) });
     this.resumeUnlessRoot(initial.toString());
@@ -185,7 +196,7 @@ export class SessionDoor {
     this.retryingState.set(true);
     const stuck = this.stuck();
     if (stuck !== null) {
-      this.loadWhole(stuck, true);
+      this.whole.load(stuck, true);
       return;
     }
     const outcome = await (this.restore.state() === 'failed' ? this.restore.confirm() : this.session.renew());
@@ -224,6 +235,7 @@ export class SessionDoor {
       this.pending.set(accessOfUrl(this.router.config, this.router.parseUrl(event.url)));
     } else if (event instanceof NavigationEnd) {
       this.recovering = false;
+      this.whole.opened();
       this.halted = false;
       this.stuck.set(null);
       const access = accessOfRoute(this.router.routerState.snapshot.root);
@@ -258,6 +270,10 @@ export class SessionDoor {
       this.title.setTitle(deepestTitle(this.router.routerState.snapshot.root));
     }
     this.accountSwitch.forget();
+    this.whole.forget();
+    // Parada num endereço que não abriu, a porta volta a andar. Se a entrada também falhar, ela para outra vez.
+    this.stuck.set(null);
+    this.halted = false;
 
     if (end.reason === 'signed-out' && !end.elsewhere) {
       this.leaving.set({ to: 'entrar', returnUrl: null, replaceUrl: onAccountRoute });
@@ -309,24 +325,17 @@ export class SessionDoor {
       if (this.halted) return;
       this.halted = true;
       // Um formulário interrompido, que só existe na memória, se perde nesta carga: é inevitável.
-      this.loadWhole(url, replaceUrl);
+      this.whole.load(url, replaceUrl);
     });
   }
 
-  private loadWhole(url: string, replaceUrl: boolean): void {
-    if (replaceUrl) {
-      this.location.replaceState(url, '', RELOADED_STATE);
-    } else {
-      this.location.go(url, '', RELOADED_STATE);
-    }
-    this.reload();
-  }
-
   /** Falhou também no documento novo: para no aviso, sem navegar nem carregar sozinha outra vez. */
-  private giveUp(url: string): void {
+  private giveUp(failed: string): void {
     this.halted = true;
+    // Um link que também não abriu não tira da tela o aviso do que foi gravado.
+    const url = this.savedWrite()?.url ?? failed;
     this.stuck.set(url);
     // O roteador pôs no endereço o da última tela que abriu: volta o que falhou, com a marca, para o F5.
-    this.location.replaceState(url, '', RELOADED_STATE);
+    this.whole.mark(url);
   }
 }

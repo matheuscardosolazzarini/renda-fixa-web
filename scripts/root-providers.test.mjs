@@ -19,6 +19,7 @@ const CLASSIFIED = {
   EntryDestination: NO_ACCOUNT_DATA, // só o id da conta que perdeu a sessão, para não dar o endereço dela a outra
   HiddenAmounts: NO_ACCOUNT_DATA, // a preferência do navegador, que continua depois de sair (decisão 4 da W9)
   InterruptedForm: CLEARED, // só o que a pessoa digitou, pela mesma conta: descartado na saída, na troca e em 30 minutos
+  PAGE_PROBE: NO_ACCOUNT_DATA,
   PAGE_RELOAD: NO_ACCOUNT_DATA,
   PageRestore: CLEARED,
   PortfolioStore: CLEARED,
@@ -31,6 +32,7 @@ const CLASSIFIED = {
   SESSION_CLOCK: NO_ACCOUNT_DATA,
   SESSION_LOCKS: NO_ACCOUNT_DATA,
   TODAY: NO_ACCOUNT_DATA,
+  WholeLoad: CLEARED, // a confirmação que veio do documento anterior, até a tela abrir ou a sessão acabar
   TypedEmail: CLEARED, // o e-mail entre entrar e criar conta: entregue à tela seguinte, e apagado no fim da sessão
 };
 

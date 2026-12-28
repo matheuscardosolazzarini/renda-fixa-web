@@ -1,5 +1,7 @@
 <div class="investment-edit-page" (focusin)="trackHeadingFocus($event)">
-  @if (view() !== 'data') {
+  @if (afterWrite.unopened(); as saved) {
+  <rf-saved-notice [saved]="saved" />
+  } @else { @if (view() !== 'data') {
   <h1 #heading class="investment-edit-page__title">{{ title() }}</h1>
   } @switch (view()) { @case ('notFound') {
   <section class="investment-edit-page__message">
@@ -69,5 +71,5 @@
     </rf-notice>
     }
   </section>
-  } } }
+  } } } }
 </div>
