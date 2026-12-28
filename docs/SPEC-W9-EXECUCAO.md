@@ -91,6 +91,22 @@ Para retomar em outra sessão: leia esta seção, confira `git status` e continu
   conferida com a página fechada, quando nenhum aviso chega mais. O aviso do Enter pode vir a qualquer momento ou não vir; toda violação tem de
   ser `form-action`. Sem o `form-action` numa cópia do Nginx, o teste reprova no Chromium e no Firefox. App, Nginx, política e o fixture
   `e2e/support/csp.ts` não mudaram.
+- **CI #74 e Release #8, teste instável corrigido (27/12/2026):** o T-441 "o painel abre crescendo a partir do canto superior direito" esgotou
+  os 30 s no clique em "Conta", com "`<html>` intercepts pointer events". O defeito era do teste: para examinar a abertura do painel, ele
+  pausava todas as animações CSS do documento. Quando a transição de tela da navegação ainda andava, as dela também paravam, ela não terminava
+  nunca, e a camada dela ficava por cima da página recebendo os cliques. Atrasar a transição em 600 ms reproduz o mesmo erro no mesmo passo.
+  Agora o teste espera a transição terminar (`html:active-view-transition`, em `e2e/support/transicao.ts`) e pausa só o `rf-open` do painel.
+  Sem a origem no canto, ou sem a escala, ele reprova. Em contêiner Linux com 2 CPUs ocupadas passou 100 vezes em 100.
+- **Mesma causa, `e2e/apresentacao.spec.ts`:** o T-302 "a seção ainda não vista aparece animada" lia a opacidade da seção durante a transição,
+  antes do primeiro quadro, quando a animação ligada à rolagem ainda não vale: vinha 1 em vez de menos de 1. Usa a mesma espera. Os outros testes
+  com movimento permitido que abrem o app, com e sem a API, passaram com a transição atrasada e não mudaram por isso.
+- **Achados na repetição sob carga, corrigidos nos testes:** os arquivos da W9 que usam a API rodaram 10 vezes (440 execuções, 438 passaram).
+  (1) O T-460 reprovou uma vez sem nenhum valor na tela: a API mandou R$ 6.677,00, e o "6677" procurado coincidiu com um pedaço do nonce da
+  CSP, que é sorteado a cada página. A busca agora ignora só os identificadores gerados inteiros (nonce, GUID e o número de estilo do Angular);
+  um "6677" posto em qualquer outro lugar continua reprovando. (2) O T-423 sem conta passou uma vez dos 90 s no Firefox, sem espera travada nem
+  violação: ele abria `/entrar` e `/criar-conta` duas vezes cada, e agora abre uma, com as mesmas conferências. Nenhum prazo mudou.
+- **T-300, defeito do app e não do teste:** sob carga ele também reprovou, pela troca de fontes na Apresentação. Fica como está; a pendência
+  está na W9 do `ROADMAP.md`.
 
 ## Contexto
 

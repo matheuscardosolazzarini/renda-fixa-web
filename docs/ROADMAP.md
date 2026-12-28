@@ -525,6 +525,11 @@ Pendência achada na W9, anterior a ela (W4): se a API grava e a tela seguinte n
 edição, a exclusão e o registro de depósito mostram um erro de escrita, e a pessoa pode registrar o depósito duas vezes. A navegação precisa
 sair do `try` do envio. Achada por leitura, não reproduzida no navegador.
 
+Pendência achada na W9, anterior a ela (W5): na Apresentação, a troca de fontes desloca o texto no carregamento quando a máquina ou a rede está
+lenta. Em 390 px, a página é desenhada com a fonte reserva; quando a do app chega, o título ganha uma linha e o que vem abaixo desce 48 px. O
+T-300 a pega de vez em quando: o limite é 0,01 e ele mediu 0,0257 nas 2 execuções em contêiner Linux com 2 CPUs ocupadas (2 falhas em 2;
+amostra pequena). Atrasando só as fontes em 700 ms, o deslocamento somou 0,076. O teste fica como está, e a correção vai numa branch própria.
+
 ### Próximos passos, fora da W9
 
 Dependem de mudança no `renda-fixa-auth`, pelo fluxo dele (D-01). Nenhum tem data.

@@ -4,6 +4,7 @@ import { useBrowserFont200 } from './support/fonte';
 import { APP_URL } from './support/servers';
 import { test } from './support/sessao-simulada';
 import { listAnimations, openStory } from './support/storybook';
+import { screenTransitionEnded } from './support/transicao';
 
 // W9: o painel "Conta" do desenho novo num navegador de verdade (P2: T-439 a T-442, e o axe das histórias "Perigo", do
 // T-433), com o interruptor "Esconder valores" (P6: T-439 e T-466).
@@ -538,20 +539,27 @@ test.describe('movimento reduzido (T-441)', () => {
       return found;
     }
 
-    test('o painel abre crescendo a partir do canto superior direito (T-441)', async ({ page }) => {
-      // Arrange
-      const { account, panel } = await openAbout(page);
+    /** Para a abertura do painel assim que ela começa, e nenhuma outra animação da página. */
+    async function freezePanelOpening(page: Page): Promise<void> {
       await page.evaluate(() => {
         document.addEventListener(
           'animationstart',
-          () => {
-            for (const animation of document.getAnimations()) {
-              if (animation instanceof CSSAnimation) animation.pause();
+          ({ target, animationName }) => {
+            if (!(target instanceof Element) || target.id !== 'rf-account-panel' || animationName !== 'rf-open') return;
+            for (const animation of target.getAnimations()) {
+              if (animation instanceof CSSAnimation && animation.animationName === 'rf-open') animation.pause();
             }
           },
           true,
         );
       });
+    }
+
+    test('o painel abre crescendo a partir do canto superior direito (T-441)', async ({ page }) => {
+      // Arrange
+      const { account, panel } = await openAbout(page);
+      await screenTransitionEnded(page);
+      await freezePanelOpening(page);
 
       // Act
       await account.click();
