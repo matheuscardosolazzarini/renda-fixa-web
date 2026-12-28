@@ -10,6 +10,8 @@ import { NEVER } from 'rxjs';
 import { depositDraftState } from '../../../core/deposits/deposit-draft';
 import { apiEnvelopeInterceptor } from '../../../core/http/api-envelope.interceptor';
 import { errorEnvelope, exampleAsset, successEnvelope } from '../../../core/http/testing/envelopes';
+import { PAGE_PROBE } from '../../../core/layout/page-probe';
+import { PAGE_RELOAD } from '../../../core/layout/page-reload';
 import { Session } from '../../../core/session/session';
 import { authEnvelope, USER_A, USER_B } from '../../../core/session/testing/session-fakes';
 import { LOGIN_URL, LOGOUT_URL, setUpSession } from '../../../core/session/testing/session-harness';
@@ -145,6 +147,8 @@ describe('DepositCreatePage: o rascunho depois de gravar', () => {
           { path: 'depositos', component: OtherPage },
           { path: 'investimentos/:id', component: OtherPage },
         ]),
+        { provide: PAGE_PROBE, useValue: () => Promise.resolve(true) },
+        { provide: PAGE_RELOAD, useValue: () => undefined },
         provideLocationMocks(),
         provideHttpClient(withInterceptors([apiEnvelopeInterceptor])),
         provideHttpClientTesting(),

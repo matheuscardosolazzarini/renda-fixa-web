@@ -1,4 +1,6 @@
-@if (door.gate() === 'unavailable') {
+@if (door.savedWrite(); as saved) {
+<rf-saved-notice [saved]="saved" />
+} @else if (door.gate() === 'unavailable') {
 <h1 class="rf-session-gate__title">Não deu para abrir agora</h1>
 <rf-notice tone="error">
   @if (door.retrying()) {

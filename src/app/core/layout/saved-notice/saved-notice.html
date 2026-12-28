@@ -1,0 +1,5 @@
+<h1 #heading class="rf-saved-notice__title" tabindex="-1">{{ texts().title }}</h1>
+<rf-notice announce>
+  {{ texts().message }}
+  <a rfNoticeAction rf-button [href]="href()" (click)="open($event)">{{ texts().link }}</a>
+</rf-notice>

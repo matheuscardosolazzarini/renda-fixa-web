@@ -26,6 +26,8 @@ const UNAVAILABLE_MESSAGE =
 
 /** As telas cujo pedaço lazy não chega, como numa aba antiga depois de a imagem do front mudar. */
 const BROKEN = new Set<string>();
+/** As telas cujo grupo de rotas não chega, como as do app: ele é buscado antes de a guarda conferir a sessão. */
+const BROKEN_GROUP = new Set<string>();
 /** As telas cujo pedaço lazy só chega quando o teste soltar. */
 const HELD = new Map<string, Promise<void>>();
 
@@ -34,6 +36,12 @@ function lazyRoutes(): Routes {
     const { component, ...rest } = route;
     const path = route.path ?? '';
     if (component === undefined || path === '' || path === '**') return route;
+    if (BROKEN_GROUP.has(path)) {
+      return {
+        ...rest,
+        loadChildren: () => Promise.reject(new TypeError('Failed to fetch dynamically imported module')),
+      };
+    }
     return {
       ...rest,
       loadComponent: () =>
@@ -61,6 +69,7 @@ describe('a porta das telas da conta', () => {
     vi.useFakeTimers();
     BUILDS.clear();
     BROKEN.clear();
+    BROKEN_GROUP.clear();
     HELD.clear();
     reload = vi.fn<() => void>();
     attempts = [];
@@ -1250,6 +1259,204 @@ describe('a porta das telas da conta', () => {
 
       // Assert
       expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    describe('com algo que a API gravou antes da recarga (T-472)', () => {
+      const SAVED = { ...RELOADED, rfSaved: 'deletion', confirmation: 'Excluído.', accountId: USER_A.id };
+      const NOTICE = 'O investimento foi excluído, mas não conseguimos abrir a próxima tela.';
+      const historyState = (): unknown => TestBed.inject(Location).getState();
+
+      it('diz o que foi gravado, com o link no lugar de "Tentar de novo", e não recarrega sozinha', async () => {
+        // Arrange
+        BROKEN.add('investimentos');
+        await open('/investimentos', SAVED);
+
+        // Act
+        await answer();
+        await settle(2000);
+
+        // Assert
+        expect(heading()).toBe('Investimento excluído');
+        expect(mainText()).toContain(NOTICE);
+        expect(root.querySelector('main button')).toBeNull();
+        expect(reload).not.toHaveBeenCalled();
+        // F5 mostra o mesmo aviso.
+        expect(address()).toBe('/investimentos');
+        expect(historyState()).toEqual(SAVED);
+
+        // Act
+        root.querySelector<HTMLAnchorElement>('main a[href="/investimentos"]')?.click();
+
+        // Assert: a confirmação ainda vai para a tela, se ela abrir agora
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(historyState()).toEqual(SAVED);
+      });
+
+      it('se a tela abre, o que foi gravado sai do histórico, e a confirmação fica para a tela', async () => {
+        // Arrange
+        await open('/investimentos', SAVED);
+
+        // Act
+        await answer();
+
+        // Assert
+        expect(heading()).toBe('Meus investimentos');
+        expect(historyState()).toMatchObject({ confirmation: 'Excluído.', accountId: USER_A.id });
+        expect(historyState()).not.toHaveProperty('rfSaved');
+      });
+
+      it.each([
+        ['a conta é outra', { ...SAVED, accountId: USER_B.id }],
+        ['não há conta no estado', { ...RELOADED, rfSaved: 'deletion' }],
+        ['o tipo não é conhecido', { ...SAVED, rfSaved: 'toString' }],
+      ])('mostra só o aviso de sempre quando %s', async (_, state) => {
+        // Arrange
+        BROKEN.add('investimentos');
+        await open('/investimentos', state);
+
+        // Act
+        await answer();
+
+        // Assert
+        expect(heading()).toBe('Não deu para abrir agora');
+        expect(mainText()).toContain(UNAVAILABLE_MESSAGE);
+      });
+
+      /** O documento novo de quem excluiu um investimento, com o aviso na tela. */
+      async function openWithNotice(): Promise<void> {
+        BROKEN.add('investimentos');
+        await open('/investimentos', SAVED);
+        await answer();
+      }
+
+      it('enquanto a sessão é conferida, só espera: nada diz que falhou', async () => {
+        // Arrange
+        BROKEN_GROUP.add('investimentos');
+
+        // Act
+        await open('/investimentos', SAVED);
+        await settle(1000);
+
+        // Assert
+        expect(mainText()).toBe('Só um momento…');
+        expect(root.querySelector('main [role="alert"]')).toBeNull();
+
+        // Act
+        await answer();
+
+        // Assert
+        expect(heading()).toBe('Investimento excluído');
+      });
+
+      it('se não dá para conferir a sessão, mostra o aviso de sempre', async () => {
+        // Arrange
+        BROKEN_GROUP.add('investimentos');
+        await open('/investimentos', SAVED);
+
+        // Act
+        await refuse(503);
+
+        // Assert
+        expect(heading()).toBe('Não deu para abrir agora');
+        expect(mainText()).toContain(UNAVAILABLE_MESSAGE);
+      });
+
+      it.each([
+        ['quem sai', () => signOutHere(), '/entrar'],
+        ['quem perde a sessão', () => loseSession(), '/entrar?voltar=%2Finvestimentos'],
+      ])('%s com o aviso na tela vai para a entrada, sem deixar nada da conta no histórico', async (_, end, url) => {
+        // Arrange
+        await openWithNotice();
+
+        // Act
+        await end();
+
+        // Assert
+        expect(heading()).toBe('Entre na sua conta');
+        expect(address()).toBe(url);
+        expect(historyState()).not.toHaveProperty('confirmation');
+        expect(historyState()).not.toHaveProperty('accountId');
+        expect(historyState()).not.toHaveProperty('rfSaved');
+        expect(reload).not.toHaveBeenCalled();
+      });
+
+      it('se a entrada também não abre ao sair, para no aviso de sempre, sem laço', async () => {
+        // Arrange
+        await openWithNotice();
+        BROKEN.add('entrar');
+
+        // Act
+        await signOutHere();
+        await settle(2000);
+
+        // Assert
+        expect(heading()).toBe('Não deu para abrir agora');
+        expect(reload).not.toHaveBeenCalled();
+        expect(attemptsTo('/entrar')).toBe(1);
+        expect(historyState()).toEqual(RELOADED);
+      });
+
+      it('na troca de conta, vai ao início da outra', async () => {
+        // Arrange
+        await openWithNotice();
+
+        // Act
+        channel.receive({ type: 'started', userId: USER_B.id, sentAt: clock.now() });
+        await settle();
+        await answer(USER_B, 'token-b');
+
+        // Assert
+        expect(heading()).toBe('Início');
+        expect(address()).toBe('/inicio');
+        expect(mainText()).not.toContain(NOTICE);
+      });
+
+      it('um link que também não abre deixa o aviso na tela, e o endereço no do destino', async () => {
+        // Arrange
+        await openWithNotice();
+        BROKEN.add('inicio');
+
+        // Act
+        await go('/inicio');
+
+        // Assert
+        expect(heading()).toBe('Investimento excluído');
+        expect(address()).toBe('/investimentos');
+        expect(historyState()).toEqual(SAVED);
+        expect(reload).not.toHaveBeenCalled();
+      });
+
+      it('na página que volta do histórico, o aviso só aparece depois de conferir a conta', async () => {
+        // Arrange
+        await openWithNotice();
+        const pageEvent = async (type: 'pagehide' | 'pageshow'): Promise<void> => {
+          window.dispatchEvent(new PageTransitionEvent(type, { persisted: true }));
+          await settle();
+        };
+
+        // Act
+        await pageEvent('pagehide');
+        await pageEvent('pageshow');
+
+        // Assert
+        expect(root.querySelector('rf-saved-notice')).toBeNull();
+        expect(root.querySelector('main [role="alert"]')).toBeNull();
+
+        // Act
+        await answer(USER_A, 'token-a-2');
+
+        // Assert
+        expect(heading()).toBe('Investimento excluído');
+
+        // Act
+        await pageEvent('pagehide');
+        await pageEvent('pageshow');
+        await refuse(503);
+
+        // Assert
+        expect(root.querySelector('rf-saved-notice')).toBeNull();
+        expect(heading()).toBe('Não deu para abrir agora');
+      });
     });
 
     it('um link que a pessoa clica e falha não recarrega nem repete, e a tela fica', async () => {

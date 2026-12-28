@@ -1,18 +1,20 @@
 import { DOCUMENT, Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { type DepositDraftState, depositDraftState } from '../../../core/deposits/deposit-draft';
 import { ApiError, toApiError } from '../../../core/http/api-error';
 import { formFieldsForError } from '../../../core/http/form-fields';
 import { writeErrorMessage } from '../../../core/http/write-error-message';
+import { AfterWrite } from '../../../core/layout/after-write';
+import { SavedNotice } from '../../../core/layout/saved-notice/saved-notice';
 import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
 import { type FormContent, InterruptedForm, type TypedValues } from '../../../core/session/interrupted-form';
 import { recoveredLink, recoveredNotice } from '../../../core/session/interrupted-texts';
 import { Session } from '../../../core/session/session';
 import { RfButton } from '../../../shared/ui/rf-button/rf-button';
 import { RfNotice } from '../../../shared/ui/rf-notice/rf-notice';
-import { InvestmentWriter } from '../data/investment-writer';
+import { type CreateInvestmentRequest, InvestmentWriter } from '../data/investment-writer';
 import { InvestmentForm, type InvestmentFormSubmission, type InvestmentFormValue } from '../components/investment-form';
 
 /** Os campos do investimento nesta tela, na ordem em que aparecem. */
@@ -56,8 +58,8 @@ function partialFailureMessage(error: ApiError): string {
 
 @Component({
   selector: 'rf-investment-create-page',
-  imports: [InvestmentForm, RfButton, RfNotice, RouterLink],
-  providers: [InvestmentWriter],
+  imports: [InvestmentForm, RfButton, RfNotice, RouterLink, SavedNotice],
+  providers: [AfterWrite, InvestmentWriter],
   templateUrl: './investment-create-page.html',
   styleUrl: './investment-create-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,7 +67,7 @@ function partialFailureMessage(error: ApiError): string {
 export class InvestmentCreatePage {
   private readonly document = inject(DOCUMENT);
   private readonly location = inject(Location);
-  private readonly router = inject(Router);
+  protected readonly afterWrite = inject(AfterWrite);
   private readonly writer = inject(InvestmentWriter);
   private readonly portfolio = inject(PortfolioStore);
   private readonly session = inject(Session);
@@ -122,53 +124,53 @@ export class InvestmentCreatePage {
     if (submission.assetType === undefined || submission.indexType === undefined) return;
     this.recoveredNotice.set(null);
     this.saving.set(true);
+    const assetId = await this.sendAsset({
+      name: submission.name,
+      issuer: submission.issuer,
+      assetType: submission.assetType,
+      indexType: submission.indexType,
+      rate: submission.rate,
+      issueDate: submission.issueDate,
+      maturityDate: submission.maturityDate,
+    });
+    if (assetId === null) {
+      this.saving.set(false);
+      return;
+    }
+
+    const { investedAmount, applicationDate } = submission;
+    if (investedAmount === undefined || applicationDate === undefined) {
+      await this.finish(assetId, 'Investimento cadastrado.');
+      return;
+    }
+
+    // A partir daqui, o que se guarda é o depósito deste investimento, nunca o cadastro (T-399).
+    this.savedAsset = {
+      id: assetId,
+      investedAmount: submission.investedAmountText ?? investedAmount,
+      applicationDate,
+      gone: false,
+    };
     try {
-      const assetRequest = {
-        name: submission.name,
-        issuer: submission.issuer,
-        assetType: submission.assetType,
-        indexType: submission.indexType,
-        rate: submission.rate,
-        issueDate: submission.issueDate,
-        maturityDate: submission.maturityDate,
-      };
+      await this.openForm.send('create-deposit', 'POST', '/api/Positions', () =>
+        firstValueFrom(this.writer.createDeposit({ assetId, investedAmount, applicationDate })),
+      );
+    } catch (error: unknown) {
+      this.showPartialFailure(toApiError(error), this.savedAsset);
+      this.saving.set(false);
+      return;
+    }
+    await this.finish(assetId, 'Investimento cadastrado com o primeiro depósito.');
+  }
+
+  /** Cadastra e devolve o id, ou mostra o erro e devolve `null`. */
+  private async sendAsset(request: CreateInvestmentRequest): Promise<string | null> {
+    try {
       const asset = await this.openForm.send('create-investment', 'POST', '/api/Assets', () =>
-        firstValueFrom(this.writer.create(assetRequest)),
+        firstValueFrom(this.writer.create(request)),
       );
       if (!asset.id) throw new Error('A resposta da API não trouxe o identificador do investimento.');
-      const { investedAmount, applicationDate } = submission;
-      if (investedAmount === undefined || applicationDate === undefined) {
-        this.openForm.saved(`/investimentos/${asset.id}`);
-        this.reloadPortfolio();
-        await this.router.navigate(['/investimentos', asset.id], {
-          state: { confirmation: 'Investimento cadastrado.', accountId: this.session.user()?.id },
-        });
-        return;
-      }
-
-      // A partir daqui, o que se guarda é o depósito deste investimento, nunca o cadastro (T-399).
-      this.savedAsset = {
-        id: asset.id,
-        investedAmount: submission.investedAmountText ?? investedAmount,
-        applicationDate,
-        gone: false,
-      };
-      try {
-        const assetId = asset.id;
-        await this.openForm.send('create-deposit', 'POST', '/api/Positions', () =>
-          firstValueFrom(this.writer.createDeposit({ assetId, investedAmount, applicationDate })),
-        );
-        this.openForm.saved(`/investimentos/${assetId}`);
-        this.reloadPortfolio();
-        await this.router.navigate(['/investimentos', asset.id], {
-          state: {
-            confirmation: 'Investimento cadastrado com o primeiro depósito.',
-            accountId: this.session.user()?.id,
-          },
-        });
-      } catch (error: unknown) {
-        this.showPartialFailure(toApiError(error), this.savedAsset);
-      }
+      return asset.id;
     } catch (error: unknown) {
       const apiError = toApiError(error);
       const fields = formFieldsForError(apiError, ASSET_FIELDS);
@@ -177,9 +179,15 @@ export class InvestmentCreatePage {
       } else {
         this.errorMessage.set(writeErrorMessage(apiError, 'create-investment'));
       }
-    } finally {
-      this.saving.set(false);
+      return null;
     }
+  }
+
+  /** Tudo gravado: `saving` fica ligado, e nada mais é enviado daqui. */
+  private async finish(assetId: string, confirmation: string): Promise<void> {
+    this.openForm.saved(`/investimentos/${assetId}`);
+    this.reloadPortfolio();
+    await this.afterWrite.open({ kind: 'investment', commands: ['/investimentos', assetId], confirmation });
   }
 
   /** O que esta tela tem a guardar se a sessão se perder agora. */
