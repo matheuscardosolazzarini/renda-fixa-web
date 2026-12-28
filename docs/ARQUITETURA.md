@@ -385,7 +385,8 @@ Revisto em 25/12/2026 (W8):
 - CI em duas camadas (decisão de 03/12/2026). O job `rapido` (formatação, lint, Stylelint, tipos, contrato, Vitest com
   cobertura, build, orçamento, contraste e recursos externos) roda em todo push de qualquer branch, para a branch de
   trabalho ter retorno antes de existir o PR. O job `completo` ("Build e testes": Storybook e ponta a ponta, sem e com a
-  API) só roda no PR para a `main` e na `main`, que é protegida por ruleset como na API e exige esse check.
+  API) só roda no PR para a `main` e na `main`, que é protegida por ruleset como na API e exige esse check. (**Desde 28/12/2026,**
+  os testes desse job rodam em jobs paralelos, ver abaixo.)
 - Release em cada merge: imagem Nginx no GHCR com a tag do SHA, smoke test com a stack completa no runner e `latest` só
   depois do smoke, só na `main`.
 - As mesmas práticas da F8 da API: actions fixadas por SHA, `persist-credentials: false`, permissões mínimas, `zizmor`
@@ -412,6 +413,17 @@ Revisto em 25/12/2026 (W8):
   dono: quem já usa o Compose apaga a carteira antes, seguindo o README. O smoke entra com uma conta nova e prova o limite de
   login pelo Nginx. Esse passo é o último, porque recria o login com os limites padrão dele e deixa o endereço um minuto sem
   poder entrar; ele roda também no smoke sem jornadas do PR (`--http`).
+- Revisto em 28/12/2026 (`SPEC-OTIMIZACAO-CI.md`), com os mesmos testes:
+  - O que era o `completo` roda em jobs que começam junto com o `rapido`, cada um numa máquina: `imagem` (`docker build` e smoke), `e2e-sem-api`
+    (duas partes, por `--shard`) e `e2e-com-api` (`carteira` e `contas`, cada uma com a sua stack). Nenhum cancela outro. Cada um compila o que usa:
+    passar o build por artefato poria um job a mais na frente de todos.
+  - "Build e testes" virou o job final. Roda com `always()` e reprova se algum daqueles não terminou em `success`
+    (`scripts/check-job-results.mjs`), porque o GitHub aceita um check exigido pulado como aprovado. Pelo mesmo motivo, no push de branch, em que é
+    pulado, ele tem outro nome: o check pulado fica no mesmo commit do PR e liberaria o merge antes de os testes acabarem.
+  - O push na `main` não dispara mais o `ci.yml`; só o `release.yml` o chama. Os merges ficam em fila: o segundo espera a release do
+    primeiro acabar. Com três seguidos, o GitHub guarda só o mais novo na espera, e o commit do meio fica sem CI e sem imagem próprios; o mais
+    novo contém as mudanças dele.
+  - 2 workers por máquina, sempre: com a máquina cheia, os testes ficam instáveis. Para ganhar tempo, mais máquinas.
 
 ### D-17 — Processo
 

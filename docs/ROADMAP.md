@@ -549,6 +549,16 @@ Falta o CI remoto, que só roda depois do commit.
 Fica em aberto: enquanto o navegador ainda busca o pedaço da tela seguinte, um F5 reabre o formulário vazio, sem dizer que já foi salvo.
 Resolver pede um texto novo na espera.
 
+### Otimização do CI (28/12/2026)
+
+Rodada curta, sem fase. Spec, medições e lista dos testes lentos em `SPEC-OTIMIZACAO-CI.md`. Não muda o código do app nem os testes.
+
+- [x] Os testes pesados rodam em cinco jobs paralelos, junto com o `rapido`; "Build e testes" confere o resultado deles
+- [x] Resultado `failure`, `cancelled` ou `skipped` reprova o check exigido, com teste; o check pulado no push de branch tem outro nome
+- [x] Na `main`, o CI roda uma vez só, chamado pelo `release.yml`
+- [x] Mesmos testes: `test:e2e` 504, `e2e:api` 251 e smoke `--http` 148, sem faltar nem repetir
+- [ ] PR em até 8 minutos e Release em até 12, medidos no GitHub (estimado: 4min30 e 7min30)
+
 ### Próximos passos, fora da W9
 
 Dependem de mudança no `renda-fixa-auth`, pelo fluxo dele (D-01). Nenhum tem data.

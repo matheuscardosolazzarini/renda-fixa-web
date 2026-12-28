@@ -1,18 +1,21 @@
 name: CI
 
-# Duas camadas (D-16, decisão de 03/12/2026):
-# - `rapido` roda em todo push de qualquer branch, no PR e na main: retorno em poucos minutos enquanto se trabalha.
-# - `completo` (o check exigido pelo ruleset da main, de nome "Build e testes") só roda no PR para a main e no push
-#   para a main: Storybook e ponta a ponta, inclusive contra a API, com a importação vinda do servidor falso do SGS
-#   (L-06), que pesam demais para cada push de trabalho.
-# Com o PR aberto, um push na branch roda o `rapido` duas vezes (push e pull_request) e o `completo` uma vez (no
+# O que roda em cada caso (D-16, revista em 28/12/2026):
+# - `rapido` ("Verificações rápidas") roda em todo push de branch de trabalho, no PR e na main: retorno em poucos minutos
+#   enquanto se trabalha.
+# - Os jobs pesados (`imagem`, `e2e-sem-api` e `e2e-com-api`) só rodam no PR para a main e na main. Começam junto com o
+#   `rapido`, cada um na sua máquina, e nenhum cancela outro: uma execução mostra todas as falhas.
+# - `completo` ("Build e testes") só confere se os pesados deram certo.
+# "Verificações rápidas" e "Build e testes" são os checks que o ruleset da main exige: não mude esses dois nomes.
+# Na main, quem chama este workflow é o `release.yml`; o push nela não o dispara de novo.
+# Com o PR aberto, um push na branch roda o `rapido` duas vezes (push e pull_request) e os pesados uma vez (no
 # pull_request, que testa o resultado do merge com a main).
 on:
   push:
-    branches: ['**']
+    branches-ignore: [main]
   pull_request:
     branches: [main]
-  # Permite que um workflow de release reaproveite estes mesmos passos como pré-condição da imagem.
+  # O `release.yml` roda estes mesmos jobs como pré-condição da imagem.
   workflow_call:
 
 # Permissão mínima no nível do workflow: sem este bloco, PR de branch do mesmo repositório
@@ -21,7 +24,8 @@ permissions:
   contents: read
 
 # Um push novo no mesmo PR ou na mesma branch de trabalho cancela a execução anterior, economizando minutos do runner.
-# Na main não se cancela: cada merge precisa de uma execução concluída, e cancelar deixaria o commit sem CI.
+# Na main não se cancela: cada merge precisa de uma execução concluída. Chamado pelo release, o `github.workflow` é o nome
+# dele ("Release"), e o grupo daqui não é o `release` de lá, que é quem põe os merges em fila.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -135,16 +139,14 @@ jobs:
       - name: Recursos externos
         run: npm run check:no-external
 
-  completo:
-    # O nome continua o do job único de antes: é o check que o ruleset da main exige.
-    name: Build e testes
-    needs: rapido
-    # Só no PR para a main e na main (push ou chamada pelo release). Em push de branch de trabalho, fica de fora.
+  # A imagem da entrega, testada já no PR: um Dockerfile ou um Nginx quebrado não chega à main.
+  imagem:
+    name: Imagem e smoke
+    # Só no PR para a main e na main (chamado pelo release). Em push de branch de trabalho, fica de fora.
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Teto de segurança: o pull das imagens do GHCR e o Firefox somam tempo. O job leva de 7 a 15 minutos. Um travamento
-    # ainda não consome o runner por horas.
-    timeout-minutes: 45
+    # Teto de segurança, bem acima do normal (2 a 3 minutos).
+    timeout-minutes: 20
     env:
       # Onde o `scripts/project-numbers.mjs` (e os pre-hooks do npm) leem os docs da API baixados abaixo.
       RENDE_API_DOCS: ${{ github.workspace }}/.api-docs/docs
@@ -152,26 +154,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Nenhum passo faz git push; sem isso o token ficaria gravado em .git/config.
           persist-credentials: false
 
-      # Node vem do .nvmrc, a mesma versão usada na máquina do desenvolvedor. O cache do npm
-      # reaproveita downloads entre execuções, guiado pelo package-lock.json.
       - name: Configurar Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
 
-      # O `npm ci` instala exatamente o package-lock.json. O script `prepare` do Husky roda aqui
-      # e só configura o core.hooksPath, sem efeito no runner.
       - name: Instalar dependências
         run: npm ci
 
-      # Os números da Sobre o projeto (W5, P2) saem dos ROADMAPs dos dois repositórios. O SHA da API mora no
-      # e2e/compose.yml e no docker-compose.yml (o api-sha.mjs falha se divergirem), e só o `docs/` dela é baixado, nesse
-      # SHA, para dentro do workspace. O JSON gerado entra no build; o `npm run numbers` roda de novo nos pre-hooks
-      # (`prebuild`, `prelint`, ...), lendo `RENDE_API_DOCS`.
+      # Os números da Sobre o projeto entram no build, como no `rapido`.
       - name: Ler o SHA da API
         id: api-sha
         run: |
@@ -188,68 +182,212 @@ jobs:
           sparse-checkout: docs
           persist-credentials: false
 
+      # Entram prontos no contexto do `docker build`, que compila o app sozinho.
       - name: Gerar os números da Sobre o projeto
         run: npm run numbers
 
-      # O Playwright sobe o app e o Storybook a partir destes builds (playwright.config.ts). Cada job roda num runner
-      # novo, então o build do `rapido` não chega aqui.
-      - name: Build de produção
-        run: npm run build
-
-      # Compila o Storybook estático. O Playwright sobe essa saída para checar as histórias no navegador.
-      - name: Build do Storybook
-        run: npm run build-storybook
-
-      # Nem o Chromium nem o Firefox vêm na imagem do runner. O `--with-deps` instala as bibliotecas do sistema que eles exigem.
-      - name: Instalar navegadores
-        run: npx playwright install --with-deps chromium firefox
-
-      # A imagem da entrega, testada já no PR: um Dockerfile ou um Nginx quebrado não chega à main. Sem as três jornadas
-      # (`--http`), que o release.yml roda contra a imagem publicada, mas com o limite de login pelo Nginx. Vem antes dos
-      # outros testes: se o `docker build` falhar, não há relatório de um passo que passou para ser publicado no lugar.
       - name: Construir a imagem
         run: docker build --tag rende-web:ci .
 
+      - name: Instalar o navegador
+        run: npx playwright install --with-deps chromium
+
+      # Sem as três jornadas (`--http`), que o release.yml roda contra a imagem publicada, mas com o limite de login pelo Nginx.
       - name: Smoke da imagem (sem as jornadas)
         env:
           RENDE_WEB_IMAGE: rende-web:ci
         run: npm run smoke -- --http
 
-      # Projetos que não precisam da API (Storybook, shell, movimento, teclado dos componentes e a tabela no Firefox).
-      - name: Testes ponta a ponta sem API
-        run: npm run test:e2e
-
-      # Sobe a stack do `e2e/compose.yml` (os dois PostgreSQL, a API e o login pela tag do SHA, no GHCR público, e o Nginx do
-      # repositório com o build), roda os projetos com a API (os da carteira, as escritas e os de conta) e derruba a stack
-      # com `down -v` no fim, com ou sem falha (`scripts/e2e-api.mjs`). O CDI e o IPCA vêm de um servidor falso do SGS
-      # (`e2e/compose.sgs.yml`), e não do Banco Central (L-06). O projeto `rnf-05` (medição) fica fora do CI. As imagens são
-      # as dos SHAs fixos, para o PR ser reproduzível; o `e2e-latest.yml` (semanal) roda o mesmo teste com a `latest` (D-13).
-      - name: Testes ponta a ponta com a API
-        run: npm run e2e:api
-
-      # Rede de segurança: o script já derruba a stack, mas se o job for cancelado no meio do passo anterior, este
-      # passo garante o `down -v` do Compose da stack de teste (projeto `rende-e2e`, o mesmo do `e2e-latest.yml`). Não
-      # toca no Compose da renda-fixa-api.
-      - name: Derrubar a stack de teste
-        if: always()
-        run: docker compose -f e2e/compose.yml -p rende-e2e down -v --remove-orphans
-
-      # O mesmo para a stack do smoke. O `-p rende-smoke` não alcança o volume de nenhum outro projeto.
+      # Rede de segurança se o job for cancelado no meio do passo anterior. O `-p rende-smoke` não alcança o volume de
+      # nenhum outro projeto.
       - name: Derrubar a stack do smoke
         if: always()
         run: docker compose -f docker-compose.yml -p rende-smoke down -v --remove-orphans
 
-      # O relatório HTML só interessa quando algo falha: sem o `if`, todo PR geraria um arquivo a mais. Cada execução do
-      # Playwright sobrescreve o relatório; como o job para no primeiro passo que falha, o publicado é o dele. Os logs
-      # das stacks só existem quando o passo de cada uma falha.
+      # O relatório e os logs só interessam quando algo falha.
+      - name: Relatório do Playwright e logs da stack
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-imagem
+          path: |
+            playwright-report/
+            test-results/smoke-compose.log
+          # O "Re-run failed jobs" repete o job na mesma execução, e o nome já existiria.
+          overwrite: true
+
+  # Projetos que não precisam da API: Storybook, shell, movimento, teclado dos componentes e a tabela no Firefox.
+  e2e-sem-api:
+    name: Ponta a ponta sem API (${{ matrix.parte }} de 2)
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # Uma parte que falha não cancela a outra.
+      fail-fast: false
+      matrix:
+        parte: [1, 2]
+    env:
+      # Onde o `scripts/project-numbers.mjs` (e os pre-hooks do npm) leem os docs da API baixados abaixo.
+      RENDE_API_DOCS: ${{ github.workspace }}/.api-docs/docs
+      PARTE: ${{ matrix.parte }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # Os números da Sobre o projeto entram no build, como no `rapido`.
+      - name: Ler o SHA da API
+        id: api-sha
+        run: |
+          sha="$(node scripts/api-sha.mjs)"
+          test -n "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Baixar os docs da API
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: matheuscardosolazzarini/renda-fixa-api
+          ref: ${{ steps.api-sha.outputs.sha }}
+          path: .api-docs
+          sparse-checkout: docs
+          persist-credentials: false
+
+      # O Playwright sobe o app e o Storybook a partir destes builds (playwright.config.ts). Cada parte compila os seus: um
+      # job só para isso poria a preparação dele, o envio e o download na frente de todos. O `prebuild` gera os números.
+      - name: Build de produção
+        run: npm run build
+
+      - name: Build do Storybook
+        run: npm run build-storybook
+
+      # Os testes de Firefox são os últimos da lista e caem numa parte só. A própria lista diz se esta precisa dele.
+      - name: Instalar navegadores
+        run: |
+          lista="$(npm run --silent test:e2e -- --list --shard="$PARTE/2")"
+          navegadores=(chromium)
+          if grep -q '\[firefox' <<< "$lista"; then
+            navegadores+=(firefox)
+          fi
+          npx playwright install --with-deps "${navegadores[@]}"
+
+      - name: Testes ponta a ponta sem API
+        run: npm run test:e2e -- --shard="$PARTE/2"
+
       - name: Relatório do Playwright
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-sem-api-${{ matrix.parte }}
+          path: playwright-report/
+          overwrite: true
+
+  # Cada parte sobe a própria stack do `e2e/compose.yml` (os dois PostgreSQL, a API e o login pela tag do SHA, no GHCR
+  # público, e o Nginx do repositório com o build), roda os projetos dela (`scripts/e2e-parts.mjs`) e derruba a stack com
+  # `down -v` no fim, com ou sem falha (`scripts/e2e-api.mjs`). O CDI e o IPCA vêm de um servidor falso do SGS
+  # (`e2e/compose.sgs.yml`), e não do Banco Central (L-06). O projeto `rnf-05` (medição) fica fora do CI. As imagens são as
+  # dos SHAs fixos, para o PR ser reproduzível; o `e2e-latest.yml` (semanal) roda as duas partes juntas com a `latest` (D-13).
+  e2e-com-api:
+    name: Ponta a ponta com a API (${{ matrix.parte }})
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [carteira, contas]
+    env:
+      # Onde o `scripts/project-numbers.mjs` (e os pre-hooks do npm) leem os docs da API baixados abaixo.
+      RENDE_API_DOCS: ${{ github.workspace }}/.api-docs/docs
+      PARTE: ${{ matrix.parte }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # Os números da Sobre o projeto entram no build, como no `rapido`.
+      - name: Ler o SHA da API
+        id: api-sha
+        run: |
+          sha="$(node scripts/api-sha.mjs)"
+          test -n "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Baixar os docs da API
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: matheuscardosolazzarini/renda-fixa-api
+          ref: ${{ steps.api-sha.outputs.sha }}
+          path: .api-docs
+          sparse-checkout: docs
+          persist-credentials: false
+
+      # Sem o Storybook: aqui o app é o do Nginx da stack. O `prebuild` gera os números.
+      - name: Build de produção
+        run: npm run build
+
+      # As duas partes têm testes de Firefox.
+      - name: Instalar navegadores
+        run: npx playwright install --with-deps chromium firefox
+
+      - name: Testes ponta a ponta com a API
+        run: npm run e2e:api -- --parte="$PARTE"
+
+      # Rede de segurança: o script já derruba a stack, mas se o job for cancelado no meio do passo anterior, este passo
+      # garante o `down -v` da stack de teste (projeto `rende-e2e`). Não toca no Compose da renda-fixa-api.
+      - name: Derrubar a stack de teste
+        if: always()
+        run: docker compose -f e2e/compose.yml -p rende-e2e down -v --remove-orphans
+
+      - name: Relatório do Playwright e logs da stack
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-com-api-${{ matrix.parte }}
           path: |
             playwright-report/
-            test-results/smoke-compose.log
             test-results/e2e-api-compose.log
-          # O "Re-run failed jobs" repete o job na mesma execução, e o nome já existiria.
           overwrite: true
+
+  # O check que o ruleset da main exige. Não testa nada: reprova se algum job pesado não terminou em `success`. O `always()`
+  # é necessário porque o GitHub pularia este job quando um dos `needs` falha, e aceita um check exigido pulado como aprovado.
+  completo:
+    # No push de branch de trabalho este job é pulado, e o check pulado fica no mesmo commit do PR. O do PR só aparece
+    # quando os `needs` terminam; até lá, um "Build e testes" pulado liberaria o merge. Por isso, no push, o nome é outro.
+    name: ${{ (github.event_name != 'push' || github.ref == 'refs/heads/main') && 'Build e testes' || 'Build e testes (só no PR)' }}
+    # Job novo no arquivo entra aqui (`scripts/workflows.test.mjs` confere). O `rapido` é um check exigido próprio.
+    needs: [imagem, e2e-sem-api, e2e-com-api]
+    if: always() && (github.event_name != 'push' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Conferir o resultado dos jobs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: node scripts/check-job-results.mjs

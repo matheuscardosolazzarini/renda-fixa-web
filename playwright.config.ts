@@ -6,7 +6,8 @@ import { API_ORIGIN, APP_PORT, EXTERNAL_APP_URL, STORYBOOK_PORT } from './e2e/su
 // rodam as leituras no `chromium-api` e no `firefox`; por fim, `escritas` roda as gravações reais. Quem pede
 // `--project=chromium-api`, `--project=firefox` ou `--project=escritas` recebe a cadeia necessária; `--project=chromium`
 // não precisa da stack. Desde a W8 vêm depois os de conta (`conta` e `conta-firefox`) e, por último e sozinho,
-// `conta-login-parado`, que para o contêiner do login. Subir e derrubar a stack é do `npm run e2e:api` (scripts/e2e-api.mjs).
+// `conta-login-parado`, que para o contêiner do login. No CI, os de conta rodam em outra máquina, com outra stack
+// (`ACCOUNTS_ALONE`). Subir e derrubar a stack é do `npm run e2e:api` (scripts/e2e-api.mjs).
 const WITHOUT_API_STACK = [
   '**/api/**',
   '**/api-pronta/**',
@@ -26,9 +27,19 @@ const WITHOUT_API_STACK = [
 // cheia, os 30 s do teste e os 5 s da asserção acabavam antes da resposta. Nenhum deles mede tempo.
 const ACCOUNT_TIMEOUTS = { timeout: 90_000, expect: { timeout: 15_000 } };
 
+// A parte `contas` do CI (`npm run e2e:api -- --parte=contas`) tem uma stack só dela. Os projetos de conta vêm depois de
+// `escritas` só pela ordem, para não dividir a máquina: cada teste cria a própria conta. Da stack, eles só precisam das
+// cotações e das contas A e B. O `globalSetup` faz o mesmo que os testes do `api-pronta`, que rodam na outra parte: assim
+// nenhum teste se repete.
+const ACCOUNTS_ALONE = process.env['RENDE_E2E_PART'] === 'contas';
+const BEFORE_ACCOUNTS = ACCOUNTS_ALONE ? [] : ['escritas'];
+
 export default defineConfig({
   testDir: 'e2e',
+  ...(ACCOUNTS_ALONE ? { globalSetup: './e2e/support/preparo-das-contas.ts' } : {}),
   fullyParallel: true,
+  // Dois no CI, qualquer que seja a máquina: com ela cheia, os testes ficam instáveis. O ganho vem de mais máquinas (D-16).
+  ...(process.env['CI'] ? { workers: 2 } : {}),
   forbidOnly: Boolean(process.env['CI']),
   retries: 0,
   // O primeiro tira senha, token e cookie dos erros antes de os outros os escreverem.
@@ -116,7 +127,7 @@ export default defineConfig({
       ...ACCOUNT_TIMEOUTS,
       use: { ...devices['Desktop Chrome'] },
       testMatch: '**/conta/**/*.spec.ts',
-      dependencies: ['escritas'],
+      dependencies: BEFORE_ACCOUNTS,
     },
     // O cookie `Secure` em `http` e o ciclo da conta (RNF-07) e a Content-Security-Policy (T-423) também no Firefox.
     {
@@ -124,7 +135,7 @@ export default defineConfig({
       ...ACCOUNT_TIMEOUTS,
       use: { ...devices['Desktop Firefox'] },
       testMatch: ['**/conta/entrar-e-sair.spec.ts', '**/conta/csp.spec.ts'],
-      dependencies: ['escritas'],
+      dependencies: BEFORE_ACCOUNTS,
     },
     // Para o contêiner do login da stack, e por isso roda sozinho, depois de todos.
     {

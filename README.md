@@ -1,6 +1,6 @@
 # Rende
 
-![CI](https://github.com/matheuscardosolazzarini/renda-fixa-web/actions/workflows/ci.yml/badge.svg) ![Release](https://github.com/matheuscardosolazzarini/renda-fixa-web/actions/workflows/release.yml/badge.svg)
+![Release](https://github.com/matheuscardosolazzarini/renda-fixa-web/actions/workflows/release.yml/badge.svg)
 
 O Rende junta CDBs, LCIs, LCAs e títulos do Tesouro num lugar só e mostra quanto fica para você depois do Imposto de
 Renda e do IOF, hoje e no vencimento. É o front-end em Angular da
@@ -224,13 +224,13 @@ Scripts:
 - `npx playwright install chromium firefox`: instala os navegadores do Playwright. Basta uma vez por máquina. No Linux, `--with-deps` instala também as bibliotecas do sistema que eles exigem (é o que o CI faz).
 - `npm run e2e:full`: na máquina, compila o app e o Storybook e roda o ponta a ponta sem API. Não é usado no CI.
 - `npm run test:e2e`: roda os projetos do Playwright que não precisam da API nem do login (`chromium` e `firefox-componentes`) sobre os builds já feitos (`dist/` e `storybook-static/`). Não compila nada, então rode `e2e:full` ou os dois builds antes. Não sobe nem derruba nada.
-- `npm run e2e:api`: ponta a ponta contra a API e o login de verdade. Precisa do Docker e de um `npm run build` antes: o app testado é o `dist/` servido pelo Nginx do repositório, com o proxy e a CSP de verdade. Sobe `e2e/compose.yml` (dois PostgreSQL, a API e o login pelos SHAs no GHCR e o Nginx em `127.0.0.1:18080`), roda os projetos `chromium-api`, `firefox`, `escritas`, `conta`, `conta-firefox` e `conta-login-parado`, com os que eles exigem antes, e derruba a stack com `down -v` no fim, com ou sem falha. Começa sempre com os bancos vazios. O CDI e o IPCA vêm de um servidor falso do SGS (`e2e/compose.sgs.yml`), com cotações reais gravadas: o Banco Central não é chamado. `RENDE_API_TAG` e `RENDE_AUTH_TAG` trocam a versão da API e a do login. Se falhar, os logs da stack ficam em `test-results/e2e-api-compose.log`.
+- `npm run e2e:api`: ponta a ponta contra a API e o login de verdade. Precisa do Docker e de um `npm run build` antes: o app testado é o `dist/` servido pelo Nginx do repositório, com o proxy e a CSP de verdade. Sobe `e2e/compose.yml` (dois PostgreSQL, a API e o login pelos SHAs no GHCR e o Nginx em `127.0.0.1:18080`), roda os projetos `chromium-api`, `firefox`, `escritas`, `conta`, `conta-firefox` e `conta-login-parado`, com os que eles exigem antes, e derruba a stack com `down -v` no fim, com ou sem falha. Começa sempre com os bancos vazios. O CDI e o IPCA vêm de um servidor falso do SGS (`e2e/compose.sgs.yml`), com cotações reais gravadas: o Banco Central não é chamado. `RENDE_API_TAG` e `RENDE_AUTH_TAG` trocam a versão da API e a do login. Com `-- --parte=carteira` ou `-- --parte=contas`, roda só uma das duas partes, como o CI faz. Se falhar, os logs da stack ficam em `test-results/e2e-api-compose.log`.
 - `npm run e2e:rnf05`: medição do RNF-05 (cinquenta depósitos, mediana de cinco medições). Usa uma stack própria, com `down -v` no fim. Fica fora do CI.
 - `npm run smoke`: testa a imagem de `RENDE_WEB_IMAGE` com a stack do `docker-compose.yml`, no projeto `rende-smoke` e na porta 18090: o que o Nginx entrega e repassa, os nomes que ele aceita e recusa, as três jornadas, a API parada e, por último, o limite de tentativas de login. Derruba tudo com `down -v` no fim. As cotações vêm do mesmo servidor falso do `e2e:api`. Com `-- --http`, pula as jornadas.
 - `npm run check:contrast`: confere o contraste AA (WCAG 2.2) dos tokens semânticos.
 - `npm run check:no-external`: confere que o build não depende de recurso externo, como CDN de fontes.
 
-O CI (`.github/workflows/ci.yml`) roda tudo o que é de ponta a ponta, exceto o `rnf-05`: `npm run test:e2e`, `npm run e2e:api` e, contra a imagem construída no próprio job, `npm run smoke -- --http`. A release (`release.yml`) roda o `npm run smoke` completo contra a imagem publicada.
+O CI (`.github/workflows/ci.yml`) roda tudo o que é de ponta a ponta, exceto o `rnf-05`, em jobs paralelos: `npm run test:e2e` em duas partes (`--shard`), `npm run e2e:api` nas duas partes dele e, contra a imagem construída no próprio job, `npm run smoke -- --http`. O check "Build e testes" só passa se todos passarem. Na `main`, quem roda o CI é a release (`release.yml`), antes de publicar a imagem; depois ela roda o `npm run smoke` completo contra a imagem publicada.
 
 Para construir e testar a imagem na máquina (no PowerShell, defina a variável com `$env:RENDE_WEB_IMAGE = 'rende-web:local'`):
 
