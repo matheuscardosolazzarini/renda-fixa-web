@@ -44,6 +44,12 @@ Front-end em Angular 22 da renda-fixa-api. Leia antes de qualquer tarefa:
 - Skill `angular-developer` (oficial do Angular) para padrões de código; a `testes-angular` continua valendo para testes.
 - Referência visual: canvas "Rende — telas do app" (https://claude.ai/artifact/2YCdvbQmu9xU7UdnZdyfH6).
 
+## Rotina de testes na máquina
+
+- Durante o trabalho, rode só os testes relacionados à mudança.
+- A suíte completa roda uma vez, no fim. Se algo mudar depois, repita só o que foi afetado.
+- Repetição de 20 vezes só para teste novo ou corrigido que dependa de tempo, rede ou animação.
+
 ## Verificação visual (obrigatória em toda tela)
 
 Ao terminar uma tela ou componente, antes de dar a tarefa por pronta:

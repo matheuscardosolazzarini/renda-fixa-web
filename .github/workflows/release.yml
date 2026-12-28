@@ -1,7 +1,8 @@
 name: Release
 
 # Entrega (W6, D-16): cada ida à main gera a imagem do front no GHCR com a tag do SHA; a `latest` só se move depois do
-# smoke com a stack completa. Sem `paths-ignore`: os `docs/` do front mudam a página Sobre o projeto, que vai na imagem.
+# smoke com a stack completa. É daqui que o CI roda na main: o `ci.yml` não tem gatilho de push nela. Sem `paths-ignore`:
+# os `docs/` do front mudam a página Sobre o projeto, que vai na imagem.
 on:
   push:
     branches: [main]
@@ -13,7 +14,8 @@ permissions:
   contents: read
 
 # Uma execução por vez, sem cancelar a que está em andamento: a ordem das execuções preserva a ordem em que a `latest` é
-# movida. Se várias chegarem enquanto uma roda, o GitHub guarda só a mais recente na fila.
+# movida. Se várias chegarem enquanto uma roda, o GitHub guarda só a mais recente na fila: o commit do meio não tem CI nem
+# imagem próprios, e o mais recente contém as mudanças dele.
 concurrency:
   group: release
   cancel-in-progress: false

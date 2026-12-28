@@ -7,6 +7,8 @@
 //
 // Uso: node scripts/e2e-api.mjs            (projetos `chromium-api`, `firefox`, `escritas` e os de conta, com as
 //                                            dependências deles)
+//      node scripts/e2e-api.mjs --parte=carteira   (só os da carteira e das escritas) ou --parte=contas (só os de conta).
+//                                            Cada parte sobe a própria stack: é como o CI as roda, uma por máquina.
 //      node scripts/e2e-api.mjs --rnf05    (projeto `rnf-05`, numa stack própria; fora do CI)
 //      Argumentos depois de `--` vão para o `playwright test` (ex.: `-- --grep T-160`).
 //
@@ -24,6 +26,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { printSgsRequests, saveComposeLogs } from './compose-logs.mjs';
+import { projectsOf, readPart } from './e2e-parts.mjs';
 import { resolveMigratorTags } from './migrator-tags.mjs';
 import { appUrl, testStackEnv, waitForApiAndAuth } from './stacks.mjs';
 
@@ -41,7 +44,12 @@ if (!existsSync(join(root, 'dist', 'renda-fixa-web', 'browser', 'index.html'))) 
 }
 
 let migrators;
+let part;
 try {
+  part = readPart(process.argv.slice(2));
+  if (rnf05 && part !== undefined) {
+    throw new Error('O --rnf05 não tem partes.');
+  }
   migrators = resolveMigratorTags(process.env);
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
@@ -59,10 +67,10 @@ const composeEnv = {
   RENDE_APP_URL: appUrl(projectName),
   // O teste do login parado para e religa o contêiner `auth` desta stack, e de nenhuma outra.
   RENDE_COMPOSE_PROJECT: projectName,
+  // Na parte `contas`, os projetos de conta não esperam os da carteira (playwright.config.ts).
+  RENDE_E2E_PART: part ?? '',
 };
-const projects = rnf05
-  ? ['rnf-05']
-  : ['chromium-api', 'firefox', 'escritas', 'conta', 'conta-firefox', 'conta-login-parado'];
+const projects = rnf05 ? ['rnf-05'] : projectsOf(part);
 
 function compose(args, options = { stdio: 'inherit' }) {
   // Os caminhos relativos dos dois arquivos partem da raiz do repositório, e não da pasta do primeiro.
