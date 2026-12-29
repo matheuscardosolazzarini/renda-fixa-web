@@ -525,10 +525,10 @@ Pendência achada na W9, anterior a ela (W4), **resolvida em 28/12/2026** (rodad
 tela seguinte não abre, o cadastro, a edição, a exclusão e o registro de depósito mostravam um erro de escrita, e a pessoa podia registrar o
 depósito duas vezes.
 
-Pendência achada na W9, anterior a ela (W5): na Apresentação, a troca de fontes desloca o texto no carregamento quando a máquina ou a rede está
-lenta. Em 390 px, a página é desenhada com a fonte reserva; quando a do app chega, o título ganha uma linha e o que vem abaixo desce 48 px. O
+Pendência achada na W9, anterior a ela (W5), **resolvida em 28/12/2026** (rodada "Correção — Pulo das fontes", abaixo): na Apresentação, a troca
+de fontes deslocava o texto no carregamento quando a máquina ou a rede estava lenta. Em 390 px, a página é desenhada com a fonte reserva; quando a do app chega, o título ganha uma linha e o que vem abaixo desce 48 px. O
 T-300 a pega de vez em quando: o limite é 0,01 e ele mediu 0,0257 nas 2 execuções em contêiner Linux com 2 CPUs ocupadas (2 falhas em 2;
-amostra pequena). Atrasando só as fontes em 700 ms, o deslocamento somou 0,076. O teste fica como está, e a correção vai numa branch própria.
+amostra pequena). Atrasando só as fontes em 700 ms, o deslocamento somou 0,076. O teste ficou como está.
 
 ### Correção — Escrita gravada (28/12/2026)
 
@@ -544,7 +544,7 @@ Evidência: 1997 testes Vitest (eram 1938), 217 de scripts, `test:e2e` 504, `e2e
 acessibilidade no Lighthouse. Os 12 testes novos de ponta a ponta passaram 240 de 240 (20 vezes cada, 2 workers, 8 processos ocupando as 8
 threads da máquina, sem retry). A primeira bateria teve 48 falhas em 220, todas por tempo: a interceptação
 de rede desligava o cache, cada recarga baixava o app inteiro, e um dos testes abria quatro documentos. Os testes mudaram; os prazos, não.
-Falta o CI remoto, que só roda depois do commit.
+CI #79 verde no PR #27.
 
 Fica em aberto: enquanto o navegador ainda busca o pedaço da tela seguinte, um F5 reabre o formulário vazio, sem dizer que já foi salvo.
 Resolver pede um texto novo na espera.
@@ -557,7 +557,25 @@ Rodada curta, sem fase. Spec, medições e lista dos testes lentos em `SPEC-OTIM
 - [x] Resultado `failure`, `cancelled` ou `skipped` reprova o check exigido, com teste; o check pulado no push de branch tem outro nome
 - [x] Na `main`, o CI roda uma vez só, chamado pelo `release.yml`
 - [x] Mesmos testes: `test:e2e` 504, `e2e:api` 251 e smoke `--http` 148, sem faltar nem repetir
-- [ ] PR em até 8 minutos e Release em até 12, medidos no GitHub (estimado: 4min30 e 7min30)
+- [x] PR em até 8 minutos, medido no GitHub: 4min34 (PR #28, CI #82)
+- [ ] Release em até 12 minutos. A #11 levou 15min42, com o checkout de um job travado por 9min08 no GitHub; fecha com uma execução abaixo de 12
+
+### Correção — Pulo das fontes (28/12/2026)
+
+Rodada curta, sem fase. Spec, medições por tela e limites em `SPEC-CORRECAO-PULO-DAS-FONTES.md`. Textos, tamanhos e fontes finais não mudam.
+
+- [x] Reproduzido antes da correção: a T-300 falhou com 0,0257 em contêiner Linux e, com as fontes seguradas, a troca deslocou 0,0762 em 390 px
+- [x] Reservas com a medida das fontes do app (Arial, Liberation Sans, Roboto e as de largura fixa), calculadas dos arquivos por script (`DESIGN.md`, seção 5)
+- [x] Na Apresentação, 0,0762 passou a 0,0000 em 390 px; nas cinco telas testadas, o maior deslocamento caiu de 0,0896 para 0,0015 (limite 0,01)
+- [x] No Firefox, que não usava as reservas sozinho, os 104 px que a Apresentação descia em 390 px viraram zero
+- [x] Tela final idêntica à de antes; nenhuma fonte pedida duas vezes; CSP e dependências iguais
+
+Evidência: 2000 testes Vitest (eram 1997), 250 de scripts (eram 246), `test:e2e` 523 (eram 504), `e2e:api` 251, bundle inicial de 115.057 B e 100 de
+acessibilidade no Lighthouse. Os testes novos e a T-300, 20 vezes cada com a CPU ocupada: 400 de 400 em contêiner Linux e 399 de 400 no Windows, onde
+o próprio Firefox caiu uma vez, com a máquina quase sem memória livre (repetido, 20 de 20). Falta o CI remoto, que só roda depois do commit.
+
+Em aberto: Safari e Android de verdade não foram testados. **Achado, sem correção aqui:** no Detalhe em 390 px, a linha de dados sob o título passa do
+esqueleto de uma linha para duas quando o investimento chega e desloca 0,0162 (limite 0,01), com qualquer fonte.
 
 ### Próximos passos, fora da W9
 

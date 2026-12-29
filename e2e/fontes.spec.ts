@@ -21,7 +21,7 @@ function recordRequests(page: Page): RequestRecord[] {
   return requests;
 }
 
-/** Famílias com pelo menos uma face carregada agora. */
+/** Famílias do app com pelo menos uma face carregada agora. As reservas (`local()`, sem requisição) ficam de fora. */
 async function loadedFamilies(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const loaded = new Set<string>();
@@ -30,7 +30,7 @@ async function loadedFamilies(page: Page): Promise<string[]> {
         loaded.add(face.family.replaceAll('"', ''));
       }
     });
-    return [...loaded].sort();
+    return [...loaded].filter((family) => !family.startsWith('Reserva ')).sort();
   });
 }
 

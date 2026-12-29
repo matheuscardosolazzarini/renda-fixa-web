@@ -57,7 +57,8 @@ export default defineConfig({
     // completo, que lê a fonte do perfil): exige `npx playwright install chromium` sem `--only-shell`.
     { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: WITHOUT_API_STACK },
     // T-124 e T-125 (a tabela em cartão) e as cores forçadas (QA-W3-05) também no Firefox (RNF-02).
-    // Sem a stack: lidos no Storybook. O `tabela-fonte-grande` usa o mesmo fixture (`fonte-do-navegador.ts`), que sobe o
+    // A troca de fontes entrou em 28/12/2026: o Firefox carrega as reservas por outro caminho (T-483). Esta usa o app.
+    // Sem a stack: os outros são lidos no Storybook. O `tabela-fonte-grande` usa o mesmo fixture (`fonte-do-navegador.ts`), que sobe o
     // Firefox com a fonte nas preferências.
     {
       name: 'firefox-componentes',
@@ -67,6 +68,7 @@ export default defineConfig({
         '**/componentes/tabela-fonte-grande.spec.ts',
         '**/componentes/cores-forcadas.spec.ts',
         '**/componentes/grafico-mensal.spec.ts',
+        '**/troca-de-fontes-em-todo-navegador.spec.ts',
       ],
     },
     { name: 'api-pronta', use: { ...devices['Desktop Chrome'] }, testMatch: '**/api-pronta/**/*.spec.ts' },
