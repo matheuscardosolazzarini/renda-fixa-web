@@ -118,6 +118,20 @@ usam apenas os semânticos, então um modo claro futuro troca só o nível 2.
 As três fontes são servidas pelo próprio app (`@fontsource` ou woff2 em `public/fonts`), só com o subconjunto latino e
 `font-display: swap`. Nada de Google Fonts por CDN: evita requisição a terceiros e texto piscando nos testes visuais.
 
+**Fonte reserva** (28/12/2026). Até a fonte do app chegar, o texto é desenhado com uma fonte da máquina ajustada à medida dela, e por isso a
+chegada não muda a quebra de linha nem empurra a página:
+
+- Cada `--font-family-*` lista a fonte do app, as reservas e só então a do sistema. As reservas são `@font-face` com `local()`, sem requisição:
+  Arial ou Liberation Sans e depois Roboto, para títulos e texto; Consolas e depois Courier New, Liberation Mono ou Droid Sans Mono, para números.
+- `size-adjust` iguala a largura média, e os três `*-override`, a linha de base. Há um ajuste por família, fonte local e peso.
+- `src/styles/tokens/_font-fallbacks.scss` é gerado: não edite. Um teste em `test:scripts` falha se ele não bater com as fontes instaladas.
+- No Firefox, quem pede a carga das reservas é `core/fonts/reserve-fonts.ts`: ele não a começa sozinho enquanto a fonte do app está chegando.
+
+Para recalcular quando uma fonte do app mudar de versão, rode `node scripts/font-fallbacks.mjs --medir` (precisa do Chromium do Playwright). Família ou
+peso novo entra antes na lista `FAMILIES` do script. Para trocar ou acrescentar uma fonte local, mude `LOCALS` e passe a pasta com todos os `.ttf`:
+`--medir <pasta>`. Depois, `npm run build` e `npx playwright test --project=chromium troca-de-fontes`. Limites, suporte por navegador
+e a origem dos arquivos: `SPEC-CORRECAO-PULO-DAS-FONTES.md`.
+
 | Token | Tamanho | Altura de linha | Uso |
 |---|---|---|---|
 | `--font-size-display` | 64px (40px no celular) | 1 | número dominante da Início |

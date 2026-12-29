@@ -1,0 +1,162 @@
+// Gerado por scripts/font-fallbacks.mjs a partir dos arquivos das fontes. Não edite à mão (DESIGN.md, seção 5).
+$heading: 'Reserva Space Grotesk Arial', 'Reserva Space Grotesk Roboto';
+$body: 'Reserva Inter Arial', 'Reserva Inter Roboto';
+$mono: 'Reserva JetBrains Mono Consolas', 'Reserva JetBrains Mono Courier';
+
+@font-face {
+  font-family: 'Reserva Space Grotesk Arial';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  size-adjust: 107.18%;
+  ascent-override: 91.81%;
+  descent-override: 27.24%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva Space Grotesk Arial';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  size-adjust: 100.32%;
+  ascent-override: 98.09%;
+  descent-override: 29.11%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva Space Grotesk Roboto';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 108.25%;
+  ascent-override: 90.9%;
+  descent-override: 26.97%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva Space Grotesk Roboto';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 108.34%;
+  ascent-override: 90.83%;
+  descent-override: 26.95%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva Inter Arial';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  size-adjust: 105.6%;
+  ascent-override: 91.74%;
+  descent-override: 22.84%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva Inter Arial';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans');
+  size-adjust: 106.36%;
+  ascent-override: 91.08%;
+  descent-override: 22.68%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva Inter Arial';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('LiberationSans-Bold');
+  size-adjust: 100.49%;
+  ascent-override: 96.41%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva Inter Roboto';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 107.14%;
+  ascent-override: 90.42%;
+  descent-override: 22.51%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva Inter Roboto';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 107.91%;
+  ascent-override: 89.77%;
+  descent-override: 22.35%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva Inter Roboto';
+  font-style: normal;
+  font-weight: 600;
+  src: local('Roboto'), local('Roboto-Regular');
+  size-adjust: 108.68%;
+  ascent-override: 89.14%;
+  descent-override: 22.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva JetBrains Mono Consolas';
+  font-style: normal;
+  font-weight: 400;
+  src: local('Consolas');
+  size-adjust: 109.13%;
+  ascent-override: 93.47%;
+  descent-override: 27.49%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva JetBrains Mono Consolas';
+  font-style: normal;
+  font-weight: 500;
+  src: local('Consolas');
+  size-adjust: 109.13%;
+  ascent-override: 93.47%;
+  descent-override: 27.49%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva JetBrains Mono Courier';
+  font-style: normal;
+  font-weight: 400;
+  src:
+    local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono'),
+    local('Droid Sans Mono'), local('DroidSansMono');
+  size-adjust: 99.98%;
+  ascent-override: 102.02%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Reserva JetBrains Mono Courier';
+  font-style: normal;
+  font-weight: 500;
+  src:
+    local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono'), local('LiberationMono'),
+    local('Droid Sans Mono'), local('DroidSansMono');
+  size-adjust: 99.98%;
+  ascent-override: 102.02%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}

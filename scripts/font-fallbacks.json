@@ -1,0 +1,164 @@
+{
+  "app": {
+    "space-grotesk/files/space-grotesk-latin-500-normal": {
+      "sha256": "1b1a8131d9edf975d9decee81e2f2bf504812f7a4f498e5500f28a613e22e64c",
+      "ascent": 0.984,
+      "descent": 0.292,
+      "lineGap": 0,
+      "widths": {
+        "heading": 0.49314,
+        "body": 0.4891,
+        "mono": 0.51103
+      }
+    },
+    "space-grotesk/files/space-grotesk-latin-600-normal": {
+      "sha256": "685bbbf69fa616df1ef81847c85fc76be097ddfb3468ff2257be54511ab3130f",
+      "ascent": 0.984,
+      "descent": 0.292,
+      "lineGap": 0,
+      "widths": {
+        "heading": 0.49353,
+        "body": 0.48926,
+        "mono": 0.51371
+      }
+    },
+    "inter/files/inter-latin-400-normal": {
+      "sha256": "8909904ab6c872eb994093482a88a28eca2cd95912d7b6fecd72103b0dc07edc",
+      "ascent": 0.96875,
+      "descent": 0.2412109375,
+      "lineGap": 0,
+      "widths": {
+        "heading": 0.4873,
+        "body": 0.48611,
+        "mono": 0.51468
+      }
+    },
+    "inter/files/inter-latin-500-normal": {
+      "sha256": "f3779f1efccc4bdcdf9c0a02ab95bf6bd092ed09c48c08cedc725889edd1d19f",
+      "ascent": 0.96875,
+      "descent": 0.2412109375,
+      "lineGap": 0,
+      "widths": {
+        "heading": 0.4919,
+        "body": 0.4896,
+        "mono": 0.52282
+      }
+    },
+    "inter/files/inter-latin-600-normal": {
+      "sha256": "f9a06e79cd3a2a20951c0f0e28f66dd0e6d3fda73911d640a2125c8fcb78f21a",
+      "ascent": 0.96875,
+      "descent": 0.2412109375,
+      "lineGap": 0,
+      "widths": {
+        "heading": 0.49646,
+        "body": 0.49308,
+        "mono": 0.53091
+      }
+    },
+    "jetbrains-mono/files/jetbrains-mono-latin-400-normal": {
+      "sha256": "14425ba9c695763c1547f48a206b7aa60350a33ae23de09f0407877f3fcd89eb",
+      "ascent": 1.02,
+      "descent": 0.3,
+      "lineGap": 0,
+      "widths": {
+        "heading": 0.6,
+        "body": 0.6,
+        "mono": 0.6
+      }
+    },
+    "jetbrains-mono/files/jetbrains-mono-latin-500-normal": {
+      "sha256": "cb182feeed4d798ff6961d3c79f7026279448fca0676438aaecb21f3fc39553a",
+      "ascent": 1.02,
+      "descent": 0.3,
+      "lineGap": 0,
+      "widths": {
+        "heading": 0.6,
+        "body": 0.6,
+        "mono": 0.6
+      }
+    }
+  },
+  "locals": {
+    "arial": {
+      "file": "arial.ttf",
+      "sha256": "edfbd22a3d088fc2f5d7c79b8c9c732df6dc878a60f0a80be0f92a3c7a634404",
+      "widths": {
+        "heading": 0.46011,
+        "body": 0.46033,
+        "mono": 0.49497
+      }
+    },
+    "arialBold": {
+      "file": "arialbd.ttf",
+      "sha256": "4d59199834e7439c67ea4949407639961060b21b173833f566eb60ac6fd8f5af",
+      "widths": {
+        "heading": 0.49198,
+        "body": 0.4907,
+        "mono": 0.49553
+      }
+    },
+    "liberationSans": {
+      "file": "LiberationSans-Regular.ttf",
+      "sha256": "4659bc0c58c5028dd488ec928d41d9265db43d9b669fc14ca8b0832daca7b144",
+      "widths": {
+        "heading": 0.46011,
+        "body": 0.46033,
+        "mono": 0.49497
+      }
+    },
+    "liberationSansBold": {
+      "file": "LiberationSans-Bold.ttf",
+      "sha256": "3973aa5054fb467dd5627245d3dc82e37bf16fe075756156a570455871351582",
+      "widths": {
+        "heading": 0.49198,
+        "body": 0.4907,
+        "mono": 0.49553
+      }
+    },
+    "roboto": {
+      "file": "Roboto-Regular.ttf",
+      "sha256": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174",
+      "widths": {
+        "heading": 0.45554,
+        "body": 0.45371,
+        "mono": 0.49309
+      }
+    },
+    "consolas": {
+      "file": "consola.ttf",
+      "sha256": "cf00b507b3286870cc5064ebd0633c303f70b491a4af25eec2d32df413db0179",
+      "widths": {
+        "heading": 0.54981,
+        "body": 0.54981,
+        "mono": 0.5498
+      }
+    },
+    "courierNew": {
+      "file": "cour.ttf",
+      "sha256": "e4a66a0259718d0c8f4b6e14319b4803ced45afbddf3abba8b8c3e2006856206",
+      "widths": {
+        "heading": 0.6001,
+        "body": 0.6001,
+        "mono": 0.6001
+      }
+    },
+    "liberationMono": {
+      "file": "LiberationMono-Regular.ttf",
+      "sha256": "395fa5ab8d40c8eba390ced528744ea75a7f69aabf3e68b6f925ca0e39a27370",
+      "widths": {
+        "heading": 0.6001,
+        "body": 0.6001,
+        "mono": 0.6001
+      }
+    },
+    "droidSansMono": {
+      "file": "DroidSansMono.ttf",
+      "sha256": "db19a1fdaba41cc4a2fec0330e5c15e71c6dd68a3ef074f4f28268828b45c862",
+      "widths": {
+        "heading": 0.6001,
+        "body": 0.6001,
+        "mono": 0.6001
+      }
+    }
+  }
+}

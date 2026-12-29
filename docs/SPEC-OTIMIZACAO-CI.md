@@ -77,15 +77,19 @@ O `e2e:api` sem `--parte` não foi executado inteiro depois da mudança: a lista
 
 | Job | Antes | Estimado | Depois (GitHub) |
 |---|---|---|---|
-| Verificações rápidas | 2min27 | 2min27 | |
-| Imagem e smoke | dentro do Build e testes | 2min10 | |
-| Ponta a ponta sem API (1 de 2) | dentro do Build e testes | 3min30 | |
-| Ponta a ponta sem API (2 de 2) | dentro do Build e testes | 4min | |
-| Ponta a ponta com a API (carteira) | dentro do Build e testes | 3min40 | |
-| Ponta a ponta com a API (contas) | dentro do Build e testes | 4min | |
-| Build e testes | 12min55 | 10 s | |
-| **PR inteiro** (meta: 8 min) | 12min04 (CI #79) | 4min30 | |
-| **Release inteira** (meta: 12 min) | 18min31 | 7min30 | |
+| Verificações rápidas | 2min27 | 2min27 | 2min11 |
+| Imagem e smoke | dentro do Build e testes | 2min10 | 1min55 |
+| Ponta a ponta sem API (1 de 2) | dentro do Build e testes | 3min30 | 2min54 |
+| Ponta a ponta sem API (2 de 2) | dentro do Build e testes | 4min | 4min13 |
+| Ponta a ponta com a API (carteira) | dentro do Build e testes | 3min40 | 4min12 |
+| Ponta a ponta com a API (contas) | dentro do Build e testes | 4min | 3min24 |
+| Build e testes | 12min55 | 10 s | 6 s |
+| **PR inteiro** (meta: 8 min) | 12min04 (CI #79) | 4min30 | 4min34 |
+| **Release inteira** (meta: 12 min) | 18min31 | 7min30 | 15min42 |
+
+"Depois (GitHub)" é o PR #28 (CI #82) e, na última linha, a Release #11. A Release passou da meta porque o checkout do job de contas travou por
+9min08 no GitHub; nos outros jobs ele levou de 2 a 4 s. Sem isso, ela teria levado uns 7min40. A meta da Release segue aberta até uma execução
+abaixo de 12 minutos.
 
 Separar o `e2e:api` corta o tempo dele de 5min24 para uns 3 min, e por isso passa do critério de 1 minuto.
 
@@ -160,7 +164,7 @@ Os 20 mais lentos do `e2e:api`:
 
 ## Em aberto
 
-- O tempo real e o nome do job pulado no push só aparecem no GitHub. Seja qual for o nome mostrado, ele não é "Build e testes".
+- O nome do job pulado no push só aparece no GitHub. Seja qual for o nome mostrado, ele não é "Build e testes".
 - Com três merges seguidos, o do meio fica sem CI próprio. O GitHub aceita `queue: max` no `concurrency` do `release.yml`, que roda todos em
   ordem, uma release inteira para cada um.
 - O `e2e-latest.yml` ainda compila o Storybook (30 s), que o `e2e:api` não usa. É semanal e ficou como estava.
