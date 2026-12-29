@@ -6,11 +6,20 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { catchError, map, of, pipe, switchMap, tap } from 'rxjs';
 import { ApiError, toApiError } from '../http/api-error';
 import { Session } from '../session/session';
-import { buildInvestments, InvestmentSummary, PortfolioSummary, readPortfolioSummary } from './portfolio.models';
+import {
+  buildInvestments,
+  InvestmentSummary,
+  PortfolioInvestment,
+  PortfolioSummary,
+  readPortfolioSummary,
+} from './portfolio.models';
 
 const SUMMARY_URL = '/api/Portfolio/summary';
 
 export type PortfolioStatus = 'idle' | 'loading' | 'loaded' | 'error';
+
+/** O que o cabeçalho do Detalhe mostra antes de a API responder. Nenhum valor, e nada além disto. */
+export type KnownInvestment = Pick<PortfolioInvestment, 'name' | 'assetType' | 'indexType' | 'rate' | 'maturityDate'>;
 
 export interface PortfolioState {
   /** Data pedida (`aaaa-mm-dd`); `null` é o padrão da API (hoje). */
@@ -24,6 +33,8 @@ export interface PortfolioState {
   summaryRequestedDate: string | null;
   /** Um item por `byAsset`, já cruzado com `positions`. Vazio quando `summary` é `null`. */
   investments: InvestmentSummary[];
+  /** O que alguma lista já mostrou, por `id`. Só em memória, e só da conta atual: o fim da sessão apaga. */
+  known: Readonly<Partial<Record<string, KnownInvestment>>>;
   status: PortfolioStatus;
   error: ApiError | null;
 }
@@ -33,6 +44,7 @@ const initialState: PortfolioState = {
   summary: null,
   summaryRequestedDate: null,
   investments: [],
+  known: {},
   status: 'idle',
   error: null,
 };
@@ -64,12 +76,37 @@ export const PortfolioStore = signalStore(
     ),
   })),
   withMethods((store, http = inject(HttpClient)) => {
+    // Uma leitura que saiu antes de uma escrita pode chegar depois dela, com o nome antigo. Cada escrita avança o relógio.
+    let clock = 0;
+    const forgottenAt = new Map<string, number>();
+
+    /** Quando uma leitura começa: `remember` precisa disto para recusar o que mudou depois. */
+    const readingStarted = (): number => clock;
+
+    const remember = (assets: readonly PortfolioInvestment[], startedAt: number): void => {
+      const fresh = assets.flatMap<[string, KnownInvestment]>(
+        ({ id, name, assetType, indexType, rate, maturityDate }) =>
+          startedAt < (forgottenAt.get(id) ?? 0) ? [] : [[id, { name, assetType, indexType, rate, maturityDate }]],
+      );
+      patchState(store, ({ known }) => ({ known: { ...known, ...Object.fromEntries(fresh) } }));
+    };
+
+    /** O investimento mudou ou deixou de existir: só uma leitura que começar daqui em diante volta a valer. */
+    const forget = (id: string): void => {
+      clock += 1;
+      forgottenAt.set(id, clock);
+      patchState(store, ({ known }) => ({
+        known: Object.fromEntries(Object.entries(known).filter(([key]) => key !== id)),
+      }));
+    };
+
     const load = rxMethod<string | null>(
       pipe(
         tap((referenceDate) => {
           patchState(store, { referenceDate, status: 'loading', error: null });
         }),
         switchMap((referenceDate) => {
+          const startedAt = readingStarted();
           const params =
             referenceDate === null ? new HttpParams() : new HttpParams().set('referenceDate', referenceDate);
           return http.get<unknown>(SUMMARY_URL, { params }).pipe(
@@ -86,6 +123,10 @@ export const PortfolioStore = signalStore(
                 status: 'loaded',
                 error: null,
               });
+              remember(
+                investments.map(({ asset }) => asset),
+                startedAt,
+              );
             }),
             catchError((error: unknown) => {
               patchState(store, {
@@ -105,6 +146,9 @@ export const PortfolioStore = signalStore(
     return {
       /** Pede o consolidado da data (`null` = padrão da API). Com um signal, repete a cada mudança dele. */
       load,
+      readingStarted,
+      remember,
+      forget,
       /** Repete o pedido com a data atual. A W4 chama depois de gravar (D-04). */
       reload(): void {
         load(store.referenceDate());

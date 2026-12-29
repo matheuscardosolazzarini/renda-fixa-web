@@ -157,7 +157,7 @@ jobs:
         run: npm ci
 
       - name: Instalar o navegador
-        run: npx playwright install --with-deps chromium
+        run: node scripts/install-browsers.mjs chromium
 
       # O script derruba a stack no fim, com ou sem falha.
       - name: Smoke com as três jornadas

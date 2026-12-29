@@ -5,6 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { apiEnvelopeInterceptor } from '../http/api-envelope.interceptor';
 import { ApiError } from '../http/api-error';
 import { successEnvelope } from '../http/testing/envelopes';
+import { PortfolioStore } from '../portfolio/portfolio.store';
 import { AssetsApi } from './assets.api';
 
 function asset(id: string, name: string) {
@@ -46,6 +47,21 @@ describe('AssetsApi', () => {
 
     // Assert
     expect(api.list.value()?.map(({ name }) => name)).toEqual(['Álcool', 'Banco']);
+  });
+
+  it('T-491 ensina ao PortfolioStore o título de cada investimento, menos o que mudou depois do pedido', async () => {
+    // Arrange
+    const portfolio = TestBed.inject(PortfolioStore);
+    TestBed.tick();
+
+    // Act
+    portfolio.forget('2');
+    httpMock.expectOne('/api/Assets').flush(successEnvelope([asset('1', 'Álcool'), asset('2', 'Banco')]));
+    await TestBed.inject(ApplicationRef).whenStable();
+
+    // Assert
+    expect(Object.keys(portfolio.known())).toEqual(['1']);
+    expect(portfolio.known()['1']?.name).toBe('Álcool');
   });
 
   it('T-185 recusa item sem id com ApiError genérico', async () => {

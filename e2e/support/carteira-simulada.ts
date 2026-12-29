@@ -110,11 +110,20 @@ function answer(url: URL): unknown {
   return null;
 }
 
-/** Responde `/api` com dados fixos, cada resposta depois de `delayMs` e, se houver, de `release`. */
-export async function mockWallet(page: Page, delayMs = 0, release: Promise<void> = Promise.resolve()): Promise<void> {
+/** Responde `/api` com dados fixos, cada resposta depois de `delayMs` e, se houver, de `release`. `name` é o do primeiro. */
+export async function mockWallet(
+  page: Page,
+  delayMs = 0,
+  release: Promise<void> = Promise.resolve(),
+  name = assets[0].name,
+): Promise<void> {
   await page.route('**/api/**', async (route) => {
     if (isAuthRequest(route)) return route.fallback();
     await Promise.all([release, new Promise((resolve) => setTimeout(resolve, delayMs))]);
-    await route.fulfill({ contentType: 'application/json', body: envelope(answer(new URL(route.request().url()))) });
+    const body = envelope(answer(new URL(route.request().url()))).replaceAll(
+      `"${assets[0].name}"`,
+      JSON.stringify(name),
+    );
+    await route.fulfill({ contentType: 'application/json', body });
   });
 }

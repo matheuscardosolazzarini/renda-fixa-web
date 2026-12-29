@@ -1,6 +1,8 @@
 {
   "extends": ["stylelint-config-standard-scss"],
+  "plugins": ["./scripts/stylelint-hover-in-media.mjs"],
   "rules": {
+    "rende/hover-in-media": true,
     "selector-class-pattern": [
       "^[a-z][a-z0-9]*(-[a-z0-9]+)*(__[a-z][a-z0-9]*(-[a-z0-9]+)*)?(--[a-z][a-z0-9]*(-[a-z0-9]+)*)?$",
       {

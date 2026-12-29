@@ -1,9 +1,11 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, type Observable } from 'rxjs';
 import { apiEnvelopeInterceptor } from '../../../core/http/api-envelope.interceptor';
 import { exampleAsset, successEnvelope } from '../../../core/http/testing/envelopes';
+import { readInvestmentAsset } from '../../../core/assets/asset.models';
+import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
 import { InvestmentWriter } from './investment-writer';
 
 describe('InvestmentWriter', () => {
@@ -75,5 +77,36 @@ describe('InvestmentWriter', () => {
     // Assert
     expect(req.request.body).toMatchObject({ investedAmount: '8000.00' });
     await expect(result).resolves.toMatchObject({ id: 'position-id', assetId: 'asset-id' });
+  });
+
+  describe('T-491 o que se sabia do investimento', () => {
+    const changes = { name: 'Novo', issuer: 'Banco', rate: '1', issueDate: '2026-01-01', maturityDate: '2027-01-01' };
+
+    it.each<[string, () => Observable<unknown>]>([
+      ['a edição', () => writer.update(exampleAsset().id ?? '', changes)],
+      ['a exclusão', () => writer.remove(exampleAsset().id ?? '')],
+    ])('%s o apaga ao sair e de novo ao terminar, mesmo sem resposta', async (_, send) => {
+      // Arrange
+      const portfolio = TestBed.inject(PortfolioStore);
+      const asset = readInvestmentAsset(exampleAsset());
+      portfolio.remember([asset], portfolio.readingStarted());
+
+      // Act
+      const sent = firstValueFrom(send()).catch(() => 'falhou');
+
+      // Assert
+      expect(portfolio.known()).toEqual({});
+
+      // Act: uma leitura durante o envio ainda pode trazer o nome antigo
+      const during = portfolio.readingStarted();
+      portfolio.remember([asset], during);
+      httpMock.expectOne(`/api/Assets/${asset.id}`).error(new ProgressEvent('error'));
+
+      // Assert
+      await expect(sent).resolves.toBe('falhou');
+      expect(portfolio.known()).toEqual({});
+      portfolio.remember([asset], during);
+      expect(portfolio.known()).toEqual({});
+    });
   });
 });

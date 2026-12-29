@@ -54,6 +54,7 @@ describe('limpeza do fim da sessão (T-376)', () => {
     // Arrange
     const store = loadPortfolio();
     expect(store.investments().length).toBeGreaterThan(0);
+    expect(Object.keys(store.known())).not.toEqual([]);
 
     // Act
     endSession();
@@ -61,6 +62,7 @@ describe('limpeza do fim da sessão (T-376)', () => {
     // Assert
     expect(store.summary()).toBeNull();
     expect(store.investments()).toEqual([]);
+    expect(store.known()).toEqual({});
     expect(store.referenceDate()).toBeNull();
     expect(store.status()).toBe('idle');
   });

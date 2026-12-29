@@ -85,11 +85,12 @@ O `e2e:api` sem `--parte` não foi executado inteiro depois da mudança: a lista
 | Ponta a ponta com a API (contas) | dentro do Build e testes | 4min | 3min24 |
 | Build e testes | 12min55 | 10 s | 6 s |
 | **PR inteiro** (meta: 8 min) | 12min04 (CI #79) | 4min30 | 4min34 |
-| **Release inteira** (meta: 12 min) | 18min31 | 7min30 | 15min42 |
+| **Release inteira** (meta: 12 min), Release #11 | 18min31 | 7min30 | 15min42 |
+| **Release inteira** (meta: 12 min), Release #12 | 18min31 | 7min30 | **7min02** |
 
-"Depois (GitHub)" é o PR #28 (CI #82) e, na última linha, a Release #11. A Release passou da meta porque o checkout do job de contas travou por
-9min08 no GitHub; nos outros jobs ele levou de 2 a 4 s. Sem isso, ela teria levado uns 7min40. A meta da Release segue aberta até uma execução
-abaixo de 12 minutos.
+"Depois (GitHub)" é o PR #28 (CI #82) e, nas duas últimas linhas, a Release #11 e a #12. A #11 passou da meta porque o checkout do job de contas travou por
+9min08 no GitHub; nos outros jobs ele levou de 2 a 4 s. Sem isso, ela teria levado uns 7min40. **A meta da Release foi
+cumprida na #12, com 7min02.**
 
 Separar o `e2e:api` corta o tempo dele de 5min24 para uns 3 min, e por isso passa do critério de 1 minuto.
 
@@ -161,6 +162,16 @@ Os 20 mais lentos do `e2e:api`:
 
 **Nenhum corte nos testes.** Os lentos percorrem muitas telas, larguras ou o `axe`, ou rodam no Firefox; não têm espera ociosa. As esperas fixas da suíte (300 a
 1200 ms, em 6 testes de navegação ou animação) provam que algo não acontece, e encurtá-las enfraqueceria a prova. Juntar cenários perderia diagnóstico.
+
+## Instalação dos navegadores com prazo (28/12/2026)
+
+Na primeira tentativa do CI #84, o passo "Instalar navegadores" travou por 22min56 (normal: 20 a 35 s), e o job de carteira foi cancelado pelo limite de
+tempo. Nenhum teste falhou. Os três workflows agora instalam navegador só por `scripts/install-browsers.mjs`: tentativas de até 3 minutos, até 3, com as
+bibliotecas do sistema separadas do download e tudo o que a tentativa interrompida abriu encerrado antes da seguinte. É nova tentativa só da instalação: os
+testes continuam sem retry. Detalhes e provas em `SPEC-ACERTOS-FRONT.md`, item 4.
+
+**Repetir uma execução com job cancelado:** "Re-run failed jobs" repete só o check final, "Build e testes", que lê o mesmo `cancelled` e reprova de novo.
+Use **"Re-run all jobs"**.
 
 ## Em aberto
 

@@ -40,7 +40,10 @@ describe('DepositCreatePage', () => {
         ]),
         provideHttpClient(withInterceptors([apiEnvelopeInterceptor])),
         provideHttpClientTesting(),
-        { provide: PortfolioStore, useValue: { summary: signal({}), reload } },
+        {
+          provide: PortfolioStore,
+          useValue: { summary: signal({}), reload, readingStarted: () => 0, remember: vi.fn() },
+        },
       ],
     });
     httpMock = TestBed.inject(HttpTestingController);

@@ -77,7 +77,7 @@ jobs:
         run: npm run build-storybook
 
       - name: Instalar navegadores
-        run: npx playwright install --with-deps chromium firefox
+        run: node scripts/install-browsers.mjs chromium firefox
 
       # `RENDE_API_TAG=latest` e `RENDE_AUTH_TAG=latest` trocam as imagens da API e do login na stack do e2e/compose.yml. As
       # de migração não têm a tag `latest`: o script descobre o SHA de cada `latest` pelo rótulo da imagem e usa

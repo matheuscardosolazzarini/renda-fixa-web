@@ -8,9 +8,15 @@
     <div class="rf-detail__heading">
       <h1 #heading class="rf-detail__title">{{ title() }}</h1>
       @if (view() !== 'notFound') { @let line = meta(); @if (line || view() === 'loading') {
-      <p class="rf-detail__meta">
-        @if (line) { {{ line }} } @else {
-        <rf-skeleton class="rf-detail__meta-skeleton" shape="line" />
+      <p class="rf-detail__meta" [class.rf-detail__meta--flowing]="line?.long">
+        @if (line) {
+        <span class="rf-detail__meta-part">{{ line.what }}</span><span class="rf-detail__meta-dot"> · </span
+        ><span class="rf-detail__meta-part">{{ line.when }}</span>
+        } @else {
+        <span class="rf-detail__meta-line"><rf-skeleton class="rf-detail__meta-skeleton" shape="line" /></span>
+        <span class="rf-detail__meta-line rf-detail__meta-line--second"
+          ><rf-skeleton class="rf-detail__meta-skeleton" shape="line"
+        /></span>
         }
       </p>
       } }

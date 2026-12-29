@@ -330,4 +330,75 @@ describe('PortfolioStore', () => {
     expect(store.status()).toBe('error');
     expect(store.error()?.message).toBe(GENERIC_ERROR_MESSAGE);
   });
+
+  describe('o que já se sabe de um investimento (T-491)', () => {
+    const OTHER_ID = 'aaaaaaaa-0000-4000-8000-000000000001';
+    const other = {
+      id: OTHER_ID,
+      name: 'LCI Azul',
+      issuer: 'Banco Azul',
+      assetType: 'Lci',
+      indexType: 'Cdi',
+      rate: 92,
+      issueDate: '2026-01-01',
+      maturityDate: '2028-01-01',
+    };
+
+    it('o consolidado ensina o título de cada investimento', () => {
+      // Act
+      store.load(null);
+      expectSummaryRequest(null).flush(successEnvelope(examplePortfolioSummary()));
+
+      // Assert
+      expect(store.known()[CDB_ASSET_ID]?.name).toBe('QA-01 CDB XYZ 100% CDI');
+    });
+
+    it('guarda só o nome, o tipo, a taxa e o vencimento, sem perder os que já sabia', () => {
+      // Arrange
+      store.load(null);
+      expectSummaryRequest(null).flush(successEnvelope(examplePortfolioSummary()));
+
+      // Act
+      store.remember([other], store.readingStarted());
+
+      // Assert
+      expect(Object.keys(store.known())).toEqual([CDB_ASSET_ID, OTHER_ID]);
+      expect(store.known()[OTHER_ID]).toEqual({
+        name: 'LCI Azul',
+        assetType: 'Lci',
+        indexType: 'Cdi',
+        rate: 92,
+        maturityDate: '2028-01-01',
+      });
+    });
+
+    it('esquecido, só volta por uma leitura que começou depois', () => {
+      // Arrange
+      const before = store.readingStarted();
+      store.remember([other], before);
+
+      // Act
+      store.forget(OTHER_ID);
+      store.remember([other], before);
+
+      // Assert
+      expect(store.known()[OTHER_ID]).toBeUndefined();
+      store.remember([{ ...other, name: 'LCI Verde' }], store.readingStarted());
+      expect(store.known()[OTHER_ID]?.name).toBe('LCI Verde');
+    });
+
+    it('o consolidado pedido antes de esquecer não traz o nome antigo de volta', () => {
+      // Arrange
+      store.load(null);
+      const late = expectSummaryRequest(null);
+
+      // Act
+      store.forget(CDB_ASSET_ID);
+      late.flush(successEnvelope(examplePortfolioSummary()));
+
+      // Assert
+      expect(store.status()).toBe('loaded');
+      expect(store.known()[CDB_ASSET_ID]).toBeUndefined();
+    });
+  });
 });

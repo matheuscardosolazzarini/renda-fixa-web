@@ -32,8 +32,11 @@
     transition-timing-function: var(--ease-out);
   }
 
-  &:hover:not(.rf-nav__link--active) {
-    color: var(--color-text);
+  // No toque o navegador guarda o `:hover` depois do dedo sair: só com ponteiro de verdade (QA-W2-05).
+  @media (hover: hover) {
+    &:hover:not(.rf-nav__link--active) {
+      color: var(--color-text);
+    }
   }
 
   // A aba encosta no topo e na borda do cabeçalho: o anel de foco fica por dentro, para o navegador não cortá-lo.

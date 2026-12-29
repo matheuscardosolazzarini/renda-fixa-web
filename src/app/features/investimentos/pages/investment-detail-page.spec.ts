@@ -6,9 +6,12 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import type { MockInstance } from 'vitest';
 import type { components } from '../../../api/schema';
 import { apiEnvelopeInterceptor } from '../../../core/http/api-envelope.interceptor';
 import { errorEnvelope, exampleAsset, successEnvelope } from '../../../core/http/testing/envelopes';
+import { readInvestmentAsset } from '../../../core/assets/asset.models';
+import { PortfolioStore } from '../../../core/portfolio/portfolio.store';
 import { TODAY } from '../../../core/time/today-in-sao-paulo';
 import {
   exampleAssetProjectionWithTwoDeposits,
@@ -1186,6 +1189,86 @@ describe('InvestmentDetailPage', () => {
       expect(TestBed.inject(Title).getTitle()).toBe('Investimento não encontrado — Rende');
       expect(root.querySelector('[role="alert"]')).toBeNull();
       expect(root.querySelector('input[type="date"]')).toBeNull();
+    });
+  });
+
+  describe('T-491 com o que uma lista já carregou', () => {
+    const NAME = 'QA-01 CDB XYZ 100% CDI';
+    let setTitle: MockInstance<Title['setTitle']>;
+
+    beforeEach(() => {
+      setTitle = vi.spyOn(TestBed.inject(Title), 'setTitle');
+      const portfolio = TestBed.inject(PortfolioStore);
+      portfolio.remember([readInvestmentAsset(exampleAsset())], portfolio.readingStarted());
+    });
+
+    it('mostra só o nome, o tipo, a taxa e o vencimento; os botões e os valores esperam a API', async () => {
+      // Act
+      const { root } = await open(`/investimentos/${ASSET_ID}`);
+
+      // Assert
+      expect(text(root.querySelector('h1'))).toBe(NAME);
+      expect(text(root.querySelector('.rf-detail__meta'))).toBe('CDB · 100% do CDI · vence em 01/06/2027');
+      expect(root.querySelectorAll('.rf-detail__actions a')).toHaveLength(0);
+      expect(root.querySelectorAll('.rf-detail__actions rf-skeleton')).toHaveLength(2);
+      expect(root.querySelector('[aria-busy="true"] rf-skeleton')).not.toBeNull();
+      expect(root.textContent).not.toContain('R$');
+      assetRequest();
+      projectionRequest(null);
+    });
+
+    it('com a resposta igual, o título não é escrito de novo, na tela nem na aba', async () => {
+      // Arrange
+      const { harness, root } = await open(`/investimentos/${ASSET_ID}`);
+      const heading = root.querySelector('h1') as HTMLElement;
+      const changes = new MutationObserver(() => undefined);
+      changes.observe(heading, { childList: true, characterData: true, subtree: true });
+
+      // Act
+      assetRequest().flush(successEnvelope(exampleAsset()));
+      projectionRequest(null).flush(successEnvelope(exampleAssetProjectionWithTwoDeposits()));
+      await settle(harness);
+      maturityRequests();
+
+      // Assert
+      expect(text(root.querySelector('.rf-detail__meta'))).toContain('2 depósitos');
+      expect(changes.takeRecords()).toEqual([]);
+      expect(setTitle.mock.calls).toEqual([[`${NAME} — Rende`]]);
+    });
+
+    it('o que vem da API substitui o que veio da lista, e é o que a próxima visita mostra', async () => {
+      // Arrange
+      const { harness, root } = await open(`/investimentos/${ASSET_ID}`);
+
+      // Act
+      assetRequest().flush(successEnvelope({ ...exampleAsset(), name: 'Mudado em outra aba' }));
+      await settle(harness);
+      maturityRequests();
+      projectionRequest(null);
+
+      // Assert
+      expect(text(root.querySelector('h1'))).toBe('Mudado em outra aba');
+      expect(TestBed.inject(PortfolioStore).known()[ASSET_ID]?.name).toBe('Mudado em outra aba');
+    });
+
+    it.each([
+      [404, 'Investimento não encontrado'],
+      [500, 'Investimento'],
+    ])('com %s na leitura, mostra "%s", sem o nome da lista', async (status, title) => {
+      // Arrange
+      const { harness, root } = await open(`/investimentos/${ASSET_ID}`);
+      const failure = { status, statusText: 'Erro' };
+
+      // Act
+      assetRequest().flush(errorEnvelope(status, 'Falhou.'), failure);
+      projectionRequest(null).flush(errorEnvelope(status, 'Falhou.'), failure);
+      await settle(harness);
+
+      // Assert
+      expect(text(root.querySelector('h1'))).toBe(title);
+      expect(text(root)).not.toContain(NAME);
+      expect(root.querySelector('.rf-detail__meta')).toBeNull();
+      expect(TestBed.inject(Title).getTitle()).toBe(`${title} — Rende`);
     });
   });
 

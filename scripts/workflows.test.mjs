@@ -111,6 +111,25 @@ describe('e2e-latest.yml', () => {
   });
 });
 
+describe('instalação dos navegadores', () => {
+  // O script tem prazo e nova tentativa. Um `playwright install` solto trava o job até o limite dele.
+  for (const [workflow, times] of [
+    ['ci.yml', 3],
+    ['release.yml', 1],
+    ['e2e-latest.yml', 1],
+  ]) {
+    it(`o ${workflow} só instala navegador pelo script`, () => {
+      const text = read(workflow);
+
+      assert.doesNotMatch(text, /playwright install/);
+      assert.equal(
+        [...text.matchAll(/node scripts\/install-browsers\.mjs (?:chromium|"\$\{navegadores\[@\]\}")/g)].length,
+        times,
+      );
+    });
+  }
+});
+
 describe('logs das stacks na falha', () => {
   for (const [workflow, logs] of [
     ['ci.yml', ['smoke-compose.log', 'e2e-api-compose.log']],

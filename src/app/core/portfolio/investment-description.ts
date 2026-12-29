@@ -19,6 +19,10 @@ export function investmentTypeLabel(assetType: string | null): string {
 /** LCI e LCA são isentas de Imposto de Renda (RN-04). */
 const TAX_EXEMPT_TYPES: ReadonlySet<string> = new Set(['Lci', 'Lca']);
 
+export function isTaxExempt(assetType: string | null): boolean {
+  return assetType !== null && TAX_EXEMPT_TYPES.has(assetType);
+}
+
 /** UI-03: o indexador na linguagem do glossário (7.1), com a taxa já formatada. */
 function describeRate(indexType: string | null, rate: number): string | null {
   const compact = percent.transform(rate, 'compact');
@@ -43,7 +47,7 @@ export function describeInvestment(
   asset: Pick<PortfolioInvestment | InvestmentAsset, 'assetType' | 'indexType' | 'rate'>,
 ): string {
   const type = investmentTypeLabel(asset.assetType) || undefined;
-  const exempt = asset.assetType !== null && TAX_EXEMPT_TYPES.has(asset.assetType);
+  const exempt = isTaxExempt(asset.assetType);
   return [type, describeRate(asset.indexType, asset.rate), exempt ? 'sem Imposto de Renda' : null]
     .filter((part): part is string => part !== undefined && part !== null)
     .join(' · ');

@@ -267,10 +267,11 @@ test('T-462 a página guardada pelo navegador, com a escolha ligada no meio, rea
 });
 
 test.describe('T-463 o campo "Valor" com os valores escondidos', () => {
-  test('mostra o digitado depois da falha parcial, e "Voltar" o encontra vazio depois de gravado', async ({ page }) => {
+  test('mostra o digitado depois da falha parcial, e "Voltar" não o reabre depois de gravado', async ({ page }) => {
     // Arrange
     await startHidden(page);
     await signIn(page, await createEmptyAccount('t463'));
+    await page.goto(`${APP_URL}/inicio`);
     await refuseFirstDeposit(page);
     await createInvestment(page, 'Falha parcial', '2025-02-03');
     await expect(pageHeading(page)).toHaveText('Investimento salvo');
@@ -286,12 +287,11 @@ test.describe('T-463 o campo "Valor" com os valores escondidos', () => {
     await page.getByRole('button', { name: 'Registrar depósito', exact: true }).click();
     await expect(pageHeading(page)).toHaveText('Falha parcial');
     await expect(hiddenNote(page)).toBeVisible();
+    expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain('4.444,44');
     await page.goBack();
 
-    // Assert
-    await expect(page).toHaveURL(/\/depositos\/novo/);
-    await expect(page.getByLabel('Investimento', { exact: true })).not.toHaveValue('');
-    await expect(amountField(page)).toHaveValue('');
+    // Assert: antes do investimento vem a Início, e não o formulário
+    await expect(page).toHaveURL(/\/inicio$/);
     expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain('4.444,44');
   });
 
@@ -319,11 +319,8 @@ test.describe('T-463 o campo "Valor" com os valores escondidos', () => {
     await expect(pageHeading(page)).toHaveText('CDI e inflação');
     release();
     expect((await saved).status()).toBe(201);
-    // Gravado, o app leva ao investimento: a entrada do formulário fica duas atrás.
-    await expect(pageHeading(page)).toHaveText('Envio lento');
-    await page.evaluate(() => {
-      history.go(-2);
-    });
+    // Gravado, a pessoa fica onde está (T-488): a entrada do formulário é a de trás.
+    await page.goBack();
 
     // Assert
     await expect(page).toHaveURL(/\/depositos\/novo/);

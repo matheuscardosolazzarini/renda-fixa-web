@@ -21,6 +21,7 @@ const CLASSIFIED = {
   InterruptedForm: CLEARED, // só o que a pessoa digitou, pela mesma conta: descartado na saída, na troca e em 30 minutos
   PAGE_PROBE: NO_ACCOUNT_DATA,
   PAGE_RELOAD: NO_ACCOUNT_DATA,
+  PREVIOUS_ENTRY_PATH: NO_ACCOUNT_DATA, // só a função que lê o histórico da aba na hora; não guarda nada
   PageRestore: CLEARED,
   PortfolioStore: CLEARED,
   RfConfirm: CLEARED, // fecha os diálogos por `RF_CONFIRM_DISMISS`

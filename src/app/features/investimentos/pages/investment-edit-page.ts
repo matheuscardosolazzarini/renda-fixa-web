@@ -51,6 +51,7 @@ export class InvestmentEditPage implements OnInit {
   private readonly writer = inject(InvestmentWriter);
   private readonly confirm = inject(RfConfirm);
   private readonly portfolio = inject(PortfolioStore);
+  private readonly startedAt = this.portfolio.readingStarted();
   private readonly form = viewChild(InvestmentForm);
   private readonly errorNotice = viewChild<RfNotice>('errorNotice');
   private readonly heading = viewChild<ElementRef<HTMLElement>>('heading');
@@ -78,7 +79,14 @@ export class InvestmentEditPage implements OnInit {
       const id = this.id();
       return id && isInvestmentId(id) ? { url: `/api/Assets/${encodeURIComponent(id)}` } : undefined;
     },
-    { parse: readInvestmentAsset },
+    {
+      parse: (value) => {
+        const asset = readInvestmentAsset(value);
+        // Quem cancela volta ao Detalhe com este nome, e não com o que uma lista mostrou antes.
+        this.portfolio.remember([asset], this.startedAt);
+        return asset;
+      },
+    },
   );
   protected readonly invalidId = computed(() => this.id() !== '' && !isInvestmentId(this.id()));
   protected readonly assetError = computed<ApiError | null>(() => {

@@ -189,8 +189,9 @@ jobs:
       - name: Construir a imagem
         run: docker build --tag rende-web:ci .
 
+      # Com prazo e nova tentativa só da instalação (scripts/install-browsers.mjs): o passo já travou por 22 minutos.
       - name: Instalar o navegador
-        run: npx playwright install --with-deps chromium
+        run: node scripts/install-browsers.mjs chromium
 
       # Sem as três jornadas (`--http`), que o release.yml roda contra a imagem publicada, mas com o limite de login pelo Nginx.
       - name: Smoke da imagem (sem as jornadas)
@@ -279,7 +280,7 @@ jobs:
           if grep -q '\[firefox' <<< "$lista"; then
             navegadores+=(firefox)
           fi
-          npx playwright install --with-deps "${navegadores[@]}"
+          node scripts/install-browsers.mjs "${navegadores[@]}"
 
       - name: Testes ponta a ponta sem API
         run: npm run test:e2e -- --shard="$PARTE/2"
@@ -348,7 +349,7 @@ jobs:
 
       # As duas partes têm testes de Firefox.
       - name: Instalar navegadores
-        run: npx playwright install --with-deps chromium firefox
+        run: node scripts/install-browsers.mjs chromium firefox
 
       - name: Testes ponta a ponta com a API
         run: npm run e2e:api -- --parte="$PARTE"

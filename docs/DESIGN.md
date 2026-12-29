@@ -244,7 +244,7 @@ Toda tela que lê dados tem os quatro primeiros; os outros aparecem quando a API
 
 | Estado | Como aparece |
 |---|---|
-| Carregando | esqueleto no formato da tela, com brilho lento; nada pula de lugar quando os dados chegam |
+| Carregando | esqueleto no formato da tela, com brilho lento; nada pula de lugar quando os dados chegam. O Detalhe aberto de uma lista já mostra o nome, o tipo, a taxa e o vencimento que ela carregou; no celular, a linha de dados tem duas linhas, carregando e pronta (28/12/2026). Limites aceitos em `SPEC-ACERTOS-FRONT.md`, item 3 |
 | Vazio | ícone da marca, uma frase, um botão |
 | Erro | aviso com `role="alert"`, mensagem da seção 7.2 e "Tentar de novo" |
 | Erro de formulário | campo com borda coral, `aria-invalid` e a mensagem logo abaixo; aviso no topo quando o erro da API não aponta um campo da tela (W7) |
@@ -322,6 +322,9 @@ Catálogo, todo em CSS, sem biblioteca de animação:
 - **Painel "Conta"** (W9): cresce de 96% a 100% a partir do canto superior direito, aparecendo junto (keyframe `rf-open` e mixin `open` em
   `src/styles/_motion.scss`), em `--duration-fast`, e fecha na hora. A seta gira meia volta. O botão deslizante do interruptor anda em
   `--duration-fast`.
+- **Hover:** todo `:hover` fica dentro de `@media (hover: hover)` (28/12/2026, QA-W2-05). Na tela de toque o navegador guarda o hover depois de o dedo
+  sair, e o estado ficava preso. A regra `rende/hover-in-media` do Stylelint reprova um `:hover` fora dela. Foco e contraste forçado não
+  dependem do hover.
 - **Botão de ação:** afunda 3% ao pressionar e solta um pulso do centro ao soltar (branco no primário, gelo no
   secundário). Só em botões de ação; aba e link não têm onda.
 - **Esqueleto:** brilho lento de 1,4s.
@@ -382,8 +385,8 @@ Feitos na W5:
   Foco visível do §12 na pílula. Usada nos atalhos de período de CDI e inflação. O filtro de ligar e desligar
   (`selection="multiple"`, o padrão) continua como na W4. Desde 15/12/2026, o hover da pílula fica em
   `@media (hover: hover)`, para o toque não deixar o estado preso. Desde 17/12/2026 os cartões do `rf-choice`
-  (`mode="cards"`) também: o hover do `rf-choice` fica resolvido por inteiro no QA-W2-05; o `rf-button` e o `rf-nav`
-  continuam pendentes.
+  (`mode="cards"`) também: o hover do `rf-choice` fica resolvido por inteiro no QA-W2-05. O resto veio na W9 e em
+  28/12/2026 (regra na seção 9).
 - `rf-monthly-bars` (14º componente): o gráfico mensal do CDI e da inflação, SVG próprio com os rótulos em texto que
   cresce com a fonte. Leiaute pela largura medida e pelo rótulo mais largo: colunas com valor, barras horizontais (até
   24 meses), barras horizontais empilhadas ou colunas sem rótulo de valor (até 120). Positivo em `--color-chart-yield`, deflação em `--color-chart-tax`
@@ -418,7 +421,7 @@ Feitos na W9:
   trilho `--color-accent` e botão à direita em `--color-on-accent`. A posição diz o estado sem depender da cor. Em cores forçadas, as do
   sistema.
 - `rf-button` com `variant="danger"`, para "Sair". O hover das quatro variantes fica em `@media (hover: hover)`: no toque nenhum estado fica
-  preso, o que resolve o `rf-button` no QA-W2-05. Só o `rf-nav` continua pendente.
+  preso, o que resolve o `rf-button` no QA-W2-05. Desde 28/12/2026 a regra vale para o app todo (seção 9).
 
 - A linha "Valores escondidos. Para mostrar…" é o `rf-hidden-amounts-note`, em `core/preferences`, e não do design system. Toda tela com dinheiro
   da pessoa a põe antes do primeiro valor, e o esqueleto dela usa a mesma linha com `reserved`, que guarda o lugar sem mostrá-la.
