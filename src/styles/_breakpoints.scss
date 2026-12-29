@@ -41,3 +41,13 @@ $header-two-lines-max-em: 51em;
     @content;
   }
 }
+
+// A linha de dados do Detalhe ("CDB · 100% do CDI · vence em 03/02/2035 · 2 depósitos"): decidida pelo espaço do cabeçalho,
+// ao lado dos botões, e não pela janela. A mais longa pede uns 600px com a fonte padrão. Em rem, para acompanhar a fonte.
+$detail-meta-two-lines-max: 40rem;
+
+@mixin detail-meta-two-lines {
+  @container rf-detail-heading (max-width: #{$detail-meta-two-lines-max}) {
+    @content;
+  }
+}

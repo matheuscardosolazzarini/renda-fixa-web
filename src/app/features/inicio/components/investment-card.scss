@@ -21,9 +21,12 @@
     transition-timing-function: var(--ease-out);
   }
 
-  &:hover {
-    border-color: var(--color-border-strong);
-    background-color: var(--color-surface-hover);
+  // No toque o navegador guarda o `:hover` depois do dedo sair: só com ponteiro de verdade (QA-W2-05).
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--color-border-strong);
+      background-color: var(--color-surface-hover);
+    }
   }
 
   @include bp.mobile {

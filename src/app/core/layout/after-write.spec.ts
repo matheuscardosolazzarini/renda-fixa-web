@@ -2,12 +2,14 @@ import { Location } from '@angular/common';
 import { provideLocationMocks } from '@angular/common/testing';
 import { Component, inject, signal, type Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { NavigationStart, provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { filter, firstValueFrom } from 'rxjs';
 import { Session } from '../session/session';
-import { AfterWrite } from './after-write';
+import { AfterWrite, BACK_PATIENCE_MS } from './after-write';
 import { PAGE_PROBE } from './page-probe';
 import { PAGE_RELOAD } from './page-reload';
+import { PREVIOUS_ENTRY_PATH } from './previous-entry';
 
 @Component({ template: '<h1>{{ afterWrite.unopened()?.kind ?? "formulário" }}</h1>', providers: [AfterWrite] })
 class FormPage {
@@ -47,6 +49,7 @@ describe('AfterWrite', () => {
   let detail: () => Promise<Type<unknown>>;
   let other: () => Promise<typeof OtherPage>;
   let page: FormPage;
+  let previousPath: string | null;
   const user = signal<{ id: string } | null>(null);
 
   const missing = (): Promise<never> => Promise.reject(new TypeError('Failed to fetch dynamically imported module'));
@@ -56,6 +59,7 @@ describe('AfterWrite', () => {
     probe = vi.fn<(url: string) => Promise<boolean>>().mockResolvedValue(true);
     user.set({ id: 'conta-a' });
     detail = missing;
+    previousPath = null;
     other = () => Promise.resolve(OtherPage);
     TestBed.configureTestingModule({
       providers: [
@@ -68,10 +72,12 @@ describe('AfterWrite', () => {
         { provide: Session, useValue: { user } },
         { provide: PAGE_RELOAD, useValue: reload },
         { provide: PAGE_PROBE, useValue: probe },
+        { provide: PREVIOUS_ENTRY_PATH, useValue: () => previousPath },
       ],
     });
     router = TestBed.inject(Router);
     location = TestBed.inject(Location);
+    router.setUpLocationChangeListener();
     harness = await RouterTestingHarness.create();
     page = await harness.navigateByUrl('/formulario', FormPage);
   });
@@ -96,6 +102,116 @@ describe('AfterWrite', () => {
     });
     expect(probe).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('enquanto ela não chega, F5 já vai ao destino; quando chega, toma o lugar do formulário no histórico', async () => {
+    // Arrange
+    await harness.navigateByUrl('/outra');
+    page = await harness.navigateByUrl('/formulario', FormPage);
+    const chunk = gate<typeof OtherPage>();
+    detail = () => chunk.promise;
+
+    // Act
+    const opening = page.afterWrite.open(NEXT);
+
+    // Assert
+    expect(location.path()).toBe(DESTINATION);
+    expect(location.getState()).toEqual({ ...CARRIED, rfReloaded: true });
+    expect(router.url).toBe('/formulario');
+
+    // Act
+    chunk.open(OtherPage);
+    await opening;
+
+    // Assert
+    expect(router.url).toBe(DESTINATION);
+    expect(location.getState()).toMatchObject({ confirmation: 'Depósito registrado.', accountId: 'conta-a' });
+    expect(location.getState()).not.toHaveProperty('rfSaved');
+    location.back();
+    expect(location.path()).toBe('/outra');
+  });
+
+  it('se o destino é a tela de trás, volta a ela com a confirmação, em vez de repeti-la', async () => {
+    // Arrange
+    detail = () => Promise.resolve(OtherPage);
+    await harness.navigateByUrl('/outra');
+    await harness.navigateByUrl(`${DESTINATION}?data=2026-01-05`);
+    page = await harness.navigateByUrl('/formulario', FormPage);
+    previousPath = DESTINATION;
+
+    // Act
+    await page.afterWrite.open(NEXT);
+
+    // Assert
+    expect(router.url).toBe(DESTINATION);
+    expect(location.path()).toBe(DESTINATION);
+    expect(router.lastSuccessfulNavigation()?.extras.state).toEqual({
+      confirmation: 'Depósito registrado.',
+      accountId: 'conta-a',
+    });
+    location.back();
+    expect(location.path()).toBe('/outra');
+  });
+
+  describe('se o navegador não avisa que voltou à tela de trás', () => {
+    beforeEach(() => {
+      detail = () => Promise.resolve(OtherPage);
+      previousPath = DESTINATION;
+      vi.spyOn(location, 'back').mockImplementation(() => undefined);
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('segue para o destino pela navegação normal, com a confirmação', async () => {
+      // Act
+      const opening = page.afterWrite.open(NEXT);
+      await vi.advanceTimersByTimeAsync(BACK_PATIENCE_MS);
+      await opening;
+
+      // Assert
+      expect(router.url).toBe(DESTINATION);
+      expect(location.getState()).toMatchObject({ confirmation: 'Depósito registrado.', accountId: 'conta-a' });
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it('e a pessoa já foi para outra tela, não a leva ao destino', async () => {
+      // Arrange
+      const opening = page.afterWrite.open(NEXT);
+      const clicked = router.navigateByUrl('/outra');
+      await vi.advanceTimersByTimeAsync(0);
+      await clicked;
+
+      // Act
+      await vi.advanceTimersByTimeAsync(BACK_PATIENCE_MS);
+      await opening;
+
+      // Assert
+      expect(router.url).toBe('/outra');
+      expect(location.path()).toBe('/outra');
+    });
+
+    it('e o link que a pessoa clicou não abre, mostra o aviso', async () => {
+      // Arrange
+      const link = gate<never>();
+      other = () => link.promise.then(missing);
+      const opening = page.afterWrite.open(NEXT);
+      const clicked = router.navigateByUrl('/outra').catch(() => false);
+
+      // Act
+      await vi.advanceTimersByTimeAsync(BACK_PATIENCE_MS);
+      await opening;
+      const during = heading();
+      link.open(undefined as never);
+      await clicked;
+
+      // Assert
+      expect(during).toBe('formulário');
+      expect(heading()).toBe('deposit');
+      expect(location.path()).toBe(DESTINATION);
+    });
   });
 
   it('se ela não abre e o servidor responde, carrega por inteiro uma vez, no lugar do formulário', async () => {
@@ -197,18 +313,66 @@ describe('AfterWrite', () => {
     expect(reload).not.toHaveBeenCalled();
   });
 
-  it('com a pessoa em outra tela quando a navegação falha, não faz nada', async () => {
+  it('quem já saiu da tela não é levado ao destino, e o endereço dele não muda', async () => {
     // Arrange
+    detail = () => Promise.resolve(OtherPage);
     await harness.navigateByUrl('/outra');
+    const navigate = vi.spyOn(router, 'navigate');
 
     // Act
     await page.afterWrite.open(NEXT);
 
     // Assert
-    expect(probe).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
-    expect(router.url).toBe('/outra');
     expect(location.path()).toBe('/outra');
+  });
+
+  it('com um link já clicado quando a API confirma, a pessoa vai para ele, e F5 na espera vai ao destino', async () => {
+    // Arrange
+    const link = gate<typeof OtherPage>();
+    other = () => link.promise;
+    const clicked = router.navigateByUrl('/outra');
+    await vi.waitFor(() => {
+      expect(router.currentNavigation()).not.toBeNull();
+    });
+
+    // Act
+    await page.afterWrite.open(NEXT);
+
+    // Assert
+    expect(location.path()).toBe(DESTINATION);
+    expect(heading()).toBe('formulário');
+
+    // Act
+    link.open(OtherPage);
+    await clicked;
+
+    // Assert
+    expect(router.url).toBe('/outra');
+    expect(reload).not.toHaveBeenCalled();
+    location.back();
+    expect(location.path()).toBe(DESTINATION);
+  });
+
+  it('com "Voltar" já em curso, não mexe na entrada de trás', async () => {
+    // Arrange
+    await harness.navigateByUrl('/outra');
+    page = await harness.navigateByUrl('/formulario', FormPage);
+    const goingBack = firstValueFrom(router.events.pipe(filter((event) => event instanceof NavigationStart)));
+    location.back();
+    await goingBack;
+
+    // Act
+    await page.afterWrite.open(NEXT);
+    await vi.waitFor(() => {
+      expect(router.url).toBe('/outra');
+    });
+
+    // Assert
+    expect(location.path()).toBe('/outra');
+    expect(location.getState()).not.toHaveProperty('rfSaved');
+    expect(reload).not.toHaveBeenCalled();
   });
 
   it('se a pessoa sai enquanto o servidor não responde, não recarrega a tela nova', async () => {

@@ -93,7 +93,8 @@ Pendências herdadas da W2 (detalhe em `QA-W2.md`; aceitas pelo Matheus em 30/11
   - **QA-W2-05**: o `:hover` de `rf-button`, `rf-choice` e `rf-nav` fica preso depois do toque; levar as regras para
     `@media (hover: hover)`. **Corrigido em parte na W5 (15/12/2026 e 17/12/2026):** o hover do `rf-choice` está nela
     por inteiro, nas pílulas (`mode="pills"`, o que vale também para as pílulas do filtro da W4) e, desde 17/12/2026,
-    nos cartões (`mode="cards"`). Na W9 (26/12/2026), também o `rf-button`. Falta só o `rf-nav`.
+    nos cartões (`mode="cards"`). Na W9 (26/12/2026), também o `rf-button`. **Fechado em 28/12/2026** (rodada "Quatro acertos",
+    abaixo): `rf-nav`, navegação pública, link do rodapé, cartão do investimento e botão do campo, com uma regra do Stylelint que impede a volta.
   - **QA-W2-07**: a história do `rf-nav` troca a URL do iframe do Storybook, e recarregar dá 404. Só afeta a
     ferramenta.
   - **QA-W2-09**: com o espaçamento de texto do WCAG 1.4.12, "Investimentos" passa da coluna da barra inferior em 360 e
@@ -546,8 +547,8 @@ threads da máquina, sem retry). A primeira bateria teve 48 falhas em 220, todas
 de rede desligava o cache, cada recarga baixava o app inteiro, e um dos testes abria quatro documentos. Os testes mudaram; os prazos, não.
 CI #79 verde no PR #27.
 
-Fica em aberto: enquanto o navegador ainda busca o pedaço da tela seguinte, um F5 reabre o formulário vazio, sem dizer que já foi salvo.
-Resolver pede um texto novo na espera.
+Ficou em aberto e foi **resolvido em 28/12/2026** (rodada "Quatro acertos", abaixo): enquanto o navegador ainda buscava o pedaço da tela seguinte, um F5
+reabria o formulário vazio.
 
 ### Otimização do CI (28/12/2026)
 
@@ -558,7 +559,7 @@ Rodada curta, sem fase. Spec, medições e lista dos testes lentos em `SPEC-OTIM
 - [x] Na `main`, o CI roda uma vez só, chamado pelo `release.yml`
 - [x] Mesmos testes: `test:e2e` 504, `e2e:api` 251 e smoke `--http` 148, sem faltar nem repetir
 - [x] PR em até 8 minutos, medido no GitHub: 4min34 (PR #28, CI #82)
-- [ ] Release em até 12 minutos. A #11 levou 15min42, com o checkout de um job travado por 9min08 no GitHub; fecha com uma execução abaixo de 12
+- [x] Release em até 12 minutos: a #12 levou 7min02 (antes: 18min31). A #11 tinha levado 15min42, com o checkout de um job travado por 9min08 no GitHub
 
 ### Correção — Pulo das fontes (28/12/2026)
 
@@ -572,10 +573,32 @@ Rodada curta, sem fase. Spec, medições por tela e limites em `SPEC-CORRECAO-PU
 
 Evidência: 2000 testes Vitest (eram 1997), 250 de scripts (eram 246), `test:e2e` 523 (eram 504), `e2e:api` 251, bundle inicial de 115.057 B e 100 de
 acessibilidade no Lighthouse. Os testes novos e a T-300, 20 vezes cada com a CPU ocupada: 400 de 400 em contêiner Linux e 399 de 400 no Windows, onde
-o próprio Firefox caiu uma vez, com a máquina quase sem memória livre (repetido, 20 de 20). Falta o CI remoto, que só roda depois do commit.
+o próprio Firefox caiu uma vez, com a máquina quase sem memória livre (repetido, 20 de 20). CI #84 verde no PR #29 depois de repetir todos os jobs; na primeira tentativa, a instalação
+dos navegadores travou por 22min56 e o job de carteira foi cancelado pelo limite de tempo.
 
-Em aberto: Safari e Android de verdade não foram testados. **Achado, sem correção aqui:** no Detalhe em 390 px, a linha de dados sob o título passa do
-esqueleto de uma linha para duas quando o investimento chega e desloca 0,0162 (limite 0,01), com qualquer fonte.
+Em aberto: Safari e Android de verdade não foram testados. O achado desta rodada, a linha de dados do Detalhe em 390 px que deslocava 0,0162, foi
+**resolvido em 28/12/2026** na rodada seguinte, com dois limites aceitos.
+
+### Quatro acertos (28/12/2026)
+
+Rodada curta, sem fase. Spec, medições e decisão do Matheus em `SPEC-ACERTOS-FRONT.md`.
+
+- [x] F5 ou "Voltar" depois de gravar não reabre o formulário vazio: o endereço já é o do destino assim que a API confirma, com um envio só
+- [x] Nenhum `:hover` fica preso no toque, e o Stylelint reprova um novo fora de `@media (hover: hover)`
+- [x] No Detalhe, a chegada dos dados não empurra o que vem abaixo em 360, 390 e 1280 px, vindo das listas com qualquer nome e por link direto com nome curto
+- [x] O nome emprestado da lista fica só em memória, é da conta que a carregou e some com a edição e a exclusão
+- [x] A instalação dos navegadores no CI tem 3 minutos por tentativa, até 3, com um script só nos três workflows
+- [ ] Os três workflows verdes no GitHub com o script novo
+
+Evidência (29/12/2026): 2024 testes Vitest (eram 2000), 276 de scripts (eram 250), `test:e2e` 548 (eram 523), `e2e:api` 267 (eram 251), 194 da carteira e 73 de
+contas, e bundle inicial de 115.069 B. Format, lint, estilos, tipos e contrato sem erro. Os testes novos dos itens 1 e 3, 20 vezes cada com 2 workers: 620 de 620 (320
+com a API e 300 do T-491). A suíte final achou três testes desatualizados, corrigidos sem mudar o app: o T-379 não conhecia o `PREVIOUS_ENTRY_PATH`, e o T-473 e o
+T-474 simulavam a recusa do histórico no `Location.go`, que a navegação com `replaceUrl` não usa mais. Depois disso, só eles e os de scripts foram repetidos.
+
+Limites aceitos pelo Matheus no Detalhe:
+
+- Por F5 ou link direto, um nome de duas linhas ou mais ainda empurra (39 px o de duas linhas).
+- LCI ou LCA com taxa longa e muitos depósitos ainda empurra 24 px no celular.
 
 ### Próximos passos, fora da W9
 

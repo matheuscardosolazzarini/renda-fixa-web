@@ -43,7 +43,10 @@ describe('InvestmentEditPage', () => {
         ),
         provideHttpClient(withInterceptors([apiEnvelopeInterceptor])),
         provideHttpClientTesting(),
-        { provide: PortfolioStore, useValue: store },
+        {
+          provide: PortfolioStore,
+          useValue: { ...store, readingStarted: () => 0, remember: vi.fn(), forget: vi.fn() },
+        },
         { provide: RfConfirm, useValue: confirm },
       ],
     });

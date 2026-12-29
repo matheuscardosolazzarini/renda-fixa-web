@@ -25,6 +25,7 @@
 
 .rf-detail__heading {
   flex: 1 1 calc(var(--space-10) * 5);
+  container: rf-detail-heading / inline-size;
   min-inline-size: 0;
 }
 
@@ -39,11 +40,35 @@
 }
 
 .rf-detail__meta {
-  display: flex;
-  align-items: center;
-  min-block-size: var(--line-box-body); // a linha existe já no esqueleto: a descrição chega sem empurrar nada
   margin: 0;
   color: var(--color-text-muted);
+}
+
+// O esqueleto tem as mesmas linhas do texto: uma onde ele cabe inteiro, duas onde não cabe.
+.rf-detail__meta-line {
+  display: flex;
+  align-items: center;
+  block-size: var(--line-box-body);
+}
+
+.rf-detail__meta-line--second {
+  display: none;
+}
+
+@include bp.detail-meta-two-lines {
+  .rf-detail__meta-line--second {
+    display: flex;
+  }
+
+  .rf-detail__meta:not(.rf-detail__meta--flowing) {
+    .rf-detail__meta-part {
+      display: block;
+    }
+
+    .rf-detail__meta-dot {
+      display: none;
+    }
+  }
 }
 
 // O esqueleto do cabeçalho tem o tamanho do que vai ocupar o lugar: a linha da descrição e os dois botões.

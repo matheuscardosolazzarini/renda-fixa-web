@@ -123,8 +123,11 @@
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 
-  &:hover:not(:disabled) {
-    color: var(--color-accent-hover);
+  // No toque o navegador guarda o `:hover` depois do dedo sair: só com ponteiro de verdade (QA-W2-05).
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      color: var(--color-accent-hover);
+    }
   }
 
   &:focus-visible {

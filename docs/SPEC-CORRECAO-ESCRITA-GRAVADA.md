@@ -44,7 +44,7 @@ Dois fatos que orientam a correção:
 Os títulos são desta spec: "Investimento salvo" já existia na falha parcial, e os outros dois seguem o mesmo padrão.
 
 **Não mudam:** erro da API, envio sem resposta, falha parcial, sessão perdida, troca de conta, rascunho do depósito e quem sai da tela com o
-envio em andamento. Neste último, se a navegação falha com a pessoa já em outra tela, nada acontece: recarregar apagaria o que ela faz lá.
+envio em andamento (este mudou depois: ver "Limites conhecidos"). Neste último, se a navegação falha com a pessoa já em outra tela, nada acontece: recarregar apagaria o que ela faz lá.
 
 ## Como
 
@@ -71,10 +71,11 @@ Os revisores de UX e de segurança não acharam bloqueante. Corrigido, cada um c
 - um link que também não abrisse tirava o aviso do documento novo;
 - a tela seguinte que chega, mas falha ao ser criada, ficava sem recarga.
 
-Limites conhecidos, que ficam como estão:
+Limites conhecidos:
 
-- **Enquanto o navegador ainda busca o pedaço da tela seguinte,** o endereço é o do formulário, e a tela só mostra o botão carregando. Se a
-  rede prender esse pedido e a pessoa apertar F5, o formulário abre vazio. Um texto como "já foi salvo" nessa espera seria novo na interface.
+- **Resolvido em 28/12/2026 (`SPEC-ACERTOS-FRONT.md`, item 1):** enquanto o navegador ainda buscava o pedaço da tela seguinte, o endereço era o do
+  formulário, e um F5 o abria vazio. Agora o endereço passa a ser o do destino assim que a API confirma, sem texto novo na interface. Também mudou
+  ali: "Voltar" depois de gravar não abre mais o formulário, e quem sai da tela durante o envio não é levado de volta quando ele termina.
 - **O link do aviso, clicado ainda sem rede,** leva à página de erro do navegador. O endereço é o do destino: recarregar resolve.
 
 ## Testes
@@ -96,4 +97,4 @@ Unidade: T-469 a T-474. Ponta a ponta com a API: T-475 a T-478, em `e2e/escritas
 | T-475 | depósito, com o pedaço ausente só no documento aberto: uma recarga, a confirmação, um `POST` e um registro |
 | T-476 | depósito, com o pedaço sempre ausente: uma recarga só, o aviso, também depois de F5, e o link abre quando o pedaço volta |
 | T-477 | depósito, com o front fora do ar: o aviso sem sair da página, e o link abre quando ele volta |
-| T-478 | cadastro com e sem depósito, edição e exclusão: a navegação recusada pelo navegador, com e sem recuperação |
+| T-478 | cadastro com e sem depósito, edição e exclusão: a navegação recusada pelo navegador, com e sem recuperação (desde 28/12/2026, a recusa é da troca de endereço do roteador, que já não cria entrada nova) |

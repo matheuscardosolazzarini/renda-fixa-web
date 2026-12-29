@@ -154,11 +154,21 @@ describe('a API gravou e a tela seguinte não abriu', () => {
     await settle();
   }
 
-  /** O navegador recusa pôr o endereço seguinte no histórico, uma vez: a navegação falha. */
+  /**
+   * O navegador recusa a troca de endereço do roteador, uma vez: a navegação falha. Ela toma o lugar do formulário
+   * (`replaceUrl`) e é reconhecida pelo `navigationId`; as marcas que o app põe na mesma entrada passam.
+   */
   function refuseNextScreen(): void {
     vi.restoreAllMocks();
-    vi.spyOn(TestBed.inject(Location), 'go').mockImplementationOnce(() => {
-      throw new DOMException('recusado', 'SecurityError');
+    const location = TestBed.inject(Location);
+    const replaceState = location.replaceState.bind(location);
+    let refused = false;
+    vi.spyOn(location, 'replaceState').mockImplementation((path, query, state: unknown) => {
+      if (!refused && typeof state === 'object' && state !== null && 'navigationId' in state) {
+        refused = true;
+        throw new DOMException('recusado', 'SecurityError');
+      }
+      replaceState(path, query, state);
     });
   }
 

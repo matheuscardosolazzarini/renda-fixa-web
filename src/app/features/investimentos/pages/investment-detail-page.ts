@@ -15,7 +15,7 @@ import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { ApiError, toApiError } from '../../../core/http/api-error';
 import { HOME_LINK_LABEL } from '../../../core/layout/navigation-texts';
-import { describeInvestment } from '../../../core/portfolio/investment-description';
+import { describeInvestment, isTaxExempt } from '../../../core/portfolio/investment-description';
 import { isMatured, isTreasuryBeforeMaturity, maturityText } from '../../../core/portfolio/investment-status';
 import {
   estimatedNotice,
@@ -169,6 +169,9 @@ export class InvestmentDetailPage {
   /** A data usada nos valores: o `referenceDate` da resposta. */
   protected readonly usedDate = computed(() => this.projection()?.referenceDate ?? null);
 
+  /** O que o cabeçalho descreve: a resposta da API e, só enquanto ela não chega, o que uma lista já mostrou. */
+  private readonly described = computed(() => this.asset() ?? (this.view() === 'loading' ? this.detail.known() : null));
+
   protected readonly title = computed(() => {
     switch (this.view()) {
       case 'notFound':
@@ -176,26 +179,29 @@ export class InvestmentDetailPage {
       case 'error':
         return DEFAULT_TITLE;
       default:
-        return this.asset()?.name ?? DEFAULT_TITLE;
+        return this.described()?.name ?? DEFAULT_TITLE;
     }
   });
 
   protected readonly deposits = computed(() => sortDeposits(this.projection()?.positions ?? null));
   protected readonly oldestDeposit = computed(() => this.deposits()[0] ?? null);
 
-  /** "CDB · 100% do CDI · vence em dd/mm/aaaa · 2 depósitos". Sem a parte dos depósitos quando zero. */
+  /**
+   * "CDB · 100% do CDI" e "vence em dd/mm/aaaa · 2 depósitos" (sem os depósitos quando zero). São duas partes porque, onde
+   * não cabem numa linha, cada uma tem a sua: a altura não depende do texto, e a chegada dele não empurra o resto.
+   */
   protected readonly meta = computed(() => {
-    const asset = this.asset();
+    const asset = this.described();
     if (asset === null) {
       return null;
     }
     const used = this.usedDate() ?? this.referenceDate() ?? this.today();
     const count = this.deposits().length;
-    const parts = [describeInvestment(asset), maturityText(asset.maturityDate, used)];
-    if (count > 0) {
-      parts.push(count === 1 ? '1 depósito' : `${String(count)} depósitos`);
-    }
-    return parts.join(' · ');
+    const due = maturityText(asset.maturityDate, used);
+    const deposits = count === 1 ? '1 depósito' : `${String(count)} depósitos`;
+    // LCI e LCA também dizem "sem Imposto de Renda": o texto nunca cabe numa linha só do celular, e quebra onde couber.
+    const long = isTaxExempt(asset.assetType);
+    return { long, what: describeInvestment(asset), when: count === 0 ? due : `${due} · ${deposits}` };
   });
 
   /** Os textos que dependem da data usada em relação a hoje. */

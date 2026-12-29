@@ -58,15 +58,57 @@ export function recordWrites(page: Page): string[] {
 }
 
 /**
- * O navegador recusa endereços novos no histórico, como o Safari ao passar do limite dele: a navegação do app falha
- * depois de a API gravar. É como falham as telas que já estão no navegador, sem pedaço a buscar.
+ * O navegador recusa a troca de endereço da navegação do app, como o Safari ao passar do limite dele: ela falha depois de
+ * a API gravar. É como falham as telas que já estão no navegador, sem pedaço a buscar. Só a do roteador para a tela
+ * seguinte (tem o número da navegação e a confirmação): as outras trocas passam, e o documento novo não é afetado.
  */
-export async function refuseNewHistoryEntries(page: Page): Promise<void> {
+export async function refuseTheNavigation(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    history.pushState = () => {
-      throw new DOMException('Endereços demais no histórico.', 'SecurityError');
-    };
+    for (const method of ['pushState', 'replaceState'] as const) {
+      const original = history[method].bind(history);
+      history[method] = (state: Record<string, unknown> | null, unused, url) => {
+        if (state !== null && 'navigationId' in state && 'confirmation' in state && !('rfReloaded' in state)) {
+          throw new DOMException('Endereços demais no histórico.', 'SecurityError');
+        }
+        original(state, unused, url);
+      };
+    }
   });
+}
+
+/**
+ * Segura o pedaço da tela seguinte só no documento já aberto: o que a pessoa carregar depois o recebe. A função devolvida o
+ * solta.
+ */
+export async function holdChunkOnce(page: Page, chunk: string): Promise<() => void> {
+  let release = (): void => undefined;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await page.route(
+    `**/${chunk}`,
+    async (route) => {
+      await gate;
+      await route.continue().catch(() => undefined);
+    },
+    { times: 1 },
+  );
+  return release;
+}
+
+const TRANSITION_HELD = 'rf-e2e: a troca de tela está segurada';
+
+/**
+ * A troca de tela começa e não termina, só neste documento: a espera das telas que não têm pedaço a buscar. É o último
+ * passo do roteador antes de trocar o endereço.
+ */
+export async function holdScreenChange(page: Page): Promise<{ held: Promise<ConsoleMessage> }> {
+  await page.evaluate((message) => {
+    const never = new Promise<undefined>(() => undefined);
+    document.startViewTransition = () => {
+      console.info(message);
+      return { ready: never, finished: never, updateCallbackDone: never, skipTransition: () => undefined } as never;
+    };
+  }, TRANSITION_HELD);
+  return { held: page.waitForEvent('console', (message) => message.text() === TRANSITION_HELD) };
 }
 
 /** O pedaço não está no servidor quando o documento já aberto o pede. O documento novo o acha. */

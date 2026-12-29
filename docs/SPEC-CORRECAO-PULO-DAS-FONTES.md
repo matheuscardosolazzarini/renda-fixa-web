@@ -120,4 +120,4 @@ Capturas em `capturas/troca-de-fontes/`: `apresentacao-390-*` e `apresentacao-12
 - **Safari não foi provado.** O WebKit do Playwright no Linux não acha o negrito da Liberation Sans pelo `local()`: ali o título fica no lugar, mas os
   botões da Apresentação em 390 px ainda mudam de linha (56 px). Falta conferir num Mac ou iPhone. Android de verdade também não foi testado.
 - **Detalhe em 390 px pula 0,0162 por outro motivo**, antes de as fontes chegarem: a linha de dados sob o título é um esqueleto de uma linha e passa
-  a duas (24 px) quando o investimento chega. Não foi corrigido aqui.
+  a duas (24 px) quando o investimento chega. Não foi corrigido aqui; resolvido na rodada seguinte (`SPEC-ACERTOS-FRONT.md`, item 3).

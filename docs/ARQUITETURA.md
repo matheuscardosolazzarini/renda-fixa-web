@@ -119,6 +119,9 @@ Regras de dependência, verificadas pelo ESLint (`eslint-plugin-boundaries`), co
   `reload()`, e só quando o store já tem um consolidado. A lista de investimentos (`AssetsApi`, em `core/assets`) não é
   do store: é um `@Injectable()` sem `providedIn`, posto no `providers` de cada página que a usa. O recurso nasce e
   morre com a página, e cada visita lê a lista de novo.
+- **O que as listas ensinam ao Detalhe (28/12/2026):** o `PortfolioStore` guarda também `known`, o nome, o tipo, a taxa e o vencimento de cada
+  investimento que alguma tela já leu, para o cabeçalho do Detalhe não esperar a resposta. É a única coisa que o Detalhe lê do store: os valores e a data
+  continuam só dele. Fica só em memória, some no fim da sessão, e a edição e a exclusão o apagam (`SPEC-ACERTOS-FRONT.md`, item 3).
 - **Sessão (W8, 25/12/2026):** é um serviço com signals em `core/session`, e não um SignalStore. O token precisa ficar num campo
   privado, que nenhum estado inspecionável expõe, e a sessão está no bundle inicial, onde o SignalStore não entra. O
   `PortfolioStore` se inscreve no fim da sessão para se zerar; a sessão não conhece o store.

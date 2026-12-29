@@ -1,7 +1,8 @@
 import { httpResource, HttpResourceRef } from '@angular/common/http';
-import { computed, Injectable, linkedSignal, Signal, signal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, Signal, signal } from '@angular/core';
 import { toApiError } from '../../../core/http/api-error';
 import { PortfolioInvestment } from '../../../core/portfolio/portfolio.models';
+import { KnownInvestment, PortfolioStore } from '../../../core/portfolio/portfolio.store';
 import { readInvestmentAsset } from '../../../core/assets/asset.models';
 import { AssetProjection, readAssetProjection } from './investment.models';
 import { ChartPlan, MAX_POINT_SLOTS, planChartDates, pointOf, ProjectionPoint } from './projection-points';
@@ -61,6 +62,8 @@ interface Held {
  */
 @Injectable()
 export class InvestmentDetail {
+  private readonly portfolio = inject(PortfolioStore);
+  private readonly startedAt = this.portfolio.readingStarted();
   private readonly source = signal<Signal<DetailQuery> | null>(null);
   private readonly query = computed(() => this.source()?.() ?? null);
   // Cada recurso lê só o pedaço de que precisa, em `computed` de texto: a troca de data não refaz o pedido do
@@ -83,8 +86,17 @@ export class InvestmentDetail {
       const id = this.id();
       return id === null ? undefined : { url: `/api/Assets/${encodeURIComponent(id)}` };
     },
-    { parse: readInvestmentAsset },
+    {
+      parse: (value) => {
+        const asset = readInvestmentAsset(value);
+        this.portfolio.remember([asset], this.startedAt);
+        return asset;
+      },
+    },
   );
+
+  /** O que uma lista já mostrou deste investimento, para o cabeçalho não esperar a resposta; `null` sem nenhuma. */
+  readonly known: Signal<KnownInvestment | null> = computed(() => this.portfolio.known()[this.id() ?? ''] ?? null);
 
   readonly today: HttpResourceRef<AssetProjection | undefined> = httpResource(
     () => {
